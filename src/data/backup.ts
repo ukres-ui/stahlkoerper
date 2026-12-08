@@ -1,0 +1,146 @@
+/** Export and import of the whole database (chapter 4.4). */
+import type { Profile } from '../domain/types';
+import { BACKUP_SCHEMA, emptyTables, toCsv, type Backup, type BackupTables, type ParsedImport, type TableName } from '../domain/backup';
+import { db } from './db';
+import { appData, refresh } from './store';
+import { defaultProfile } from './defaults';
+import { setFlag, setMeta } from './repo';
+
+const NAMES = Object.keys(emptyTables()) as TableName[];
+
+export async function createBackup(): Promise<Backup> {
+  const tables = emptyTables();
+  await db.transaction('r', db.tables, async () => {
+    await Promise.all(
+      NAMES.map(async (name) => {
+        (tables[name] as unknown[]) = await db.table(name).toArray();
+      }),
+    );
+  });
+  return { app: 'stahlkoerper', schema: BACKUP_SCHEMA, createdAt: Date.now(), tables, flags: appData.value.flags };
+}
+
+export async function markBackupDone(): Promise<void> {
+  await setMeta('lastBackup', Date.now());
+  await setFlag('usedBackup');
+}
+
+export interface ImportPreview {
+  counts: Partial<Record<TableName, number>>;
+  /** Rows whose id already exists. */
+  duplicates: number;
+}
+
+export async function previewImport(parsed: ParsedImport): Promise<ImportPreview> {
+  const counts: ImportPreview['counts'] = {};
+  let duplicates = 0;
+  for (const name of NAMES) {
+    const rows = parsed.tables[name] as { id: string }[];
+    if (!rows.length) continue;
+    counts[name] = rows.length;
+    if (name === 'profile' || name === 'plan') continue;
+    const existing = await db.table(name).bulkGet(rows.map((r) => r.id));
+    duplicates += existing.filter(Boolean).length;
+  }
+  return { counts, duplicates };
+}
+
+/**
+ * `merge` keeps existing rows with the same id, `replace` clears everything first.
+ * Files from the old prototype only carry a few profile fields, which are laid over the profile.
+ */
+export async function applyImport(parsed: ParsedImport, mode: 'merge' | 'replace'): Promise<void> {
+  const tables: BackupTables = parsed.tables;
+  const currentProfile = appData.value.profile;
+  const onboardedAt = currentProfile.onboardedAt;
+  await db.transaction('rw', db.tables, async () => {
+    if (mode === 'replace') await Promise.all(db.tables.map((t) => t.clear()));
+    for (const name of NAMES) {
+      if (name === 'profile' || name === 'plan') continue;
+      const rows = tables[name] as { id: string }[];
+      if (!rows.length) continue;
+      const table = db.table(name);
+      if (mode === 'merge') {
+        const existing = await table.bulkGet(rows.map((r) => r.id));
+        await table.bulkPut(rows.filter((_, i) => !existing[i]));
+      } else {
+        await table.bulkPut(rows);
+      }
+    }
+
+    const incoming = tables.profile[0];
+    if (incoming) {
+      const base: Profile = mode === 'replace' ? defaultProfile() : currentProfile;
+      const takeOver = mode === 'replace' || parsed.kind === 'prototype' || !onboardedAt;
+      const next: Profile = takeOver ? { ...base, ...incoming, id: 'me', updatedAt: Date.now() } : base;
+      next.onboardedAt ??= onboardedAt ?? Date.now();
+      await db.profile.put(next);
+    }
+
+    const plan = tables.plan[0];
+    if (plan && (mode === 'replace' || !(await db.plan.get('plan')))) await db.plan.put(plan);
+
+    if (parsed.kind === 'prototype') {
+      // The imported history starts before today, so streak counting must start there too.
+      const first = [...tables.sets, ...tables.sessions, ...tables.cardio].map((r) => r.day).sort()[0];
+      if (first) {
+        const stored = (await db.plan.get('plan')) ?? appData.value.plan;
+        const days = incoming?.trainingDays ?? currentProfile.trainingDays;
+        await db.plan.put({
+          ...stored,
+          programStart: first < stored.programStart ? first : stored.programStart,
+          trainingDaysHistory: [{ from: first, days }, ...stored.trainingDaysHistory.filter((h) => h.from > first)],
+          updatedAt: Date.now(),
+        });
+      }
+    }
+
+    const flags = { ...(mode === 'merge' ? appData.value.flags : {}), ...parsed.flags };
+    await db.meta.put({ key: 'flags', value: flags });
+  });
+  await refresh();
+}
+
+export async function csvFiles(): Promise<{ name: string; content: string }[]> {
+  const [sets, cardio, entries, body] = await Promise.all([
+    db.sets.orderBy('at').toArray(),
+    db.cardio.orderBy('startedAt').toArray(),
+    db.entries.orderBy('day').toArray(),
+    db.body.orderBy('day').toArray(),
+  ]);
+  const time = (t: number) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  return [
+    {
+      name: 'stahlkoerper-saetze.csv',
+      content: toCsv(
+        ['Datum', 'Uhrzeit', 'Übung', 'Wiederholungen', 'Sekunden', 'Quelle', 'Qualität', 'Gültig', 'Ungültig'],
+        sets.map((s) => [s.day, time(s.at), s.exerciseId, s.reps, s.seconds, s.source, s.quality, s.validReps, s.invalidReps]),
+      ),
+    },
+    {
+      name: 'stahlkoerper-ausdauer.csv',
+      content: toCsv(
+        ['Datum', 'Uhrzeit', 'Art', 'Strecke (m)', 'Zeit (s)', 'Kalorien (geschätzt)', 'Quelle'],
+        cardio.map((c) => [c.day, time(c.startedAt), c.kind, c.distanceM, c.movingSeconds, c.kcal, c.source]),
+      ),
+    },
+    {
+      name: 'stahlkoerper-essen.csv',
+      content: toCsv(
+        ['Datum', 'Mahlzeit', 'Name', 'Gramm', 'kcal', 'Eiweiß (g)', 'Kohlenhydrate (g)', 'Fett (g)'],
+        entries.map((e) => {
+          const f = e.grams / 100;
+          const r1 = (v: number) => Math.round(v * f * 10) / 10;
+          return [e.day, e.meal, e.name, e.grams, r1(e.snapshot.kcal), r1(e.snapshot.protein), r1(e.snapshot.carbs), r1(e.snapshot.fat)];
+        }),
+      ),
+    },
+    {
+      name: 'stahlkoerper-koerper.csv',
+      content: toCsv(
+        ['Datum', 'Gewicht (kg)', 'Taille (cm)', 'Notiz'],
+        body.map((b) => [b.day, b.weightKg, b.waistCm, b.note]),
+      ),
+    },
+  ];
+}
