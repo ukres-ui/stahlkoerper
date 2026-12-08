@@ -8,7 +8,7 @@ import { Button, IconButton } from './base';
 
 let openOverlays = 0;
 
-function useOverlay(onClose: () => void) {
+export function useOverlay(onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;

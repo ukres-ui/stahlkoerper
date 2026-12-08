@@ -1298,3 +1298,54 @@ export const share = {
   days: 'Trainingstage',
   minutes: 'Minuten',
 };
+
+const massThings: Record<string, [string, string]> = {
+  cat: ['eine Hauskatze', 'Hauskatzen'],
+  dog: ['ein großer Hund', 'große Hunde'],
+  piano: ['ein Klavier', 'Klaviere'],
+  horse: ['ein Pferd', 'Pferde'],
+  car: ['ein Kleinwagen', 'Kleinwagen'],
+  elephant: ['ein Elefant', 'Elefanten'],
+  bus: ['ein Linienbus', 'Linienbusse'],
+  loco: ['eine Lokomotive', 'Lokomotiven'],
+  whale: ['ein Blauwal', 'Blauwale'],
+};
+const heightThings: Record<string, string> = {
+  giraffe: 'eine Giraffe',
+  house: 'ein Haus',
+  dom: 'der Kölner Dom',
+  tower: 'der Berliner Fernsehturm',
+  zugspitze: 'die Zugspitze',
+  everest: 'der Mount Everest',
+};
+
+export const story = {
+  open: 'Deine Stahl-Bilanz ansehen',
+  title: 'Stahl-Bilanz',
+  since: (day: string) => `Seit dem ${day}`,
+  intro: 'Mal sehen, was du geschmiedet hast.',
+  next: 'Weiter',
+  reps: 'Liegestütze insgesamt',
+  mass: 'So viel hast du dabei weggedrückt',
+  massCompare: (value: number, shown: string, id: string) => {
+    const [one, many] = massThings[id]!;
+    return value < 1.05 ? `So viel wie ${one} wiegt.` : `So viel wie ${shown} ${many} wiegen.`;
+  },
+  massNote: (kg: string, assumed: boolean) =>
+    assumed ? `Geschätzt mit angenommenen ${kg} kg Körpergewicht.` : `Geschätzt mit deinem Gewicht von ${kg} kg.`,
+  height: 'Zusammengerechnet hochgedrückt',
+  heightCompare: (value: number, shown: string, id: string) =>
+    value < 1.05 ? `So hoch wie ${heightThings[id]}.` : `${shown}-mal so hoch wie ${heightThings[id]}.`,
+  heightNote: 'Gerechnet mit 30 cm pro Wiederholung.',
+  cardio: 'Ausdauer',
+  laps: (n: string) => `Das sind ${n} Runden auf dem Sportplatz.`,
+  minutes: (n: string) => `${n} Minuten in Bewegung`,
+  streak: 'Deine längste Serie',
+  streakDays: (n: number) => (n === 1 ? 'Tag am Stück' : 'Tage am Stück'),
+  badges: (n: number, level: number) => `${n} Abzeichen, Level ${level}`,
+  end: 'Weiter schmieden.',
+  endSub: 'Beim nächsten Mal sind die Zahlen größer.',
+  record: 'Dein Rekord:',
+  share: 'Rekordbild teilen',
+};
+
