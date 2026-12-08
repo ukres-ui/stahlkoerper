@@ -101,8 +101,7 @@
 }
 /* A long name may take two lines instead of being cut off. */
 .home-head .greeting {
-  white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* ---------- Stahl-Bilanz story ---------- */
@@ -255,5 +254,26 @@
   flex-direction: column;
   gap: var(--sp-2);
   pointer-events: auto;
+}
+
+/* ---------- Heated streak ---------- */
+@keyframes heat {
+  0%,
+  100% {
+    box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 18px color-mix(in srgb, var(--accent-hot) 75%, transparent);
+  }
+}
+.streak.hot,
+.streak.white-hot {
+  border-radius: var(--r-control);
+  animation: heat 2.4s ease-in-out infinite;
+}
+.streak.white-hot {
+  color: var(--text);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--steel) 30%, transparent), color-mix(in srgb, var(--accent) 30%, transparent));
+  animation-duration: 1.7s;
 }
 

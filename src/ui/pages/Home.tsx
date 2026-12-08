@@ -47,6 +47,9 @@ import { burstAt } from '../fx/sparks';
 
 const MOVE_GOAL_MIN = 20;
 
+/** The streak glows like heated steel: hotter from a week on, white hot from a month on. */
+const streakHeat = (days: number) => (days >= 30 ? ' white-hot' : days >= 7 ? ' hot' : '');
+
 function Header() {
   const d = derived.value;
   const p = profile.value;
@@ -74,10 +77,10 @@ function Header() {
         <Logo size={38} />
       </button>
       <div class="grow">
-        <h1 class="greeting ellipsis">{text.greeting(p.name, hour)}</h1>
+        <h1 class="greeting">{text.greeting(p.name, hour)}</h1>
         <p class="muted small">{longDay(d.today)}</p>
       </div>
-      <button type="button" class={`streak${d.streak.current > 0 ? ' lit' : ''}`} onClick={() => setInfo(true)} aria-label={`${text.streakLabel}: ${text.streak(d.streak.current)}`}>
+      <button type="button" class={`streak${d.streak.current > 0 ? ' lit' : ''}${streakHeat(d.streak.current)}`} onClick={() => setInfo(true)} aria-label={`${text.streakLabel}: ${text.streak(d.streak.current)}`}>
         <Icon name="flame" size={22} filled={d.streak.current > 0} class={d.streak.current > 0 ? 'flame' : ''} />
         <span class="num">{d.streak.current}</span>
       </button>
