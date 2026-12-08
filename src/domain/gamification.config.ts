@@ -1,0 +1,35 @@
+/** All adjustable numbers of the game mechanics (chapter 9). Shown on the "Spielregeln" page. */
+export const GAME = {
+  xp: {
+    perRep: 1,
+    manualRepCapPerDay: 150,
+    workoutBase: 30,
+    workoutPerMinute: 3,
+    workoutFullPlanBonus: 10,
+    cardioBase: 20,
+    cardioPerMinute: 2,
+    cardioPerKm: 10,
+    firstFoodOfDay: 10,
+    weightOfDay: 5,
+    recordBase: 50,
+    recordPerRepOver: 2,
+    quest: 15,
+    weeklyChallenge: 60,
+    regeneration: 20,
+    badge: { bronze: 25, silver: 50, gold: 100 },
+  },
+  level: { divisor: 60 },
+  plausibility: {
+    maxRepsPerSet: 200,
+    /** Above `best * factor + offset` a manual set is treated as a typo (only when best >= minBest). */
+    jumpFactor: 2,
+    jumpOffset: 20,
+    minBest: 5,
+    maxCardioMinutes: 360,
+    maxRunKm: 100,
+    maxBikeKm: 400,
+  },
+  streak: { maxShields: 2, daysForShield: 3 },
+  regenerationAfterDays: 4,
+  milestones: [15, 20, 25, 30, 40, 50, 60, 75, 90, 100],
+} as const;
