@@ -13,5 +13,8 @@ First version, rebuilt from scratch.
 - Week plan with swaps, vacation and calendar export
 - Offline capable PWA, dark and light theme, reduced motion
 - Backup, CSV export, import including data of the old prototype
+- Extras: lucky plate with bonus tasks, "Stahl-Bilanz" story, ghost mode, heated streak flame
+- Reviewed in two passes by reading the code; fixes for resuming workouts and runs, backup merge,
+  training load after typos and weaker tests, food editing, number inputs and back navigation
 
 Not yet done: tests on real devices and automated tests.

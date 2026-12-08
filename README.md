@@ -49,6 +49,15 @@ Je nach iOS-Version heißen die Menüpunkte leicht anders.
 - **Fortschritt:** Diagramme, Kalender, Muskelkarte, 76 Abzeichen, Prognose bis zur 100, Wochenbericht.
 - **Plan:** Tage tauschen, Urlaub eintragen, Termine in deinen Kalender exportieren.
 
+### Zum Spaß
+
+- **Glücksscheibe** (Training): dreht sich wie ein Glücksrad und zieht dir eine kleine Bonusaufgabe.
+- **Stahl-Bilanz** (Fortschritt): eine kleine Show, wie viel du insgesamt weggedrückt hast, in Tonnen und Höhenmetern.
+  Tippen blättert weiter, Festhalten hält an. Die Zahlen sind Schätzungen.
+- **Geist-Modus** im Kamera-Zähler: Tritt gegen deinen eigenen Rekordsatz an.
+- **Serienflamme:** glüht ab 7 Tagen stärker, ab 30 Tagen weißglühend.
+- **Schmiede-Modus:** Tippe auf der Startseite siebenmal auf das Logo.
+
 ## 4. Kamera-Zähler richtig aufstellen
 
 1. Handy **seitlich** zu dir, etwa **1,5 bis 2 m** entfernt, ungefähr auf Bodenhöhe, an eine Wand oder Flasche gelehnt.
@@ -76,7 +85,7 @@ Internet. Die Kamerabilder werden nie gespeichert oder verschickt.
 | Zähler zählt nicht | Aufstellung prüfen (Punkt 4). Unter Einstellungen die Kamera **kalibrieren**. |
 | GPS ungenau | Unter freiem Himmel starten, kurz warten bis „bereit“, „Genauer Standort“ an. |
 | Lauf stoppt in der Hosentasche | Eine Web-App bekommt bei gesperrtem Bildschirm keinen Standort. Lass den Bildschirm an, die App hält ihn selbst wach. |
-| Kein Ton | Stummschalter am iPhone, dann einmal irgendwo tippen. |
+| Kein Ton | Stummschalter am iPhone ausschalten und einmal irgendwo tippen. Oder in den Einstellungen „Auch bei Stummschalter“ anschalten (dann pausiert aber die Musik anderer Apps). |
 
 ## 7. Bekannte Grenzen
 
@@ -87,6 +96,8 @@ Internet. Die Kamerabilder werden nie gespeichert oder verschickt.
 - Daten liegen nur auf diesem einen Gerät. Es gibt keinen Abgleich zwischen Geräten.
 - Nährwerte aus Open Food Facts stammen von Nutzerinnen und Nutzern und können falsch sein.
 - Es gibt noch keine automatischen Tests.
+- Änderst du Einstellungen wie Wasserziel oder Eiweißziel, werden auch alte Tage mit dem neuen Ziel bewertet.
+  Punkte für alte Tage können sich dadurch etwas ändern.
 - Die App gibt keinen medizinischen Rat.
 
 ---
