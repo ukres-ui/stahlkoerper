@@ -15,9 +15,9 @@ import { haptics } from '../../services/haptics';
 import { speak, unlockSpeech } from '../../services/speech';
 import { keepScreenOn } from '../../services/wakelock';
 import { shareFiles, textFile } from '../../services/share';
-import { href } from '../../app/router';
+import { exerciseName } from '../../i18n/exercises.de';
 import { Button, IconButton } from '../components/base';
-import { toast } from '../components/overlay';
+import { confirmDialog, toast } from '../components/overlay';
 import { Countdown } from '../components/Countdown';
 import { PlateDial } from '../components/PlateDial';
 import { Icon } from '../design/icons';
@@ -36,8 +36,10 @@ export function CameraCounter({
   record,
   ghost,
   calibration,
+  workout,
   onDone,
   onCancel,
+  onFallback,
 }: {
   exerciseId: string;
   target?: number;
@@ -45,8 +47,11 @@ export function CameraCounter({
   /** Repetition times of the record set to race against. */
   ghost?: number[];
   calibration?: boolean;
+  /** Inside a workout the player counts by hand, so there is no separate beat mode. */
+  workout?: boolean;
   onDone: (result: CountResult) => void;
   onCancel: () => void;
+  onFallback: (mode: 'tempo' | 'tap') => void;
 }) {
   // 'checking' keeps the camera closed until we know whether the privacy note was read.
   const [stage, setStage] = useState<Stage>('checking');
@@ -263,6 +268,12 @@ export function CameraCounter({
     if (data) void shareFiles([textFile('stahlkoerper-gelenkpunkte.json', JSON.stringify(data), 'application/json')]);
   };
 
+  // Closing in the middle of a set would silently lose the counted repetitions.
+  const close = async () => {
+    if (stageRef.current === 'counting' && count > 0 && !(await confirmDialog({ title: text.quit, text: text.quitText, danger: true }))) return;
+    onCancel();
+  };
+
   if (stage === 'checking') return <main class="fullscreen camera" />;
 
   if (stage === 'intro') {
@@ -316,10 +327,12 @@ export function CameraCounter({
         <Button variant="primary" block onClick={() => setStage('loading')}>
           {common.retry}
         </Button>
-        <Button block icon="metronome" href={href('zaehler', { mode: 'tempo', ex: exerciseId })}>
-          {text.fallbackTempo}
-        </Button>
-        <Button block icon="tap" href={href('zaehler', { mode: 'tap', ex: exerciseId })}>
+        {!workout && (
+          <Button block icon="metronome" onClick={() => onFallback('tempo')}>
+            {text.fallbackTempo}
+          </Button>
+        )}
+        <Button block icon="tap" onClick={() => onFallback('tap')}>
           {text.fallbackTap}
         </Button>
         <Button variant="quiet" block onClick={onCancel}>
@@ -400,9 +413,9 @@ export function CameraCounter({
       </div>
 
       <header class="camera-top">
-        <IconButton icon="close" label={common.close} onClick={onCancel} filled />
+        <IconButton icon="close" label={common.close} onClick={() => void close()} filled />
         <p class="grow center item-title">
-          {calibration ? text.calibrateTitle : record ? text.recordTitle : stage === 'setup' ? text.checkTitle : ''}
+          {calibration ? text.calibrateTitle : record ? text.recordTitle : stage === 'setup' ? text.checkTitle : exerciseName(exerciseId)}
         </p>
         <IconButton icon="switchCamera" label={text.switchCamera} onClick={() => setFacing(mirrored ? 'environment' : 'user')} filled />
       </header>
@@ -430,7 +443,7 @@ export function CameraCounter({
             <Button small variant="primary" onClick={() => setStage('countdown')}>
               {text.startAnyway}
             </Button>
-            <Button small href={href('zaehler', { mode: 'tap', ex: exerciseId })}>
+            <Button small onClick={() => onFallback('tap')}>
               {text.manual}
             </Button>
             {!!ghost?.length && (

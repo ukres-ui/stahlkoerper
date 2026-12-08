@@ -53,12 +53,45 @@ interface PlayerState {
   startRecord: number;
 }
 
+/** Stores the workout. It counts as complete when every main step has a result. */
+async function saveWorkout(current: PlayerState) {
+  const results = Object.entries(current.results);
+  await clearDraft('player');
+  if (!results.length) return;
+  const completed = current.steps.every((s, i) => s.phase !== 'main' || !!current.results[i]);
+  const main = results.filter(([i]) => current.steps[Number(i)]?.phase === 'main');
+  const weight = profile.value.weightKg ?? DEFAULT_WEIGHT_KG;
+  const done = results.map(([i, r]) => ({ exerciseId: current.steps[Number(i)]!.exerciseId, seconds: r.seconds }));
+  const activeSeconds = Math.round(done.reduce((a, s) => a + s.seconds, 0));
+  if (current.plan?.kind === 'test' && main.length && main.every(([, r]) => !r.reps)) {
+    // Not a single standard push-up yet: start with the easiest level instead of testing forever.
+    await saveProfile({ startMaxPushups: 1 });
+  }
+  await saveSession({
+    id: current.sessionId,
+    day: toDayKey(current.startedAt),
+    startedAt: current.startedAt,
+    endedAt: Date.now(),
+    templateId: current.templateId,
+    title: current.title,
+    activeSeconds,
+    kcal: stepsKcal(done, weight),
+    completed,
+    plan: current.plan,
+  });
+}
+
 async function initialState(): Promise<PlayerState | undefined> {
   const params = route.value.params;
   const draft = await getDraft<PlayerState>('player');
-  if (draft && (params.get('resume') || draft.key === params.get('w'))) {
-    return { ...draft, stage: 'ready' };
+  const fresh = draft && draft.key === params.get('w') && toDayKey(draft.startedAt) === toDayKey(Date.now());
+  if (draft && (params.get('resume') || fresh)) {
+    // A set that already has a result must not be done (and stored) a second time.
+    const finished = !!draft.results[draft.index] && draft.index + 1 < draft.steps.length;
+    return { ...draft, index: finished ? draft.index + 1 : draft.index, stage: 'ready' };
   }
+  // An older or different workout is kept as it is before the new one takes its place.
+  if (draft) await saveWorkout(draft);
   const key = params.get('w') ?? 'push';
   const d = derived.value;
   const built = buildWorkout(key, d, profile.value);
@@ -404,6 +437,7 @@ function Runner({ initial }: { initial: PlayerState }) {
   latest.current = state;
   const [guide, setGuide] = useState(false);
   const workStarted = useRef(Date.now());
+  const completing = useRef(false);
 
   const step = state.steps[state.index]!;
   const next = state.steps[state.index + 1];
@@ -415,16 +449,18 @@ function Runner({ initial }: { initial: PlayerState }) {
     const release = keepScreenOn();
     setLeaveGuard(async () => {
       const ok = await confirmDialog({ title: text.quit, text: text.quitText, confirm: text.quitConfirm, cancel: text.quitDiscard });
-      if (ok) await finish(latest.current, false);
+      if (ok) await saveWorkout(latest.current);
       return ok;
     });
     return () => {
       busy.value = false;
       release();
       setLeaveGuard(undefined);
-      stopSpeaking();
     };
   }, [running]);
+
+  // Only when the player closes: the summary's own announcement must not be cut off.
+  useEffect(() => () => stopSpeaking(), []);
 
   useEffect(() => {
     if (running) void saveDraft('player', state);
@@ -436,38 +472,12 @@ function Runner({ initial }: { initial: PlayerState }) {
     speak(text.announce(exerciseName(step.exerciseId), stepDetail(step)), { interrupt: true });
   }, [state.stage, state.index, round]);
 
-  async function finish(current: PlayerState, completed: boolean) {
-    const results = Object.entries(current.results);
-    await clearDraft('player');
-    if (!results.length) return;
-    const main = results.filter(([i]) => current.steps[Number(i)]?.phase === 'main');
-    const weight = profile.value.weightKg ?? DEFAULT_WEIGHT_KG;
-    const done = results.map(([i, r]) => ({ exerciseId: current.steps[Number(i)]!.exerciseId, seconds: r.seconds }));
-    const activeSeconds = Math.round(done.reduce((a, s) => a + s.seconds, 0));
-    if (current.plan?.kind === 'test' && main.length && main.every(([, r]) => !r.reps)) {
-      // Not a single standard push-up yet: start with the easiest level instead of testing forever.
-      await saveProfile({ startMaxPushups: 1 });
-    }
-    await saveSession({
-      id: current.sessionId,
-      day: toDayKey(current.startedAt),
-      startedAt: current.startedAt,
-      endedAt: Date.now(),
-      templateId: current.templateId,
-      title: current.title,
-      activeSeconds,
-      kcal: stepsKcal(done, weight),
-      completed,
-      plan: current.plan,
-    });
-  }
-
   const goTo = async (index: number, results = state.results) => {
     if (index >= state.steps.length) {
       const done = { ...state, results, stage: 'done' as const };
-      const mainSteps = state.steps.map((s, i) => [s, i] as const).filter(([s]) => s.phase === 'main');
-      await finish(done, mainSteps.every(([, i]) => results[i]));
+      await saveWorkout(done);
       if (!Object.keys(results).length) {
+        setLeaveGuard(undefined);
         back('training');
         return;
       }
@@ -479,6 +489,17 @@ function Runner({ initial }: { initial: PlayerState }) {
   };
 
   async function complete(result: { reps?: number; seconds: number }, count?: CountResult) {
+    // A double tap on "done" must not store the set twice.
+    if (completing.current) return;
+    completing.current = true;
+    try {
+      await record(result, count);
+    } finally {
+      completing.current = false;
+    }
+  }
+
+  async function record(result: { reps?: number; seconds: number }, count?: CountResult) {
     unlockAudio();
     let setId: string | undefined;
     if (step.phase === 'main' && (result.reps || result.seconds > 3)) {
@@ -524,16 +545,23 @@ function Runner({ initial }: { initial: PlayerState }) {
   };
 
   const quit = async () => {
+    // Timers stand still while the question is open.
+    const wasPaused = paused;
+    setPaused(true);
     const ok = await confirmDialog({ title: text.quit, text: text.quitText, confirm: text.quitConfirm, cancel: text.quitDiscard });
-    if (!ok) return;
+    if (!ok) {
+      setPaused(wasPaused);
+      return;
+    }
     setLeaveGuard(undefined);
-    if (!Object.keys(state.results).length) {
+    const current = latest.current;
+    if (!Object.keys(current.results).length) {
       await clearDraft('player');
       back('training');
       return;
     }
-    await finish(state, false);
-    setState({ ...state, stage: 'done' });
+    await saveWorkout(current);
+    setState({ ...current, stage: 'done' });
   };
 
   const skipPhase = () => {
@@ -548,7 +576,9 @@ function Runner({ initial }: { initial: PlayerState }) {
       <CameraCounter
         exerciseId={step.exerciseId}
         target={step.reps}
+        workout
         onCancel={() => setCamera(false)}
+        onFallback={() => setCamera(false)}
         onDone={(count) => {
           setCamera(false);
           void complete({ reps: count.reps, seconds: 0 }, count);
@@ -579,6 +609,7 @@ function Runner({ initial }: { initial: PlayerState }) {
       {state.stage === 'ready' ? (
         <div class="fs-body center-body">
           <Countdown
+            paused={paused}
             label={`${text.getReady}: ${exerciseName(step.exerciseId)}`}
             onDone={() => setState({ ...state, stage: 'work' })}
           />

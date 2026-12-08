@@ -1,5 +1,6 @@
 /** Export and import of the whole database (chapter 4.4). */
 import type { Profile } from '../domain/types';
+import { mergePlans } from '../domain/schedule';
 import { BACKUP_SCHEMA, emptyTables, toCsv, type Backup, type BackupTables, type ParsedImport, type TableName } from '../domain/backup';
 import { db } from './db';
 import { appData, refresh } from './store';
@@ -53,6 +54,9 @@ export async function applyImport(parsed: ParsedImport, mode: 'merge' | 'replace
   const tables: BackupTables = parsed.tables;
   const currentProfile = appData.value.profile;
   const onboardedAt = currentProfile.onboardedAt;
+  const { sets, sessions, cardio, food, checkins } = appData.value;
+  // A fresh install has a profile and plan but nothing of its own worth keeping.
+  const hasOwn = sets.length + sessions.length + cardio.length + food.length + checkins.length > 0;
   await db.transaction('rw', db.tables, async () => {
     if (mode === 'replace') await Promise.all(db.tables.map((t) => t.clear()));
     for (const name of NAMES) {
@@ -71,14 +75,17 @@ export async function applyImport(parsed: ParsedImport, mode: 'merge' | 'replace
     const incoming = tables.profile[0];
     if (incoming) {
       const base: Profile = mode === 'replace' ? defaultProfile() : currentProfile;
-      const takeOver = mode === 'replace' || parsed.kind === 'prototype' || !onboardedAt;
+      const takeOver = mode === 'replace' || parsed.kind === 'prototype' || !onboardedAt || !hasOwn;
       const next: Profile = takeOver ? { ...base, ...incoming, id: 'me', updatedAt: Date.now() } : base;
       next.onboardedAt ??= onboardedAt ?? Date.now();
       await db.profile.put(next);
     }
 
     const plan = tables.plan[0];
-    if (plan && (mode === 'replace' || !(await db.plan.get('plan')))) await db.plan.put(plan);
+    if (plan) {
+      const current = await db.plan.get('plan');
+      await db.plan.put(mode === 'replace' || !hasOwn || !current ? plan : mergePlans(current, plan));
+    }
 
     if (parsed.kind === 'prototype') {
       // The imported history starts before today, so streak counting must start there too.
@@ -86,10 +93,13 @@ export async function applyImport(parsed: ParsedImport, mode: 'merge' | 'replace
       if (first) {
         const stored = (await db.plan.get('plan')) ?? appData.value.plan;
         const days = incoming?.trainingDays ?? currentProfile.trainingDays;
+        const oldest = stored.trainingDaysHistory[0]?.from;
         await db.plan.put({
           ...stored,
           programStart: first < stored.programStart ? first : stored.programStart,
-          trainingDaysHistory: [{ from: first, days }, ...stored.trainingDaysHistory.filter((h) => h.from > first)],
+          // Only fill the time before the own history, never replace it.
+          trainingDaysHistory:
+            !oldest || first < oldest ? [{ from: first, days }, ...(hasOwn ? stored.trainingDaysHistory : [])] : stored.trainingDaysHistory,
           updatedAt: Date.now(),
         });
       }

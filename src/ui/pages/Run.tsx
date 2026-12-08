@@ -27,8 +27,9 @@ interface RunDraft {
   startedAt: number;
   /** Time already recorded in milliseconds (without pauses). */
   elapsedMs: number;
-  raw: Position[];
+  raw: (Position & { afterPause?: boolean })[];
   laps: number[];
+  lapTimesSec?: number[];
 }
 
 type Stage = 'choose' | 'countdown' | 'running' | 'summary';
@@ -46,7 +47,8 @@ export function RunPage() {
   const [source, setSource] = useState<PositionSource>(() => phoneGps);
 
   const tracker = useRef<Tracker>(new Tracker(kind));
-  const raw = useRef<Position[]>([]);
+  const raw = useRef<RunDraft['raw']>([]);
+  const pauseBreak = useRef(false);
   const startedAt = useRef(0);
   const elapsed = useRef(0);
   const since = useRef(0);
@@ -66,6 +68,7 @@ export function RunPage() {
       elapsedMs: seconds() * 1000,
       raw: raw.current,
       laps: tracker.current.state.lapMarks,
+      lapTimesSec: tracker.current.state.lapTimesSec,
     };
     void saveDraft('run', data);
   };
@@ -87,7 +90,8 @@ export function RunPage() {
         setError(undefined);
         setAccuracy(Math.round(p.acc));
         if (stageRef.current !== 'running' || pausedRef.current) return;
-        raw.current.push(p);
+        raw.current.push(pauseBreak.current ? { ...p, afterPause: true } : p);
+        pauseBreak.current = false;
         for (const event of tracker.current.add(p)) {
           if (event.type === 'split') {
             sounds.success();
@@ -143,6 +147,7 @@ export function RunPage() {
   const begin = () => {
     tracker.current = new Tracker(kind);
     raw.current = [];
+    pauseBreak.current = false;
     startedAt.current = Date.now();
     elapsed.current = 0;
     since.current = Date.now();
@@ -155,8 +160,13 @@ export function RunPage() {
   const resumeDraft = (d: RunDraft) => {
     setKind(d.kind);
     tracker.current = new Tracker(d.kind);
-    for (const p of d.raw) tracker.current.add(p);
-    tracker.current.state.lapMarks.push(...d.laps);
+    for (const p of d.raw) {
+      // The same break as during recording, so paused distance is not counted again.
+      if (p.afterPause) tracker.current.resume();
+      tracker.current.add(p);
+    }
+    tracker.current.restoreLaps(d.laps, d.lapTimesSec ?? []);
+    pauseBreak.current = true;
     raw.current = d.raw;
     startedAt.current = d.startedAt;
     elapsed.current = d.elapsedMs;
@@ -171,6 +181,7 @@ export function RunPage() {
     if (paused) {
       since.current = Date.now();
       tracker.current.resume();
+      pauseBreak.current = true;
       speak(text.announceResume);
     } else {
       elapsed.current += Date.now() - since.current;
@@ -182,6 +193,8 @@ export function RunPage() {
 
   const stop = () => {
     if (!paused) elapsed.current += Date.now() - since.current;
+    // Before persist(), otherwise the last stretch would be added a second time.
+    pausedRef.current = true;
     setPaused(true);
     tracker.current.pause();
     persist();

@@ -1,5 +1,5 @@
 /** Endurance: week overview, recording, learn to run, timers, manual entries (chapter 7). */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useState, useRef } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
 import { getRoute, remove, saveCardio, savePlan } from '../../data/repo';
 import { addDays, toDayKey, weekStart } from '../../domain/dates';
@@ -133,10 +133,14 @@ function ManualSheet({ onClose }: { onClose: () => void }) {
   const [hr, setHr] = useState<number>();
   const [rpe, setRpe] = useState<number>();
   const [error, setError] = useState('');
+  const saving = useRef(false);
 
   const save = async () => {
     if (!minutes) return setError(text.needDuration);
     if (minutes > 360) return setError(text.tooLong);
+    // A second tap while saving would store the session twice.
+    if (saving.current) return;
+    saving.current = true;
     const startedAt = new Date(`${day}T${clockTime || '12:00'}`).getTime() || Date.now();
     const distanceM = distance ? distance * 1000 : undefined;
     await saveCardio({

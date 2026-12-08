@@ -40,7 +40,7 @@ export function SetReview({
 
   useEffect(() => {
     sounds.success();
-    speak(text.saved(result.reps));
+    speak(text.counted(result.reps));
   }, []);
 
   return (

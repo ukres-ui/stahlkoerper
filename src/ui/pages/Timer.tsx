@@ -178,8 +178,11 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
   const lastBeep = useRef('');
   const startedAtWall = useRef(Date.now());
   const saved = useRef(false);
+  const confirmQuitRef = useRef<() => Promise<boolean>>(async () => true);
 
   const real = () => (started.current ? ((pausedAt.current || Date.now()) - started.current - pausedTotal.current) / 1000 : 0);
+  /** Training time so far, never longer than the plan (the phone may have slept for hours). */
+  const trained = () => Math.max(0, Math.min(real(), totalSeconds(choice.plan) - skipped.current));
   const position = positionAt(choice.plan, real() + skipped.current);
   const segment = choice.plan.segments[position.index]!;
   const following = choice.plan.segments[position.index + 1];
@@ -199,7 +202,7 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
       setLeaveGuard(undefined);
       return;
     }
-    setLeaveGuard(() => confirmDialog({ title: text.quit, danger: true }));
+    setLeaveGuard(() => confirmQuitRef.current());
   }, [stage]);
 
   useEffect(() => {
@@ -212,7 +215,7 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
   useEffect(() => {
     if (stage !== 'running') return;
     if (position.done) {
-      spent.current = real();
+      spent.current = trained();
       setStage('done');
       // Saved right away: closing the app on the result screen must not lose the session.
       void save(true);
@@ -253,7 +256,7 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
   const save = async (completed: boolean) => {
     if (saved.current) return;
     saved.current = true;
-    const seconds = Math.round(spent.current || real());
+    const seconds = Math.round(spent.current || trained());
     const kind = choice.program ? 'run' : 'interval';
     await saveCardio({
       day: toDayKey(startedAtWall.current),
@@ -278,18 +281,27 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
     toast(common.saved);
   };
 
-  const quit = async () => {
+  /** Asks before leaving and offers to keep a longer session. */
+  const confirmQuit = async () => {
     // The clock stands still while the question is open.
-    const wasPaused = paused;
-    hold();
+    const wasPaused = pausedAt.current > 0;
+    const counting = started.current > 0;
+    if (counting) hold();
     if (!(await confirmDialog({ title: text.quit, danger: true }))) {
-      if (!wasPaused) proceed();
-      return;
+      if (counting && !wasPaused) proceed();
+      return false;
     }
-    spent.current = real();
+    spent.current = trained();
     if (spent.current >= 120 && (await confirmDialog({ title: text.quitKeep, confirm: common.save, cancel: common.no }))) {
       await save(false);
     }
+    return true;
+  };
+  confirmQuitRef.current = confirmQuit;
+
+  const quit = async () => {
+    if (!(await confirmQuit())) return;
+    setLeaveGuard(undefined);
     onExit();
   };
 

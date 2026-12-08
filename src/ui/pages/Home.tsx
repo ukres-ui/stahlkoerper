@@ -124,7 +124,9 @@ function useBanners() {
   useEffect(() => {
     void (async () => {
       for (const id of ['player', 'run'] as const) {
-        if (await getDraft(id)) {
+        const stored = await getDraft<{ raw?: unknown[] }>(id);
+        // A recording without a single position has nothing to resume.
+        if (stored && (id !== 'run' || stored.raw?.length)) {
           setDraft(id);
           break;
         }

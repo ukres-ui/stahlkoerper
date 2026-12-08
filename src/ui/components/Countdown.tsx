@@ -5,11 +5,12 @@ import { sounds } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { speak } from '../../services/speech';
 
-export function Countdown({ from = 3, onDone, label }: { from?: number; onDone: () => void; label?: string }) {
+export function Countdown({ from = 3, onDone, label, paused }: { from?: number; onDone: () => void; label?: string; paused?: boolean }) {
   const [value, setValue] = useState(from);
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
+    if (paused) return;
     if (value > 0) {
       sounds.tick();
       haptics.tap();
@@ -21,7 +22,7 @@ export function Countdown({ from = 3, onDone, label }: { from?: number; onDone: 
     }
     const timer = setTimeout(() => (value > 0 ? setValue(value - 1) : done.current()), value > 0 ? 1000 : 550);
     return () => clearTimeout(timer);
-  }, [value]);
+  }, [value, paused]);
   return (
     <div class="countdown" role="timer" aria-live="assertive">
       {label && <p class="muted">{label}</p>}

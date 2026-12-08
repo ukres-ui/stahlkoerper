@@ -6,6 +6,7 @@ import { haptics } from '../../services/haptics';
 import { speak, unlockSpeech } from '../../services/speech';
 import { keepScreenOn } from '../../services/wakelock';
 import { Button, IconButton } from '../components/base';
+import { confirmDialog } from '../components/overlay';
 import { PlateDial } from '../components/PlateDial';
 import { burstAt } from '../fx/sparks';
 import type { CountResult } from './types';
@@ -44,10 +45,15 @@ export function TapCounter({ target, onDone, onCancel }: { target?: number; onDo
     setCount(times.current.length);
   };
 
+  const cancel = async () => {
+    if (count && !(await confirmDialog({ title: text.quit, text: text.quitText, danger: true }))) return;
+    onCancel();
+  };
+
   return (
     <main class="fullscreen">
       <header class="page-head">
-        <IconButton icon="close" label={common.close} onClick={onCancel} />
+        <IconButton icon="close" label={common.close} onClick={() => void cancel()} />
         <h1>{text.modes.tap}</h1>
       </header>
       <button type="button" class="fs-body tap-area" onPointerDown={tap} onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && tap(new PointerEvent('pointerdown'))}>

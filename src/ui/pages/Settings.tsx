@@ -313,6 +313,14 @@ export function SettingsPage() {
               }
             }}
           />
+          {p.sound && (
+            <Switch
+              label={text.soundOverMute}
+              hint={text.soundOverMuteHint}
+              checked={p.soundOverMute === true}
+              onChange={(soundOverMute) => save({ soundOverMute })}
+            />
+          )}
           <Switch
             label={text.speech}
             checked={p.speech}

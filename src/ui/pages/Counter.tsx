@@ -108,6 +108,7 @@ export function CounterPage() {
         ghost={ghostTimes(exerciseId)}
         onDone={(r) => void save(r)}
         onCancel={leave}
+        onFallback={go}
       />
     );
   }

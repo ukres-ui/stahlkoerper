@@ -66,6 +66,8 @@ export interface Profile {
   foodEnabled: boolean;
   microSets: boolean;
   sound: boolean;
+  /** Audible despite the mute switch, at the price of pausing other music. */
+  soundOverMute?: boolean;
   speech: boolean;
   haptics: boolean;
   coach: boolean;

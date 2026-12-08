@@ -8,6 +8,7 @@ import { speak, unlockSpeech } from '../../services/speech';
 import { keepScreenOn } from '../../services/wakelock';
 import { Button, IconButton } from '../components/base';
 import { Countdown } from '../components/Countdown';
+import { confirmDialog } from '../components/overlay';
 import type { CountResult } from './types';
 
 export function TempoCounter({ target, onDone, onCancel }: { target?: number; onDone: (r: CountResult) => void; onCancel: () => void }) {
@@ -46,10 +47,15 @@ export function TempoCounter({ target, onDone, onCancel }: { target?: number; on
     return () => clearInterval(timer);
   }, [stage]);
 
+  const cancel = async () => {
+    if (counted.current && !(await confirmDialog({ title: text.quit, text: text.quitText, danger: true }))) return;
+    onCancel();
+  };
+
   return (
     <main class="fullscreen">
       <header class="page-head">
-        <IconButton icon="close" label={common.close} onClick={onCancel} />
+        <IconButton icon="close" label={common.close} onClick={() => void cancel()} />
         <h1>{text.modes.tempo}</h1>
       </header>
 

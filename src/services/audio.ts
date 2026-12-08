@@ -2,20 +2,33 @@
 
 let context: AudioContext | undefined;
 let enabled = true;
+let overMute = false;
 
 export function setSoundEnabled(value: boolean) {
   enabled = value;
 }
 
-/** Call from a tap handler. Safe to call often. */
-export function unlockAudio() {
+/**
+ * 'playback' is audible despite the iPhone mute switch but pauses music from other apps,
+ * so it is only used when the user asks for it.
+ */
+export function setSoundOverMute(value: boolean) {
+  overMute = value;
+  applySession();
+}
+
+function applySession() {
   try {
     const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-    // Without this, the iPhone mute switch silences the coach during training.
-    if (session) session.type = 'playback';
+    if (session) session.type = overMute ? 'playback' : 'auto';
   } catch {
     /* not supported */
   }
+}
+
+/** Call from a tap handler. Safe to call often. */
+export function unlockAudio() {
+  applySession();
   try {
     context ??= new AudioContext();
     if (context.state !== 'running') void context.resume();

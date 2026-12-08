@@ -214,6 +214,13 @@ export class Tracker {
     this.lapStartMs = this.state.movingMs;
   }
 
+  /** Puts stored laps back after a recording was rebuilt from its raw points. */
+  restoreLaps(marks: number[], timesSec: number[]) {
+    this.state.lapMarks.push(...marks);
+    this.state.lapTimesSec.push(...timesSec);
+    this.lapStartMs = timesSec.reduce((a, b) => a + b, 0) * 1000;
+  }
+
   /** Pace over roughly the last 30 seconds in seconds per kilometre. */
   currentPace(now: number): number | undefined {
     const pts = this.state.points;

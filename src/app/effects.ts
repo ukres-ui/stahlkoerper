@@ -3,8 +3,8 @@ import { effect, signal, untracked } from '@preact/signals';
 import { appData, derived, profile, refresh, storedBadges, tickDay } from '../data/store';
 import { getMeta, setMeta, unlockBadges } from '../data/repo';
 import { db } from '../data/db';
-import { setSoundEnabled, unlockAudio } from '../services/audio';
-import { setSpeechEnabled } from '../services/speech';
+import { setSoundEnabled, setSoundOverMute, unlockAudio } from '../services/audio';
+import { setSpeechEnabled, unlockSpeech } from '../services/speech';
 import { setHapticsEnabled } from '../services/haptics';
 import { requestPersistence } from '../services/share';
 import { levelOf } from '../domain/level';
@@ -23,6 +23,7 @@ function appearance() {
     root.dataset.motion = p.reducedMotion ? 'reduced' : 'full';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#eef1f5' : '#0f1319');
     setSoundEnabled(p.sound);
+    setSoundOverMute(p.soundOverMute === true);
     setSpeechEnabled(p.speech);
     setHapticsEnabled(p.haptics);
   });
@@ -114,8 +115,16 @@ export function startEffects() {
   singleTab();
   // A newer version in another tab upgrades the database: reload instead of failing.
   db.on('versionchange', () => location.reload());
-  // The first touch unlocks sound on the iPhone.
-  window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+  // The first tap unlocks sound and voice on the iPhone. 'click' counts as a user gesture,
+  // 'pointerdown' does not on touch screens.
+  window.addEventListener(
+    'click',
+    () => {
+      unlockAudio();
+      unlockSpeech();
+    },
+    { once: true, capture: true },
+  );
   effect(() => {
     if (appData.value.profile.onboardedAt) untracked(() => void requestPersistence());
   });
