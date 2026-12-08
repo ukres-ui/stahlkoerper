@@ -25,6 +25,8 @@ export const PLAN = {
   microShare: 0.4,
   microPerDay: 4,
   taperDays: 14,
+  /** A carried set above this share of the latest test is too heavy. */
+  maxSetShare: 0.85,
 } as const;
 
 export type Phase = 0 | 1 | 2 | 3 | 4;
@@ -121,7 +123,7 @@ export function pushHistory(sessions: WorkoutSession[], sets: SetLog[]): PushHis
       const own = bySession.get(w.id) ?? [];
       const done = plan.targets.map(() => 0);
       for (const s of own) {
-        if (s.planIndex !== undefined && s.planIndex < done.length) done[s.planIndex] = (done[s.planIndex] ?? 0) + (s.reps ?? 0);
+        if (s.planIndex !== undefined && s.planIndex < done.length) done[s.planIndex] = (done[s.planIndex] ?? 0) + countedReps(s);
       }
       return {
         day: w.day,
@@ -375,21 +377,29 @@ export function nextSession(input: PlanInput, profile: PlanProfile, today: DayKe
       // A clearly higher test result lifts the load, but never by more than the hard cap.
       if (testSincePrev && sum(base.targets) > sum(carried)) {
         const limit = Math.floor(sum(prev.targets) * PLAN.hardCap);
-        if (sum(base.targets) <= limit) carried = base.targets;
-        else carried = spread(limit, carried.length);
+        // Scaling keeps ladders and cluster blocks in shape.
+        carried = sum(base.targets) <= limit ? base.targets : scale(carried, limit / sum(carried));
+        reason = 'newMax';
+      } else if (testSincePrev && Math.max(...carried) > lastTest!.reps * PLAN.maxSetShare) {
+        // A weaker test: the old sets would now be close to or above the maximum.
+        carried = base.targets;
         reason = 'newMax';
       }
       targets = carried;
+      const extraRest = Math.max(0, carriedRest - base.restSec);
       restSec = carriedRest;
-      rests = rests && rests.length === targets.length ? rests : undefined;
+      rests = rests && rests.length === targets.length ? rests.map((x) => (x >= 60 ? x + extraRest : x)) : undefined;
     } else if (prev) {
       reason = 'newMax';
     }
 
-    if (phase === 4) reason = 'taper';
-    if (phase === 4 && lastTest) {
-      const days = diffDays(lastTest.day, today);
-      targets = scale(targets, days < PLAN.taperDays / 2 ? 0.8 : 0.6);
+    // Phase 4 always tapers from the load of the current maximum, never from an already tapered day.
+    if (phase === 4) {
+      reason = 'taper';
+      const days = lastTest ? diffDays(lastTest.day, today) : 0;
+      targets = lastTest ? scale(base.targets, days < PLAN.taperDays / 2 ? 0.8 : 0.6) : base.targets;
+      restSec = base.restSec;
+      rests = base.rests;
     }
   }
 

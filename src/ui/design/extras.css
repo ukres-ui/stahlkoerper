@@ -1,0 +1,83 @@
+/* ---------- Lucky plate ---------- */
+.lucky {
+  position: relative;
+  width: min(300px, 78vw, 46vh);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+.lucky svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lucky-rim {
+  fill: var(--plate-lo);
+  stroke: var(--plate-hi);
+  stroke-width: 3;
+}
+.lucky.stopped .lucky-rim {
+  stroke: var(--accent);
+  transition: stroke var(--t-slow) var(--ease);
+}
+.lucky-slice {
+  stroke: var(--bg-deep);
+  stroke-width: 1.5;
+}
+.lucky-slice.s0 {
+  fill: var(--raised);
+}
+.lucky-slice.s1 {
+  fill: var(--surface);
+}
+.lucky-label {
+  fill: var(--text);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+}
+.lucky-sub {
+  fill: var(--muted);
+  font-size: 8px;
+}
+.lucky-hub {
+  fill: var(--plate-hi);
+  stroke: var(--line-strong);
+  stroke-width: 2;
+}
+.lucky-hole {
+  fill: var(--bg-deep);
+}
+.lucky-pointer {
+  position: absolute;
+  z-index: 1;
+  top: -4px;
+  left: 50%;
+  translate: -50% 0;
+  border-left: 13px solid transparent;
+  border-right: 13px solid transparent;
+  border-top: 24px solid var(--accent);
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.4));
+  transform-origin: 50% 0;
+}
+.lucky.spinning .lucky-pointer {
+  animation: lucky-flick 0.18s var(--ease) infinite;
+}
+@keyframes lucky-flick {
+  50% {
+    transform: rotate(-16deg);
+  }
+}
+.lucky-result {
+  min-height: 56px;
+  display: grid;
+  place-items: center;
+}
+.lucky-result b {
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  color: var(--accent);
+}
+:root[data-motion='reduced'] .lucky.spinning .lucky-pointer {
+  animation: none;
+}

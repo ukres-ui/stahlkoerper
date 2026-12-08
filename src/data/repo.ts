@@ -19,7 +19,7 @@ import type {
 } from '../domain/types';
 import { toDayKey } from '../domain/dates';
 import { db, newId, type Draft } from './db';
-import { appData, refresh, storedBadges, type TableKey } from './store';
+import { appData, refresh, type TableKey } from './store';
 
 type NewRow<T extends Row> = Omit<T, 'id' | 'createdAt' | 'updatedAt'> & Partial<Pick<T, 'id' | 'createdAt'>>;
 
@@ -29,17 +29,19 @@ function stamp<T extends Row>(row: NewRow<T>): T {
 }
 
 export async function saveProfile(patch: Partial<Profile>): Promise<void> {
-  const current = appData.value.profile;
-  const next: Profile = { ...current, ...patch, id: 'me', updatedAt: Date.now() };
   await db.transaction('rw', db.profile, db.plan, async () => {
-    await db.profile.put(next);
+    // Read inside the transaction: two quick edits must not overwrite each other.
+    const current = (await db.profile.get('me')) ?? appData.value.profile;
+    await db.profile.put({ ...current, ...patch, id: 'me', updatedAt: Date.now() });
     if (patch.trainingDays) {
       const plan = (await db.plan.get('plan')) ?? appData.value.plan;
       const today = toDayKey(Date.now());
       const history = plan.trainingDaysHistory.filter((h) => h.from < today);
       // A brand new plan keeps its first entry at today.
       history.push({ from: today, days: [...patch.trainingDays].sort((a, b) => a - b) });
-      await db.plan.put({ ...plan, trainingDaysHistory: history, overrides: {}, updatedAt: Date.now() });
+      // Past swaps stay, otherwise old days would suddenly count as missed.
+      const overrides = Object.fromEntries(Object.entries(plan.overrides).filter(([day]) => day < today));
+      await db.plan.put({ ...plan, trainingDaysHistory: history, overrides, updatedAt: Date.now() });
     }
   });
   await refresh(['profile', 'plan']);
@@ -221,8 +223,9 @@ export async function remove(key: DeletableKey, id: string): Promise<() => Promi
 }
 
 export async function unlockBadges(ids: string[], at = Date.now()): Promise<void> {
-  const known = new Set(storedBadges.value.map((b) => b.badgeId));
-  const fresh = ids.filter((id) => !known.has(id));
+  // Ask the database, not the in-memory copy, so an imported unlock date is never overwritten.
+  const stored = await db.badges.bulkGet(ids);
+  const fresh = ids.filter((_, i) => !stored[i]);
   if (!fresh.length) return;
   // The badge id is also the row id, so a badge can never be stored twice.
   await db.badges.bulkPut(fresh.map((badgeId) => ({ id: badgeId, badgeId, at, createdAt: at, updatedAt: at })));

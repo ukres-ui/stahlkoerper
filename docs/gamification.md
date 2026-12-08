@@ -7,7 +7,7 @@ All numbers are in `src/domain/gamification.config.ts`. XP is always recomputed 
 | For | XP |
 |---|---|
 | one push-up (camera or player) | 1 |
-| self counted push-ups (tap, manual) | 1, at most 150 per day |
+| self counted push-ups (tap, tempo, manual) | 1, at most 150 per day |
 | new record (against an earlier real set) | 50 + 2 per repetition above the old one |
 | workout of at least 1 minute | 30 + 3 per minute (max. 120 minutes), +10 if the whole plan was done |
 | endurance of at least 3 minutes | 20 + 2 per minute + 10 per km |

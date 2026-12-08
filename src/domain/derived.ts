@@ -2,7 +2,7 @@
  * Everything the screens show is rebuilt from the raw entries here (rebuildDerived, chapter 4.3).
  */
 import type { AppData, DayKey } from './types';
-import { computeStats, type Stats } from './stats';
+import { computeStats, countedReps, type Stats } from './stats';
 import { computeStreak, consecutiveTrainingDays, type StreakResult } from './streak';
 import { computeXp, type XpResult } from './xp';
 import { levelProgress, type LevelProgress } from './level';
@@ -22,7 +22,7 @@ import { dailyQuests, firstRunDay, indexByDay, weeklyChallenge, type Challenge, 
 import { forecast, type Forecast } from './forecast';
 import { coreLevelFor } from './workouts';
 import { addDays, toDayKey, weekStart } from './dates';
-import { ALL_PUSHUPS } from './exercises';
+import { RECORD_PUSHUPS } from './exercises';
 import { GAME } from './gamification.config';
 
 export interface StoredBadge {
@@ -90,15 +90,17 @@ export function computeDerived(data: AppData, stored: StoredBadge[], today: DayK
   const badgeTimes = new Map<string, number>();
   for (const s of stored) if (fulfilled.has(s.badgeId)) badgeTimes.set(s.badgeId, s.at);
 
-  const history = pushHistory(data.sessions, data.sets);
-  const tests = testResults(history, data.sets);
+  // Typos must not size the training plan.
+  const plausible = data.sets.filter((s) => !stats.implausibleSets.has(s.id));
+  const history = pushHistory(data.sessions, plausible);
+  const tests = testResults(history, plausible);
 
   // Best set before a given day, found by binary search in a running maximum.
   const steps: { day: DayKey; best: number }[] = [];
   let running = data.profile.startMaxPushups;
-  for (const s of [...data.sets].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) {
-    if (!ALL_PUSHUPS.has(s.exerciseId) || stats.implausibleSets.has(s.id) || (s.reps ?? 0) <= running) continue;
-    running = s.reps!;
+  for (const s of [...plausible].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) {
+    if (!RECORD_PUSHUPS.has(s.exerciseId) || countedReps(s) <= running) continue;
+    running = countedReps(s);
     steps.push({ day: s.day, best: running });
   }
   const maxOn = (day: DayKey) => {
@@ -127,7 +129,7 @@ export function computeDerived(data: AppData, stored: StoredBadge[], today: DayK
     wristPain: data.profile.wristPain,
     equipment: data.profile.equipment,
   };
-  const max = currentMax(tests, data.sets, planProfile, today);
+  const max = currentMax(tests, plausible, planProfile, today);
   const push = nextSession({ history, tests, max }, planProfile, today);
   const todayPlan = planFor(data.plan, today);
 
@@ -151,8 +153,9 @@ export function computeDerived(data: AppData, stored: StoredBadge[], today: DayK
     push,
     todayPlan,
     week: planWeek(data.plan, today),
-    quests: dailyQuests(data, index, today, { max, dayType: todayPlan.type, foodEnabled: data.profile.foodEnabled }, stats.implausibleSets),
-    challenge: weeklyChallenge(data, index, today, max, stats.implausibleSets, firstRunDay(data)),
+    // The same maximum as in computeXp, so a quest shown as done also pays out.
+    quests: dailyQuests(data, index, today, { max: maxOn(today), dayType: todayPlan.type, foodEnabled: data.profile.foodEnabled }, stats.implausibleSets),
+    challenge: weeklyChallenge(data, index, today, maxOn(weekStart(today)), stats.implausibleSets, firstRunDay(data)),
     forecast: forecastResult,
     coreLevel: data.profile.coreLevel ?? coreLevelFor(stats.longestPlankSec),
     trainedToday: stats.trainingDays.has(today),

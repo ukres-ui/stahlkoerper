@@ -27,7 +27,8 @@ export const ageFrom = (birthYear: number | undefined, year: number) => (birthYe
 
 export const isMinor = (profile: Pick<Profile, 'birthYear'>, year = new Date().getFullYear()) => {
   const age = ageFrom(profile.birthYear, year);
-  return age !== undefined && age < NUTRITION.adultAge;
+  // Only the birth year is known: in the year of the 18th birthday the person may still be 17.
+  return age !== undefined && age <= NUTRITION.adultAge;
 };
 
 /** Basal metabolic rate after Mifflin-St Jeor. */
@@ -102,7 +103,10 @@ export function energyTargets(profile: Profile, weightKg = profile.weightKg, yea
   kcal = Math.round(kcal / 10) * 10;
 
   const override = profile.kcalTargetOverride;
-  if (override) kcal = Math.round(override);
+  if (override) {
+    kcal = Math.round(override);
+    floored = false;
+  }
 
   const fat = weightKg ? Math.round(Math.max(weightKg * NUTRITION.fatPerKg, (kcal * 0.27) / 9)) : Math.round((kcal * 0.3) / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));

@@ -61,7 +61,7 @@ export function computeXp({ data, badges, today, dayType, maxOn }: XpInput): XpR
     if (!ALL_PUSHUPS.has(s.exerciseId) || analysis.implausible.has(s.id)) continue;
     const reps = countedReps(s);
     if (reps <= 0) continue;
-    if (s.source === 'tap' || s.source === 'manual') {
+    if (s.source === 'tap' || s.source === 'manual' || s.source === 'tempo') {
       const used = manualPerDay.get(s.day) ?? 0;
       const allowed = Math.max(0, Math.min(reps * GAME.xp.perRep, GAME.xp.manualRepCapPerDay - used));
       manualPerDay.set(s.day, used + allowed);

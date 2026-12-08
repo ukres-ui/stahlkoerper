@@ -2,7 +2,7 @@
  * In-memory mirror of the database as signals. Screens read these signals; all writes go
  * through the repository functions, which save first and then refresh the mirror.
  */
-import { computed, signal } from '@preact/signals';
+import { batch, computed, signal } from '@preact/signals';
 import type { AppData, BadgeUnlock, DayKey, FoodItem, IntervalPreset, MealTemplate, UsageFlags } from '../domain/types';
 import { computeDerived } from '../domain/derived';
 import { toDayKey } from '../domain/dates';
@@ -128,8 +128,11 @@ export async function refresh(keys: TableKey[] = ALL_TABLES): Promise<void> {
       }
     }),
   );
-  if (Object.keys(patch).length) appData.value = { ...appData.value, ...patch };
-  for (const apply of later) apply();
+  // One update for everything, so nothing sees new entries next to old badges.
+  batch(() => {
+    if (Object.keys(patch).length) appData.value = { ...appData.value, ...patch };
+    for (const apply of later) apply();
+  });
 }
 
 /** Keeps `today` current across midnight. */

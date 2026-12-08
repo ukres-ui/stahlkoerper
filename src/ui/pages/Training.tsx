@@ -4,7 +4,8 @@ import { derived, profile } from '../../data/store';
 import { saveProfile } from '../../data/repo';
 import { estimateMinutes } from '../../domain/workouts';
 import { RECORD_PUSHUPS } from '../../domain/exercises';
-import { dayType, home, phaseName, plan as planText, planReason, training as text } from '../../i18n/de';
+import { dayType, home, phaseName, plan as planText, planReason, training as text, wheel } from '../../i18n/de';
+import { LuckyPlate } from '../fx/LuckyPlate';
 import { href } from '../../app/router';
 import { Button, Chips, Page, Section, Switch } from '../components/base';
 import { Sheet } from '../components/overlay';
@@ -127,6 +128,7 @@ function Row({ icon, title, sub, onClick, to, accent }: { icon: IconName; title:
 export function TrainingPage() {
   const d = derived.value;
   const [open, setOpen] = useState<WorkoutKey>();
+  const [lucky, setLucky] = useState(false);
   const type = d.todayPlan.type;
   const todayKey = (['push', 'core', 'body', 'hiit', 'mobility'] as string[]).includes(type) ? (type as Exclude<WorkoutKey, 'test'>) : undefined;
   const record = d.stats.record;
@@ -169,9 +171,11 @@ export function TrainingPage() {
         <Row icon="book" title={text.library} sub={`${text.librarySub} (${text.variants(pushVariants)})`} to={href('uebungen')} />
         <Row icon="timer" title={text.timer} sub={text.timerSub} to={href('timer')} />
         <Row icon="calendar" title={planText.title} sub={text.planSub} to={href('plan')} />
+        <Row icon="sparkles" accent title={wheel.title} sub={wheel.sub} onClick={() => setLucky(true)} />
       </div>
 
       {open && <Preview id={open} onClose={() => setOpen(undefined)} />}
+      {lucky && <LuckyPlate onClose={() => setLucky(false)} />}
     </Page>
   );
 }

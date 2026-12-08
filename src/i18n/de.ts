@@ -970,6 +970,34 @@ export const celebrate = {
   stamp: 'Rekord',
 };
 
+export const wheel = {
+  title: 'Glücksscheibe',
+  sub: 'Dreh die Hantelscheibe und zieh eine Bonusaufgabe',
+  intro: 'Acht kleine Aufgaben, passend zu deinem Maximum.',
+  spinning: 'Die Scheibe dreht sich …',
+  spin: 'Drehen',
+  again: 'Noch mal drehen',
+  done: 'Erledigt, eintragen',
+  count: 'Mit Zähler machen',
+  logged: (amount: string, name: string) => `Eingetragen: ${amount} ${name}`,
+  /** Short names that fit on a slice. */
+  short: {
+    pushup_std: 'Liegestütz',
+    pushup_knee: 'Knie-Stütz',
+    pushup_wide: 'Breit',
+    pushup_incline: 'Schräg',
+    plank: 'Plank',
+    squat: 'Kniebeuge',
+    mountain: 'Climber',
+    crunch: 'Crunch',
+    lunge: 'Ausfall',
+    hollow_hold: 'Hollow',
+    glute_bridge: 'Brücke',
+    high_knees: 'Kniehub',
+    superman: 'Superman',
+  } as Record<string, string>,
+};
+
 export const plan = {
   title: 'Wochenplan',
   thisWeek: 'Diese Woche',
