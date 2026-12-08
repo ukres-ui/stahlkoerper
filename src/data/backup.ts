@@ -2,6 +2,7 @@
 import type { Profile } from '../domain/types';
 import { mergePlans } from '../domain/schedule';
 import { BACKUP_SCHEMA, emptyTables, toCsv, type Backup, type BackupTables, type ParsedImport, type TableName } from '../domain/backup';
+import { toDayKey } from '../domain/dates';
 import { db } from './db';
 import { appData, foods, importGeneration, presets, refresh, templates } from './store';
 import { defaultProfile } from './defaults';
@@ -56,8 +57,11 @@ export async function applyImport(parsed: ParsedImport, mode: 'merge' | 'replace
   const onboardedAt = currentProfile.onboardedAt;
   const { sets, sessions, cardio, food, checkins, body, water } = appData.value;
   // A fresh install has a profile and plan but nothing of its own worth keeping.
+  // The starting weight stored by onboarding does not count.
+  const startDay = onboardedAt ? toDayKey(onboardedAt) : undefined;
+  const ownBody = body.filter((b) => b.day !== startDay);
   const hasOwn =
-    [sets, sessions, cardio, food, checkins, body, water, foods.value, templates.value, presets.value].some((rows) => rows.length > 0);
+    [sets, sessions, cardio, food, checkins, ownBody, water, foods.value, templates.value, presets.value].some((rows) => rows.length > 0);
   await db.transaction('rw', db.tables, async () => {
     if (mode === 'replace') await Promise.all(db.tables.map((t) => t.clear()));
     for (const name of NAMES) {

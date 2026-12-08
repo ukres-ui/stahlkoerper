@@ -128,6 +128,13 @@ export function CameraCounter({
     let flashAt = -1000;
     let failures = 0;
 
+    const giveUp = (reason: CameraError | 'model') => {
+      // In the middle of a set, keep what was counted so far.
+      if (stageRef.current === 'counting') return finishRef.current();
+      setError(reason);
+      setStage('error');
+    };
+
     const open = async (width: number, height: number) => {
       closeCamera(stream.current);
       stream.current = await openCamera(facing, width, height);
@@ -158,15 +165,12 @@ export function CameraCounter({
           } catch {
             // Many failures in a row: the detector lost its graphics context, build a new one.
             if (++failures === 45) {
-              if (rebuilds.current++ < 2) {
-                detector.close();
-                setRestart((n) => n + 1);
-              } else if (stageRef.current === 'counting') {
-                // Keep what was counted so far.
-                finishRef.current();
-              } else {
-                setError('model');
-                setStage('error');
+              detector.close();
+              detector = undefined;
+              if (rebuilds.current++ < 2) setRestart((n) => n + 1);
+              else {
+                rebuilds.current = 0;
+                giveUp('model');
               }
             }
             return;
@@ -248,8 +252,7 @@ export function CameraCounter({
         });
       } catch (e) {
         if (cancelled) return;
-        setError(e instanceof CameraFailure ? e.reason : 'model');
-        setStage('error');
+        giveUp(e instanceof CameraFailure ? e.reason : 'model');
       }
     })();
 

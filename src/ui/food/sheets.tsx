@@ -190,20 +190,27 @@ export function CustomFoodSheet({
   const [v, setV] = useState<Partial<Per100>>(initial?.per100 ?? {});
   const [error, setError] = useState('');
 
-  const typed = useRef(false);
+  const typed = useRef(new Set<keyof Per100>());
   const set = (key: keyof Per100) => (value: number | undefined) => {
-    if (value !== v[key]) typed.current = true;
+    if (value !== v[key]) typed.current.add(key);
     setV((old) => ({ ...old, [key]: value }));
   };
   const switchBasis = (next: '100' | 'serving') => {
     if (next === basis) return;
     setBasis(next);
     // Typed values stay as they are: the switch only says what they refer to.
-    if (typed.current || !initial) return;
+    if (typed.current.size) toast(text.basisKept);
+    if (!initial) return;
     // Untouched prefilled values per 100 g are converted, or hidden when no serving size is known.
-    if (next === '100') return setV(initial.per100);
-    if (!serving) return setV({});
-    setV(Object.fromEntries(Object.entries(initial.per100).map(([k, x]) => [k, x === undefined ? x : Math.round(x * serving) / 100])));
+    setV((old) => {
+      const out: Partial<Per100> = { ...old };
+      for (const key of Object.keys(initial.per100) as (keyof Per100)[]) {
+        if (typed.current.has(key)) continue;
+        const x = initial.per100[key];
+        out[key] = next === '100' || x === undefined ? x : serving ? Math.round(x * serving) / 100 : undefined;
+      }
+      return out;
+    });
   };
   const values: Per100 = {
     kcal: v.kcal ?? 0,

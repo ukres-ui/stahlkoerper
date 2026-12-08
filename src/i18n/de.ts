@@ -695,6 +695,7 @@ export const food = {
   salt: 'Salz',
   needName: 'Gib einen Namen ein.',
   needKcal: 'Gib die Kalorien an.',
+  basisKept: 'Deine eigenen Zahlen bleiben stehen und gelten jetzt für diese Angabe.',
   needServing: 'Gib die Portionsgröße an.',
   quickTitle: 'Schnell hinzufügen',
   quickName: 'Was war es?',

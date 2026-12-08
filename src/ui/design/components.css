@@ -567,7 +567,7 @@ select.input {
 
 .toasts {
   position: fixed;
-  z-index: 60;
+  z-index: 78;
   left: var(--sp-3);
   right: var(--sp-3);
   bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--sp-3));
@@ -787,4 +787,9 @@ select.input {
   .fullscreen.split > .fs-actions {
     justify-content: flex-end;
   }
+}
+
+/* Questions stay visible above celebrations and the story. */
+.overlay.center-dialog {
+  z-index: 75;
 }

@@ -47,8 +47,12 @@ async function create(): Promise<PoseDetector> {
       return result.landmarks[0];
     },
     close() {
-      landmarker.close();
       loading = undefined;
+      try {
+        landmarker.close();
+      } catch {
+        /* the graphics context is already gone */
+      }
     },
   };
 }

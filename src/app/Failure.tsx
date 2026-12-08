@@ -3,16 +3,16 @@ import { Button } from '../ui/components/base';
 import { Icon } from '../ui/design/icons';
 import { createBackup, markBackupDone } from '../data/backup';
 import { errors } from '../i18n/de';
-import { shareFiles, textFile } from '../services/share';
+import { download, shareFiles, textFile } from '../services/share';
 import { toDayKey } from '../domain/dates';
 
 async function exportAll() {
   const backup = await createBackup();
-  const result = await shareFiles(
-    [textFile(`stahlkoerper-${toDayKey(new Date())}.json`, JSON.stringify(backup), 'application/json')],
-    'Stahlkörper Backup',
-  );
-  if (result === 'shared' || result === 'downloaded') await markBackupDone();
+  const file = textFile(`stahlkoerper-${toDayKey(new Date())}.json`, JSON.stringify(backup), 'application/json');
+  const result = await shareFiles([file], 'Stahlkörper Backup');
+  // The share sheet refused: fall back to a download, without counting it as a safe backup.
+  if (result === 'failed') download(file);
+  else if (result !== 'cancelled') await markBackupDone();
 }
 
 export function Failure({ error, database }: { error: unknown; database?: boolean }) {
