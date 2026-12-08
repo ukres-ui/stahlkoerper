@@ -6,7 +6,7 @@ Kein Konto, keine Werbung, kein Tracking. Alle deine Daten bleiben auf deinem Ge
 **Zur App:** <https://ukres-ui.github.io/stahlkoerper/>
 
 > Stand Version 1.0.0: Die App baut fehlerfrei, wurde aber noch **nicht auf einem echten Handy ausprobiert**.
-> Wenn etwas hakt, ist das keine Überraschung. Schau unter [Häufige Probleme](#häufige-probleme).
+> Wenn etwas hakt, ist das keine Überraschung. Schau unter [Häufige Probleme](#6-häufige-probleme).
 
 ---
 
