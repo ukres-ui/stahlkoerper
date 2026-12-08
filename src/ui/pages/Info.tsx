@@ -94,6 +94,9 @@ export function InfoPage() {
       </Section>
       <Section title={info.libsTitle}>
         <Bullets items={info.libs} />
+        <a class="btn quiet" href={`${import.meta.env.BASE_URL}third-party-licenses.txt`} target="_blank" rel="noopener">
+          <span>{info.licenseTexts}</span>
+        </a>
       </Section>
     </Page>
   );

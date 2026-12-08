@@ -1,6 +1,7 @@
 # Dependencies
 
-Exact versions are fixed in `package-lock.json`.
+Exact versions are fixed in `package-lock.json`. The licence texts shipped with the app are in
+`public/third-party-licenses.txt` (rebuild with `python scripts/make-notices.py`).
 
 ## Shipped with the app
 

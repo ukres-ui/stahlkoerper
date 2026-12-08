@@ -74,7 +74,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,svg,png,json}'],
+        globPatterns: ['**/*.{js,css,html,woff2,svg,png,json,txt}'],
         // Large camera/barcode binaries are cached on first use instead of precached.
         globIgnores: ['mediapipe/**', 'models/**', 'zxing/**'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

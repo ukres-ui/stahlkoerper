@@ -1169,6 +1169,7 @@ export const info = {
   poses: 'Die Übungsfigur ist selbst gezeichnet und ersetzt keine Anleitung durch eine Fachperson.',
   map: 'Karten: © OpenStreetMap-Mitwirkende (ODbL).',
   libsTitle: 'Verwendete Bausteine',
+  licenseTexts: 'Alle Lizenztexte',
   libs: [
     'Preact und Signals (MIT)',
     'Dexie (Apache 2.0)',
