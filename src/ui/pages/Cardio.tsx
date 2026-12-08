@@ -258,7 +258,7 @@ function Detail({ log }: { log: CardioLog }) {
         <Stat value={clock(log.movingSeconds)} label={text.moving} />
         {p && log.kind !== 'bike' ? <Stat value={pace(p).replace(' min/km', '')} label={`${text.pace} (min/km)`} /> : null}
         {speed && log.kind === 'bike' ? <Stat value={num(speed, 1)} label={`${text.speed} (km/h)`} /> : null}
-        <Stat value={num(log.kcal)} label="kcal (geschätzt)" />
+        <Stat value={num(log.kcal)} label={text.kcalEstimated} />
         {log.elevationGainM ? <Stat value={`${num(log.elevationGainM)} m`} label={text.elevation} /> : null}
         {log.avgHr ? <Stat value={num(log.avgHr)} label={text.heart} /> : null}
       </div>
@@ -367,7 +367,7 @@ export function CardioPage() {
         )}
         {recent.length > limit && (
           <Button variant="quiet" block onClick={() => setLimit(limit + 20)}>
-            Mehr anzeigen
+            {text.showMore}
           </Button>
         )}
       </Section>

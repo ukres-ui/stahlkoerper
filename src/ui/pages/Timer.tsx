@@ -214,6 +214,8 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
     if (position.done) {
       spent.current = real();
       setStage('done');
+      // Saved right away: closing the app on the result screen must not lose the session.
+      void save(true);
       sounds.success();
       haptics.record();
       speak(text.done);
@@ -237,17 +239,18 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
     }
   });
 
-  const togglePause = () => {
-    if (paused) {
-      pausedTotal.current += Date.now() - pausedAt.current;
-      pausedAt.current = 0;
-    } else {
-      pausedAt.current = Date.now();
-    }
-    setPaused(!paused);
+  const hold = () => {
+    pausedAt.current ||= Date.now();
+    setPaused(true);
   };
 
-  const save = async () => {
+  const proceed = () => {
+    if (pausedAt.current) pausedTotal.current += Date.now() - pausedAt.current;
+    pausedAt.current = 0;
+    setPaused(false);
+  };
+
+  const save = async (completed: boolean) => {
     if (saved.current) return;
     saved.current = true;
     const seconds = Math.round(spent.current || real());
@@ -264,7 +267,7 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
       program: choice.program ? { id: 'learn-run', ...choice.program } : undefined,
     });
     // A finished program session moves the pointer on.
-    if (choice.program && stage === 'done') {
+    if (choice.program && completed) {
       const { week, session } = choice.program;
       await savePlan(
         session >= LEARN_RUN_SESSIONS
@@ -273,15 +276,19 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
       );
     }
     toast(common.saved);
-    onExit();
   };
 
   const quit = async () => {
-    if (!(await confirmDialog({ title: text.quit, danger: true }))) return;
+    // The clock stands still while the question is open.
+    const wasPaused = paused;
+    hold();
+    if (!(await confirmDialog({ title: text.quit, danger: true }))) {
+      if (!wasPaused) proceed();
+      return;
+    }
     spent.current = real();
     if (spent.current >= 120 && (await confirmDialog({ title: text.quitKeep, confirm: common.save, cancel: common.no }))) {
-      await save();
-      return;
+      await save(false);
     }
     onExit();
   };
@@ -310,11 +317,9 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
         <h1>{text.done}</h1>
         <p class="muted">{choice.title}</p>
         <Stat value={clock(spent.current)} label={text.total} />
-        <Button variant="primary" big block icon="check" onClick={() => void save()}>
-          {text.save}
-        </Button>
-        <Button variant="quiet" block onClick={onExit}>
-          {common.close}
+        <p class="small muted">{text.savedNote}</p>
+        <Button variant="primary" big block icon="check" onClick={onExit}>
+          {common.done}
         </Button>
       </main>
     );
@@ -350,7 +355,7 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
         </p>
       </div>
       <footer class="fs-actions row">
-        <Button big class="grow" variant="primary" icon={paused ? 'play' : 'pause'} onClick={togglePause}>
+        <Button big class="grow" variant="primary" icon={paused ? 'play' : 'pause'} onClick={paused ? proceed : hold}>
           {paused ? common.resume : common.pause}
         </Button>
         <IconButton

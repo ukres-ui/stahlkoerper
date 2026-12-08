@@ -105,6 +105,8 @@ export const ranks = [
 ];
 
 export const home = {
+  egg: 'Schmiede-Modus. Funken frei.',
+  xpGain: (n: number) => `+${n} XP`,
   greeting: (name: string, hour: number) => {
     const word = hour < 5 ? 'Noch wach' : hour < 11 ? 'Guten Morgen' : hour < 17 ? 'Hallo' : 'Guten Abend';
     return name ? `${word}, ${name}` : word;
@@ -228,6 +230,12 @@ export const equipment: Record<Equipment, string> = {
 };
 
 export const training = {
+  maxTest: 'Maximaltest',
+  maxTestSub: (record: number) => (record ? `Rekord ${record}` : 'Einmal messen'),
+  variants: (n: number) => `${n}+ Liegestütz-Arten`,
+  timerSub: 'Tabata, 40/20, eigene Zeiten',
+  planSub: 'Tage tauschen, Urlaub, Kalender',
+  howTo: (name: string) => `${name}: Anleitung`,
   title: 'Training',
   todays: 'Heute geplant',
   programs: 'Programme',
@@ -356,6 +364,8 @@ export const invalidReason: Record<InvalidReason, string> = {
 };
 
 export const counter = {
+  technique: (name: string) => `${name}: Technik ansehen`,
+  placeDistance: '1,5 bis 2 m',
   title: 'Liegestütz-Zähler',
   modes: { camera: 'Kamera', tempo: 'Takt', tap: 'Tippen' },
   privacyTitle: 'Bevor die Kamera startet',
@@ -471,6 +481,8 @@ export const cardioKind: Record<CardioKind, string> = {
 };
 
 export const cardio = {
+  kcalEstimated: 'kcal (geschätzt)',
+  showMore: 'Mehr anzeigen',
   title: 'Ausdauer',
   record: 'Aufzeichnen',
   recordSub: 'Mit GPS, Strecke und Tempo',
@@ -530,6 +542,7 @@ export const cardio = {
 };
 
 export const run = {
+  effortQuestion: 'Wie anstrengend war es?',
   title: 'Aufzeichnung',
   choose: 'Was machst du?',
   signalWait: 'Suche GPS-Signal. Geh nach draußen und warte kurz.',
@@ -563,6 +576,8 @@ export const run = {
   tooShort: 'Zu kurz zum Speichern.',
   summary: 'Geschafft',
   resumeDraft: 'Es gibt eine nicht beendete Aufzeichnung.',
+  replaceTitle: 'Alte Aufzeichnung verwerfen?',
+  replaceText: 'Es gibt noch eine nicht gespeicherte Aufzeichnung. Wenn du neu startest, ist sie weg.',
   announceKm: (km: number, pace: string) => `Kilometer ${km}. Tempo ${pace}.`,
   announceTime: (min: number, km: string) => `${min} Minuten, ${km} Kilometer.`,
   announceStart: 'Aufzeichnung läuft',
@@ -583,7 +598,7 @@ export const timer = {
   total: 'Gesamt',
   next: (s: string) => `Danach: ${s}`,
   done: 'Geschafft',
-  save: 'Als Einheit speichern',
+  savedNote: 'Als Einheit gespeichert. Löschen kannst du sie im Verlauf.',
   edit: 'Zeiten anpassen',
   warmupSec: 'Aufwärmen',
   workSec: 'Belastung',
@@ -713,6 +728,7 @@ export const scanner = {
 };
 
 export const progress = {
+  dayCount: (n: number) => plural(n, 'Tag', 'Tage'),
   title: 'Fortschritt',
   record: 'Rekord am Stück',
   camera: 'mit Kamera bestätigt',
@@ -1162,7 +1178,7 @@ export const info = {
   medical:
     'Die App ersetzt keine medizinische oder ernährungsfachliche Beratung. Bei Vorerkrankungen, Schmerzen oder Schwindel sprich vor dem Training mit einer Ärztin oder einem Arzt.',
   eating:
-    'Wenn Essen, Gewicht oder Kalorien dein Denken bestimmen, such dir Hilfe. In Deutschland berät die BIÖG (früher BZgA) zu Essstörungen kostenlos und anonym: 0221 892031.',
+    'Wenn Essen, Gewicht oder Kalorien dein Denken bestimmen, such dir Hilfe. In Deutschland berät das Beratungstelefon des BIÖG (früher BZgA) zu Essstörungen: 0221 892031. Der Anruf kostet so viel wie ein Anruf ins Kölner Ortsnetz.',
   dataTitle: 'Datenquellen',
   off: 'Produktdaten: Open Food Facts, Open Database License (ODbL).',
   foods: 'Basisdatenbank: Max Rubner-Institut, Bundeslebensmittelschlüssel (BLS) 4.0, Lizenz CC BY 4.0, DOI 10.25826/Data20251217-134202-0. Auswahl und Kurznamen von Stahlkörper, Nährwerte gerundet. Portionsgrößen sind grobe Richtwerte.',

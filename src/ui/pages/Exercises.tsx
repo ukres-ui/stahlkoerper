@@ -2,7 +2,7 @@
 import { useState } from 'preact/hooks';
 import { profile } from '../../data/store';
 import { ALL_PUSHUPS, EXERCISES, exercise, isAvailable, type ExerciseFamily, type ExerciseId } from '../../domain/exercises';
-import { equipment as equipmentText, library as text } from '../../i18n/de';
+import { common, equipment as equipmentText, library as text } from '../../i18n/de';
 import { exerciseText, familyName, muscleName } from '../../i18n/exercises.de';
 import { num } from '../../i18n/format';
 import { href, route } from '../../app/router';
@@ -115,7 +115,7 @@ export function ExercisesPage() {
       <Chips
         label={text.title}
         scroll
-        options={[{ value: 'all' as const, label: 'Alle' }, ...families.map((f) => ({ value: f, label: familyName[f] }))]}
+        options={[{ value: 'all' as const, label: common.all }, ...families.map((f) => ({ value: f, label: familyName[f] }))]}
         selected={[family]}
         onToggle={setFamily}
       />

@@ -1,7 +1,7 @@
 /** Personal bests. */
 import { derived } from '../../data/store';
 import { progress as text } from '../../i18n/de';
-import { clock, date, duration, km, num, plural } from '../../i18n/format';
+import { clock, date, duration, km, num } from '../../i18n/format';
 import { href } from '../../app/router';
 import { Icon, type IconName } from '../design/icons';
 import type { DayKey } from '../../domain/types';
@@ -32,7 +32,7 @@ export function BestsTab() {
       value: stats.fastestKmSec ? clock(stats.fastestKmSec) : '–',
       link: stats.fastestKmId ? href('ausdauer', { id: stats.fastestKmId }) : undefined,
     },
-    { icon: 'flame', label: text.bests.streak, value: streak.longest ? plural(streak.longest, 'Tag', 'Tage') : '–' },
+    { icon: 'flame', label: text.bests.streak, value: streak.longest ? text.dayCount(streak.longest) : '–' },
   ];
   return (
     <div class="grid-2 enter">

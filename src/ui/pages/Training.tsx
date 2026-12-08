@@ -4,7 +4,7 @@ import { derived, profile } from '../../data/store';
 import { saveProfile } from '../../data/repo';
 import { estimateMinutes } from '../../domain/workouts';
 import { RECORD_PUSHUPS } from '../../domain/exercises';
-import { dayType, home, phaseName, planReason, training as text } from '../../i18n/de';
+import { dayType, home, phaseName, plan as planText, planReason, training as text } from '../../i18n/de';
 import { href } from '../../app/router';
 import { Button, Chips, Page, Section, Switch } from '../components/base';
 import { Sheet } from '../components/overlay';
@@ -79,7 +79,7 @@ function Preview({ id, onClose }: { id: WorkoutKey; onClose: () => void }) {
                     {step.restAfter ? `, ${text.restBetween(step.restAfter)}` : ''}
                   </p>
                 </div>
-                <a class="icon-btn" href={href('uebungen', { id: step.exerciseId })} aria-label={`${stepName(step)}: Anleitung`}>
+                <a class="icon-btn" href={href('uebungen', { id: step.exerciseId })} aria-label={text.howTo(stepName(step))}>
                   <Icon name="info" />
                 </a>
               </li>
@@ -149,7 +149,7 @@ export function TrainingPage() {
       <Section title={text.programs}>
         <div class="list panel">
           <Row icon="target" accent title={text.push} sub={text.pushSub(phaseName[d.push.phase]!, d.max)} onClick={() => setOpen('push')} />
-          <Row icon="trophy" title="Maximaltest" sub={record ? `Rekord ${record}` : 'Einmal messen'} onClick={() => setOpen('test')} />
+          <Row icon="trophy" title={text.maxTest} sub={text.maxTestSub(record)} onClick={() => setOpen('test')} />
           <Row icon="shield" title={text.core} sub={text.coreSub(d.coreLevel)} onClick={() => setOpen('core')} />
           <Row icon="dumbbell" title={text.body} sub={text.bodySub} onClick={() => setOpen('body')} />
           <Row icon="bolt" title={text.hiit} sub={text.hiitSub} onClick={() => setOpen('hiit')} />
@@ -166,9 +166,9 @@ export function TrainingPage() {
       </Section>
 
       <div class="list panel">
-        <Row icon="book" title={text.library} sub={`${text.librarySub} (${pushVariants}+ Liegestütz-Arten)`} to={href('uebungen')} />
-        <Row icon="timer" title={text.timer} sub="Tabata, 40/20, eigene Zeiten" to={href('timer')} />
-        <Row icon="calendar" title="Wochenplan" sub="Tage tauschen, Urlaub, Kalender" to={href('plan')} />
+        <Row icon="book" title={text.library} sub={`${text.librarySub} (${text.variants(pushVariants)})`} to={href('uebungen')} />
+        <Row icon="timer" title={text.timer} sub={text.timerSub} to={href('timer')} />
+        <Row icon="calendar" title={planText.title} sub={text.planSub} to={href('plan')} />
       </div>
 
       {open && <Preview id={open} onClose={() => setOpen(undefined)} />}

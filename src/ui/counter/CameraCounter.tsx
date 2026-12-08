@@ -525,7 +525,7 @@ function PlacementArt() {
         <path d="M256 68 L250 90 L254 110" />
       </g>
       <text x="150" y="127" text-anchor="middle">
-        1,5 bis 2 m
+        {text.placeDistance}
       </text>
     </svg>
   );

@@ -7,7 +7,7 @@ import { cardioKcal, DEFAULT_WEIGHT_KG, paceSecPerKm, speedKmh } from '../../dom
 import { bestKilometre, GPS, simplify, Tracker, type GpsKind } from '../../domain/geo';
 import { parseGpx } from '../../domain/gpx';
 import type { RoutePoint } from '../../domain/types';
-import { cardioKind, common, rpe as rpeText, run as text } from '../../i18n/de';
+import { cardio as cardioText, cardioKind, common, rpe as rpeText, run as text } from '../../i18n/de';
 import { clock, fixed, num, paceShort } from '../../i18n/format';
 import { back, navigate, route, setLeaveGuard } from '../../app/router';
 import { busy } from '../../app/state';
@@ -55,6 +55,7 @@ export function RunPage() {
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
   const lastAnnounce = useRef(0);
+  const saving = useRef(false);
 
   const seconds = () => (elapsed.current + (stageRef.current === 'running' && !pausedRef.current ? Date.now() - since.current : 0)) / 1000;
 
@@ -71,7 +72,10 @@ export function RunPage() {
 
   useEffect(() => {
     void getDraft<RunDraft>('run').then((d) => {
-      if (d?.raw.length) setDraft(d);
+      if (!d?.raw.length) return;
+      // Coming from "Fortsetzen" on the start page: continue right away.
+      if (params.get('resume') === '1') resumeDraft(d);
+      else setDraft(d);
     });
   }, []);
 
@@ -157,6 +161,7 @@ export function RunPage() {
     startedAt.current = d.startedAt;
     elapsed.current = d.elapsedMs;
     since.current = Date.now();
+    lastAnnounce.current = d.elapsedMs / 1000;
     tracker.current.resume();
     setDraft(undefined);
     setStage('running');
@@ -190,6 +195,9 @@ export function RunPage() {
   const points: [number, number][] = state.points.map((p: RoutePoint) => [p.lat, p.lon]);
 
   const save = async () => {
+    // A second tap while saving would store the run twice.
+    if (saving.current) return;
+    saving.current = true;
     if (total < 30 && state.distanceM < 50) {
       toast(text.tooShort);
     } else {
@@ -244,8 +252,16 @@ export function RunPage() {
             <Banner
               action={
                 <div class="row-s">
-                  <Button small variant="primary" onClick={() => resumeDraft(draft)}>
-                    {common.next}
+                  <Button
+                    small
+                    variant="primary"
+                    onClick={() => {
+                      unlockAudio();
+                      unlockSpeech();
+                      resumeDraft(draft);
+                    }}
+                  >
+                    {common.resume}
                   </Button>
                   <Button
                     small
@@ -314,9 +330,15 @@ export function RunPage() {
             big
             block
             icon="play"
-            onClick={() => {
+            onClick={async () => {
               unlockAudio();
               unlockSpeech();
+              if (draft) {
+                const ok = await confirmDialog({ title: text.replaceTitle, text: text.replaceText, confirm: text.discard, danger: true });
+                if (!ok) return;
+                await clearDraft('run');
+                setDraft(undefined);
+              }
               setStage('countdown');
             }}
             disabled={error === 'denied' || error === 'unsupported'}
@@ -353,9 +375,9 @@ export function RunPage() {
           ) : (
             <Stat value={paceShort(averagePace)} label={`${text.avg} (min/km)`} />
           )}
-          <Stat value={`${num(state.elevationGainM)} m`} label="Höhenmeter" />
+          <Stat value={`${num(state.elevationGainM)} m`} label={cardioText.elevation} />
         </div>
-        <h3>{rpeText[rating ?? 0] || 'Wie anstrengend war es?'}</h3>
+        <h3>{rpeText[rating ?? 0] || text.effortQuestion}</h3>
         <div class="rpe" role="group">
           {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
             <button key={n} type="button" aria-pressed={rating === n} aria-label={`${n}: ${rpeText[n]}`} style={{ '--h': `${130 - n * 13}` }} onClick={() => setRating(n)}>

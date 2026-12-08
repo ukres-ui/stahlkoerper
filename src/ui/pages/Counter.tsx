@@ -161,7 +161,7 @@ export function CounterPage() {
           </button>
         ))}
         <a class="small muted center" href={href('uebungen', { id: exerciseId })}>
-          {exerciseName(exerciseId)}: Technik ansehen
+          {text.technique(exerciseName(exerciseId))}
         </a>
       </div>
     </main>

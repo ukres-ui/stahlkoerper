@@ -24,12 +24,16 @@ import {
   quest as questText,
   ranks,
   report,
+  rules,
+  settings,
 } from '../../i18n/de';
+import { GAME } from '../../domain/gamification.config';
 import { longDay, num, WEEKDAYS_SHORT } from '../../i18n/format';
 import { href } from '../../app/router';
 import { sounds, unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { isIos, isStandalone } from '../../services/share';
+import { unlockSpeech } from '../../services/speech';
 import { Button, CountUp, IconButton, Meter, Section } from '../components/base';
 import { Sheet, toast } from '../components/overlay';
 import { Logo } from '../components/Logo';
@@ -58,7 +62,7 @@ function Header() {
     taps.current = [];
     unlockAudio();
     sounds.record();
-    toast('Schmiede-Modus. Funken frei.');
+    toast(text.egg);
     for (let i = 0; i < 16; i++) {
       setTimeout(() => burstAt(30 + Math.random() * (innerWidth - 60), 80 + Math.random() * (innerHeight * 0.6), 18), i * 130);
     }
@@ -77,7 +81,7 @@ function Header() {
         <Icon name="flame" size={22} filled={d.streak.current > 0} class={d.streak.current > 0 ? 'flame' : ''} />
         <span class="num">{d.streak.current}</span>
       </button>
-      <IconButton icon="settings" label="Einstellungen" href={href('einstellungen')} />
+      <IconButton icon="settings" label={settings.title} href={href('einstellungen')} />
       {info && (
         <Sheet title={text.streakLabel} onClose={() => setInfo(false)}>
           <div class="center">
@@ -91,7 +95,7 @@ function Header() {
             ))}
           </div>
           <Button href={href('spielregeln')} variant="ghost" block>
-            Spielregeln
+            {rules.title}
           </Button>
         </Sheet>
       )}
@@ -147,7 +151,12 @@ function Banners() {
           <div class="grow stack-s">
             <div>{text.resumeDraft}</div>
             <div class="row-s wrap">
-              <Button small variant="primary" href={href(draft === 'run' ? 'lauf' : 'player', { resume: 1 })}>
+              <Button
+                small
+                variant="primary"
+                href={href(draft === 'run' ? 'lauf' : 'player', { resume: 1 })}
+                onClick={() => unlockSpeech()}
+              >
                 {text.resume}
               </Button>
               <Button
@@ -528,7 +537,7 @@ function Quests() {
                 <p>{questText[q.id](q.target)}</p>
                 <Meter value={q.progress} max={q.target} tone={q.done ? 'good' : 'accent'} label={questText[q.id](q.target)} />
               </div>
-              <span class="muted tiny">+15 XP</span>
+              <span class="muted tiny">{text.xpGain(GAME.xp.quest)}</span>
             </li>
           ))}
         </ul>
@@ -536,7 +545,7 @@ function Quests() {
       <div class={`panel challenge${c.done ? ' tone-good' : ''}`}>
         <div class="row between">
           <p class="small muted">{text.challenge}</p>
-          <span class="muted tiny">+60 XP</span>
+          <span class="muted tiny">{text.xpGain(GAME.xp.weeklyChallenge)}</span>
         </div>
         <p class="lead">{challengeText[c.id](c.target)}</p>
         <Meter value={c.progress} max={c.target} tone={c.done ? 'good' : 'accent'} shine label={challengeText[c.id](c.target)} />
