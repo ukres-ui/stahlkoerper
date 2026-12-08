@@ -1,0 +1,123 @@
+/** A beat sets the pace: low tone going down, high tone coming up. */
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { common, counter as text } from '../../i18n/de';
+import { num } from '../../i18n/format';
+import { sounds, unlockAudio } from '../../services/audio';
+import { haptics } from '../../services/haptics';
+import { speak, unlockSpeech } from '../../services/speech';
+import { keepScreenOn } from '../../services/wakelock';
+import { Button, IconButton } from '../components/base';
+import { Countdown } from '../components/Countdown';
+import type { CountResult } from './types';
+
+export function TempoCounter({ target, onDone, onCancel }: { target?: number; onDone: (r: CountResult) => void; onCancel: () => void }) {
+  const [seconds, setSeconds] = useState(3);
+  const [stage, setStage] = useState<'setup' | 'countdown' | 'running'>('setup');
+  const [count, setCount] = useState(0);
+  const [phase, setPhase] = useState<'down' | 'up'>('down');
+  const counted = useRef(0);
+
+  useEffect(() => keepScreenOn(), []);
+
+  useEffect(() => {
+    if (stage !== 'running') return;
+    const half = (seconds * 1000) / 2;
+    let down = true;
+    sounds.tick();
+    setPhase('down');
+    const timer = setInterval(() => {
+      down = !down;
+      setPhase(down ? 'down' : 'up');
+      if (down) {
+        counted.current += 1;
+        setCount(counted.current);
+        haptics.rep();
+        speak(String(counted.current), { interrupt: true, rate: 1.3 });
+        if (target && counted.current >= target) {
+          clearInterval(timer);
+          onDone({ source: 'tempo', reps: counted.current, tempoMs: seconds * 1000 });
+          return;
+        }
+        sounds.tick();
+      } else {
+        sounds.rep(counted.current);
+      }
+    }, half);
+    return () => clearInterval(timer);
+  }, [stage]);
+
+  return (
+    <main class="fullscreen">
+      <header class="page-head">
+        <IconButton icon="close" label={common.close} onClick={onCancel} />
+        <h1>{text.modes.tempo}</h1>
+      </header>
+
+      {stage === 'setup' && (
+        <div class="fs-body center-body">
+          <h2>{text.tempoTitle}</h2>
+          <input
+            class="range"
+            type="range"
+            min="1.5"
+            max="6"
+            step="0.5"
+            value={seconds}
+            aria-label={text.tempoTitle}
+            onInput={(e) => setSeconds(Number(e.currentTarget.value))}
+          />
+          <p class="lead">{text.tempoSeconds(num(seconds, 1))}</p>
+          <div class="metronome" style={{ animationDuration: `${seconds}s` }} aria-hidden="true">
+            <i />
+          </div>
+          <Button
+            variant="primary"
+            big
+            block
+            icon="play"
+            onClick={() => {
+              unlockAudio();
+              unlockSpeech();
+              setStage('countdown');
+            }}
+          >
+            {text.startTempo}
+          </Button>
+        </div>
+      )}
+
+      {stage === 'countdown' && (
+        <div class="fs-body center-body">
+          <Countdown onDone={() => setStage('running')} label={text.holdPlank} />
+        </div>
+      )}
+
+      {stage === 'running' && (
+        <>
+          <div class="fs-body center-body">
+            <b class="mega impact" key={count}>
+              {count}
+            </b>
+            <div class={`pace-bar ${phase}`} style={{ '--half': `${seconds / 2}s` }}>
+              <i />
+            </div>
+            <p class="lead" aria-live="polite">
+              {phase === 'down' ? text.tempoDown : text.tempoUp}
+            </p>
+          </div>
+          <footer class="fs-actions">
+            <Button
+              variant="primary"
+              big
+              block
+              icon="stop"
+              onClick={() => onDone({ source: 'tempo', reps: counted.current, tempoMs: seconds * 1000 })}
+            >
+              {text.stop}
+            </Button>
+          </footer>
+        </>
+      )}
+    </main>
+  );
+}

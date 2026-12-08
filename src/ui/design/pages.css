@@ -1,0 +1,7 @@
+/* Styles of the screens, split by area. The order matters for equal specificity. */
+@import './shell.css';
+@import './train.css';
+@import './counter.css';
+@import './cardio.css';
+@import './food.css';
+@import './progress.css';

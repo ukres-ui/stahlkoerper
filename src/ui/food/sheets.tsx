@@ -1,0 +1,476 @@
+/** Dialogs for adding food: amount, own food, quick entry and search (chapter 8). */
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { appData, foods, profile } from '../../data/store';
+import { addFoodEntry, saveFood, updateFoodEntry } from '../../data/repo';
+import { builtinFoods } from '../../data/builtin-foods';
+import { searchFoods } from '../../domain/food-search';
+import { isImplausibleFood, per100FromServing, portion } from '../../domain/nutrition';
+import { MEALS, type DayKey, type FoodEntry, type FoodItem, type Meal, type Per100 } from '../../domain/types';
+import { common, food as text, meal as mealText } from '../../i18n/de';
+import { grams, kcal, num } from '../../i18n/format';
+import { online } from '../../app/state';
+import { href } from '../../app/router';
+import { searchProducts, type OffProduct } from '../../services/off';
+import { sounds } from '../../services/audio';
+import { haptics } from '../../services/haptics';
+import { Banner, Button, Chips, Field, IconButton, NumberInput, Segmented, TextInput } from '../components/base';
+import { Sheet, toast } from '../components/overlay';
+import { Icon } from '../design/icons';
+
+export function offToFood(p: OffProduct): FoodItem {
+  return {
+    id: `off:${p.barcode}`,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    name: p.name,
+    brand: p.brand,
+    barcode: p.barcode,
+    per100: p.per100,
+    servingG: p.servingG,
+    imageUrl: p.imageUrl,
+    source: 'off',
+    implausible: p.implausible,
+  };
+}
+
+export function MacroLine({ values }: { values: { kcal: number; protein: number; carbs: number; fat: number } }) {
+  return (
+    <dl class="macro-line">
+      <div class="main">
+        <dt>kcal</dt>
+        <dd>{num(values.kcal)}</dd>
+      </div>
+      <div>
+        <dt>{text.protein}</dt>
+        <dd>{grams(values.protein)}</dd>
+      </div>
+      <div>
+        <dt>{text.carbs}</dt>
+        <dd>{grams(values.carbs)}</dd>
+      </div>
+      <div>
+        <dt>{text.fat}</dt>
+        <dd>{grams(values.fat)}</dd>
+      </div>
+    </dl>
+  );
+}
+
+const mealOptions = MEALS.map((m) => ({ value: m, label: mealText[m] }));
+
+/** Choose the amount, then add the entry. Also edits an existing entry. */
+export function AmountSheet({
+  item,
+  day,
+  meal,
+  entry,
+  onClose,
+  onDone,
+  onDelete,
+}: {
+  item: FoodItem;
+  day: DayKey;
+  meal: Meal;
+  entry?: FoodEntry;
+  onClose: () => void;
+  onDone?: () => void;
+  onDelete?: () => void;
+}) {
+  const lastGrams = useMemo(() => [...appData.value.food].reverse().find((e) => e.foodId === item.id)?.grams, [item.id]);
+  const [amount, setAmount] = useState<number | undefined>(entry?.grams ?? lastGrams ?? item.servingG ?? 100);
+  const [target, setTarget] = useState<Meal>(entry?.meal ?? meal);
+  const [favorite, setFavorite] = useState(!!foods.value.find((f) => f.id === item.id)?.favorite);
+  const [correct, setCorrect] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const presets = [item.servingG, 50, 100, 150, 200, 300].filter((v, i, all): v is number => !!v && all.indexOf(v) === i);
+
+  const save = async () => {
+    if (!amount || saving) return;
+    setSaving(true);
+    if (entry) {
+      await updateFoodEntry(entry.id, { grams: amount, meal: target });
+    } else {
+      // Keep scanned and online products on the device, so they are found without network.
+      if (item.source === 'off' && !foods.value.some((f) => f.id === item.id)) await saveFood(item);
+      await addFoodEntry({ day, at: Date.now(), foodId: item.id, grams: amount, meal: target, snapshot: item.per100, name: item.name });
+      toast(text.added(item.name));
+    }
+    sounds.water();
+    haptics.success();
+    if (onDone) onDone();
+    else onClose();
+  };
+
+  const toggleFavorite = async () => {
+    const next = !favorite;
+    setFavorite(next);
+    const stored = foods.value.find((f) => f.id === item.id) ?? item;
+    await saveFood({ ...stored, favorite: next });
+    haptics.tap();
+  };
+
+  if (correct) {
+    return (
+      <CustomFoodSheet
+        initial={item}
+        onClose={() => setCorrect(false)}
+        onSaved={() => {
+          setCorrect(false);
+          onClose();
+        }}
+      />
+    );
+  }
+
+  return (
+    <Sheet title={item.name} onClose={onClose}>
+      <p class="muted small row-s">
+        {item.brand && <span>{item.brand},</span>}
+        <span>{text.source[item.source]}</span>
+      </p>
+      {item.imageUrl && profile.value.offLookup && <img class="food-image" src={item.imageUrl} alt="" loading="lazy" />}
+      {item.implausible && (
+        <Banner tone="warn" action={<Button small onClick={() => setCorrect(true)}>{text.correct}</Button>}>
+          {text.implausible}
+        </Banner>
+      )}
+      <Field label={text.amount}>
+        <NumberInput value={amount} onChange={setAmount} unit="g" min={1} max={5000} label={text.amount} />
+      </Field>
+      <Chips
+        label={text.amount}
+        scroll
+        options={presets.map((g) => ({ value: String(g), label: g === item.servingG ? text.portion(g) : grams(g) }))}
+        selected={[String(amount)]}
+        onToggle={(v) => setAmount(Number(v))}
+      />
+      <MacroLine values={portion(item.per100, amount ?? 0)} />
+      <p class="muted tiny center">
+        {text.per100}: {kcal(item.per100.kcal)}, {text.protein} {grams(item.per100.protein)}
+      </p>
+      <Segmented label={text.mealLabel} value={target} onChange={setTarget} options={mealOptions} />
+      <div class="row">
+        <IconButton icon="heart" label={text.favorite} pressed={favorite} filled={favorite} onClick={() => void toggleFavorite()} />
+        <IconButton icon="edit" label={text.correct} onClick={() => setCorrect(true)} />
+        {onDelete && <IconButton icon="trash" label={common.delete} onClick={onDelete} />}
+        <Button variant="primary" class="grow" disabled={!amount || saving} onClick={() => void save()}>
+          {entry ? common.save : text.addEntry}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Own food, or corrected values for a known one. */
+export function CustomFoodSheet({
+  initial,
+  barcode,
+  name: suggestedName,
+  onClose,
+  onSaved,
+}: {
+  initial?: FoodItem;
+  barcode?: string;
+  name?: string;
+  onClose: () => void;
+  onSaved: (item: FoodItem) => void;
+}) {
+  const [name, setName] = useState(initial?.name ?? suggestedName ?? '');
+  const [brand, setBrand] = useState(initial?.brand ?? '');
+  const [code, setCode] = useState(initial?.barcode ?? barcode ?? '');
+  const [basis, setBasis] = useState<'100' | 'serving'>('100');
+  const [serving, setServing] = useState(initial?.servingG);
+  const [v, setV] = useState<Partial<Per100>>(initial?.per100 ?? {});
+  const [error, setError] = useState('');
+
+  const set = (key: keyof Per100) => (value: number | undefined) => setV((old) => ({ ...old, [key]: value }));
+  const values: Per100 = {
+    kcal: v.kcal ?? 0,
+    protein: v.protein ?? 0,
+    carbs: v.carbs ?? 0,
+    fat: v.fat ?? 0,
+    sugar: v.sugar,
+    fiber: v.fiber,
+    salt: v.salt,
+  };
+  const per100 = basis === 'serving' && serving ? per100FromServing(values, serving) : values;
+  const implausible = v.kcal !== undefined && isImplausibleFood(per100);
+
+  const save = async () => {
+    if (!name.trim()) return setError(text.needName);
+    if (v.kcal === undefined) return setError(text.needKcal);
+    if (basis === 'serving' && !serving) return setError(text.needServing);
+    const item = await saveFood({
+      // Corrections of built-in or online food become an own entry with the same id.
+      id: initial?.id,
+      name: name.trim(),
+      brand: brand.trim() || undefined,
+      barcode: code.trim() || undefined,
+      per100,
+      servingG: serving,
+      source: 'custom',
+      favorite: initial?.favorite,
+      implausible,
+    });
+    toast(common.saved);
+    onSaved(item);
+  };
+
+  const fields: [keyof Per100, string, string][] = [
+    ['kcal', text.kcal, 'kcal'],
+    ['protein', text.protein, 'g'],
+    ['carbs', text.carbs, 'g'],
+    ['sugar', text.sugar, 'g'],
+    ['fat', text.fat, 'g'],
+    ['fiber', text.fiber, 'g'],
+    ['salt', text.salt, 'g'],
+  ];
+
+  return (
+    <Sheet title={initial ? text.correct : text.createOwn} onClose={onClose}>
+      <Field label={text.name}>
+        <TextInput value={name} onCommit={setName} label={text.name} />
+      </Field>
+      <div class="grid-2">
+        <Field label={text.brand} hint={common.optional}>
+          <TextInput value={brand} onCommit={setBrand} label={text.brand} />
+        </Field>
+        <Field label={text.barcode} hint={common.optional}>
+          <TextInput value={code} onCommit={setCode} label={text.barcode} />
+        </Field>
+      </div>
+      <p class="muted small">{text.valuesFor}</p>
+      <Segmented
+        label={text.valuesFor}
+        value={basis}
+        onChange={setBasis}
+        options={[
+          { value: '100', label: text.per100 },
+          { value: 'serving', label: text.perServing },
+        ]}
+      />
+      <Field label={text.servingSize} hint={basis === '100' ? common.optional : undefined}>
+        <NumberInput value={serving} onChange={setServing} unit="g" max={3000} label={text.servingSize} />
+      </Field>
+      <div class="grid-2">
+        {fields.map(([key, label, unit]) => (
+          <Field key={key} label={label}>
+            <NumberInput value={v[key]} onChange={set(key)} unit={unit} max={3000} label={label} />
+          </Field>
+        ))}
+      </div>
+      {implausible && <Banner tone="warn">{text.implausible}</Banner>}
+      {error && (
+        <p class="bad" role="alert">
+          {error}
+        </p>
+      )}
+      <Button variant="primary" block onClick={() => void save()}>
+        {common.save}
+      </Button>
+    </Sheet>
+  );
+}
+
+/** Calories without looking anything up. */
+export function QuickSheet({ day, meal, onClose }: { day: DayKey; meal: Meal; onClose: () => void }) {
+  const [name, setName] = useState('');
+  const [energy, setEnergy] = useState<number>();
+  const [protein, setProtein] = useState<number>();
+  const [target, setTarget] = useState<Meal>(meal);
+
+  const save = async () => {
+    if (!energy) return;
+    const label = name.trim() || text.quickDefault;
+    await addFoodEntry({
+      day,
+      at: Date.now(),
+      foodId: 'quick',
+      grams: 100,
+      meal: target,
+      // Stored as 100 g so the entry keeps exactly these values.
+      snapshot: { kcal: energy, protein: protein ?? 0, carbs: 0, fat: 0 },
+      name: label,
+    });
+    sounds.water();
+    toast(text.added(label));
+    onClose();
+  };
+
+  return (
+    <Sheet title={text.quickTitle} onClose={onClose}>
+      <Field label={text.quickName} hint={common.optional}>
+        <TextInput value={name} onCommit={setName} label={text.quickName} />
+      </Field>
+      <div class="grid-2">
+        <Field label={text.kcal}>
+          <NumberInput value={energy} onChange={setEnergy} unit="kcal" max={9999} label={text.kcal} autoFocus />
+        </Field>
+        <Field label={text.protein} hint={common.optional}>
+          <NumberInput value={protein} onChange={setProtein} unit="g" max={500} label={text.protein} />
+        </Field>
+      </div>
+      <Segmented label={text.mealLabel} value={target} onChange={setTarget} options={mealOptions} />
+      <Button variant="primary" block disabled={!energy} onClick={() => void save()}>
+        {text.addEntry}
+      </Button>
+    </Sheet>
+  );
+}
+
+function Row({ item, onPick }: { item: FoodItem; onPick: (item: FoodItem) => void }) {
+  return (
+    <button type="button" class="item" onClick={() => onPick(item)}>
+      <span class="grow">
+        <span class="item-title">
+          {item.favorite && <Icon name="heart" size={14} filled class="accent" />} {item.name}
+        </span>
+        <span class="item-sub">
+          {item.brand ? `${item.brand}, ` : ''}
+          {kcal(item.per100.kcal)} {text.per100}
+        </span>
+      </span>
+      <Icon name="plus" size={20} class="muted" />
+    </button>
+  );
+}
+
+export function SearchSheet({ day, meal, onClose }: { day: DayKey; meal: Meal; onClose: () => void }) {
+  const [query, setQuery] = useState('');
+  const [builtin, setBuiltin] = useState<FoodItem[]>([]);
+  const [picked, setPicked] = useState<FoodItem>();
+  const [creating, setCreating] = useState(false);
+  const [web, setWeb] = useState<{ query: string; items?: FoodItem[]; failed?: boolean }>();
+
+  useEffect(() => {
+    void builtinFoods().then(setBuiltin);
+  }, []);
+
+  // Favorites and what was eaten recently, newest first.
+  const known = new Map<string, FoodItem>(builtin.map((f) => [f.id, f]));
+  for (const f of foods.value) known.set(f.id, f);
+  const recentIds: string[] = [];
+  for (let i = appData.value.food.length - 1; i >= 0 && recentIds.length < 12; i--) {
+    const id = appData.value.food[i]!.foodId;
+    if (id !== 'quick' && !recentIds.includes(id)) recentIds.push(id);
+  }
+  const favorites = foods.value.filter((f) => f.favorite);
+  const recent = [...favorites, ...recentIds.map((id) => known.get(id)).filter((f): f is FoodItem => !!f && !f.favorite)].slice(0, 16);
+
+  const preferred = new Set(recentIds);
+  const searching = query.trim().length > 1;
+  const mine = searching ? searchFoods(foods.value, query, 10, preferred) : [];
+  const mineIds = new Set(foods.value.map((f) => f.id));
+  const local = searching ? searchFoods(builtin, query, 30, preferred).filter((f) => !mineIds.has(f.id)) : [];
+
+  const searchWeb = async () => {
+    const q = query.trim();
+    setWeb({ query: q });
+    try {
+      const results = await searchProducts(q);
+      setWeb({ query: q, items: results.map(offToFood) });
+    } catch {
+      setWeb({ query: q, failed: true });
+    }
+  };
+
+  if (picked) return <AmountSheet item={picked} day={day} meal={meal} onClose={() => setPicked(undefined)} onDone={onClose} />;
+  if (creating) {
+    return (
+      <CustomFoodSheet
+        name={query.trim()}
+        onClose={() => setCreating(false)}
+        onSaved={(item) => {
+          setCreating(false);
+          setPicked(item);
+        }}
+      />
+    );
+  }
+
+  return (
+    <Sheet title={text.addTo(mealText[meal])} onClose={onClose}>
+      <div class="search">
+        <Icon name="search" size={20} class="muted" />
+        <input
+          class="input"
+          type="search"
+          inputMode="search"
+          autocomplete="off"
+          placeholder={text.searchPlaceholder}
+          aria-label={text.searchPlaceholder}
+          value={query}
+          onInput={(e) => {
+            setQuery(e.currentTarget.value);
+            setWeb(undefined);
+          }}
+        />
+        <IconButton icon="barcode" label={text.scan} href={href('scanner', { meal, day })} />
+      </div>
+
+      {!searching && recent.length > 0 && (
+        <>
+          <h3>{text.recent}</h3>
+          <div class="list">
+            {recent.map((f) => (
+              <Row key={f.id} item={f} onPick={setPicked} />
+            ))}
+          </div>
+        </>
+      )}
+      {mine.length > 0 && (
+        <>
+          <h3>{text.mine}</h3>
+          <div class="list">
+            {mine.map((f) => (
+              <Row key={f.id} item={f} onPick={setPicked} />
+            ))}
+          </div>
+        </>
+      )}
+      {local.length > 0 && (
+        <>
+          <h3>{text.local}</h3>
+          <div class="list">
+            {local.map((f) => (
+              <Row key={f.id} item={f} onPick={setPicked} />
+            ))}
+          </div>
+        </>
+      )}
+      {searching && !mine.length && !local.length && <p class="muted center">{text.noResults}</p>}
+
+      {searching &&
+        (profile.value.offLookup ? (
+          <>
+            {!web && (
+              <Button block icon="search" disabled={!online.value} onClick={() => void searchWeb()}>
+                {text.searchOnline}
+              </Button>
+            )}
+            <p class="muted tiny center">{text.onlineHint}</p>
+            {web && !web.items && !web.failed && <div class="spinner" />}
+            {web?.failed && <Banner tone="warn">{text.onlineFailed}</Banner>}
+            {web?.items && (
+              <>
+                <h3>{text.online}</h3>
+                {web.items.length === 0 && <p class="muted">{text.noResults}</p>}
+                <div class="list">
+                  {web.items.map((f) => (
+                    <Row key={f.id} item={f} onPick={setPicked} />
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <p class="muted tiny center">{text.onlineOff}</p>
+        ))}
+
+      <Button variant="quiet" block icon="plus" onClick={() => setCreating(true)}>
+        {text.createOwn}
+      </Button>
+    </Sheet>
+  );
+}

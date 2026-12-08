@@ -1,0 +1,34 @@
+/** 3, 2, 1, Los with a shock wave behind every number. */
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { player } from '../../i18n/de';
+import { sounds } from '../../services/audio';
+import { haptics } from '../../services/haptics';
+import { speak } from '../../services/speech';
+
+export function Countdown({ from = 3, onDone, label }: { from?: number; onDone: () => void; label?: string }) {
+  const [value, setValue] = useState(from);
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    if (value > 0) {
+      sounds.tick();
+      haptics.tap();
+      speak(String(value), { interrupt: true, rate: 1.2 });
+    } else {
+      sounds.go();
+      haptics.success();
+      speak(player.go, { interrupt: true });
+    }
+    const timer = setTimeout(() => (value > 0 ? setValue(value - 1) : done.current()), value > 0 ? 1000 : 550);
+    return () => clearTimeout(timer);
+  }, [value]);
+  return (
+    <div class="countdown" role="timer" aria-live="assertive">
+      {label && <p class="muted">{label}</p>}
+      <div key={value} class="countdown-number">
+        <span class="shockwave" aria-hidden="true" />
+        {value > 0 ? value : player.go}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,696 @@
+/**
+ * The workout player (chapter 8.4). Every finished set is saved at once; a draft lets an
+ * interrupted workout continue where it stopped.
+ */
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { appData, derived, profile } from '../../data/store';
+import { addSet, clearDraft, getDraft, remove, saveDraft, saveProfile, saveSession, updateSession } from '../../data/repo';
+import { newId } from '../../data/db';
+import { stepsKcal, stretching, warmup, estimateMinutes, type WorkoutStep } from '../../domain/workouts';
+import { ALL_PUSHUPS } from '../../domain/exercises';
+import { toDayKey } from '../../domain/dates';
+import { DEFAULT_WEIGHT_KG } from '../../domain/energy';
+import type { SessionPlanSnapshot, WristPain } from '../../domain/types';
+import { common, player as text, rpe as rpeText } from '../../i18n/de';
+import { exerciseName, exerciseText } from '../../i18n/exercises.de';
+import { clock, duration, kcal } from '../../i18n/format';
+import { back, href, navigate, route, setLeaveGuard } from '../../app/router';
+import { busy } from '../../app/state';
+import { sounds, unlockAudio } from '../../services/audio';
+import { haptics } from '../../services/haptics';
+import { speak, stopSpeaking, unlockSpeech } from '../../services/speech';
+import { keepScreenOn } from '../../services/wakelock';
+import { Button, CountUp, IconButton, Stat, Stepper } from '../components/base';
+import { confirmDialog, Sheet } from '../components/overlay';
+import { Countdown } from '../components/Countdown';
+import { TimerRing } from '../components/TimerRing';
+import { Icon } from '../design/icons';
+import { Figure, FigureThumb } from '../figure/Figure';
+import { confetti } from '../fx/confetti';
+import { burstAt } from '../fx/sparks';
+import { buildWorkout, stepDetail } from '../workout';
+import { CameraCounter } from '../counter/CameraCounter';
+import type { CountResult } from '../counter/types';
+
+interface StepResult {
+  setId?: string;
+  reps?: number;
+  seconds: number;
+}
+
+interface PlayerState {
+  key: string;
+  title: string;
+  templateId: string;
+  steps: WorkoutStep[];
+  plan?: SessionPlanSnapshot;
+  sessionId: string;
+  startedAt: number;
+  index: number;
+  stage: 'ready' | 'work' | 'rest' | 'done';
+  results: Record<number, StepResult>;
+  startXp: number;
+  startRecord: number;
+}
+
+async function initialState(): Promise<PlayerState | undefined> {
+  const params = route.value.params;
+  const draft = await getDraft<PlayerState>('player');
+  if (draft && (params.get('resume') || draft.key === params.get('w'))) {
+    return { ...draft, stage: 'ready' };
+  }
+  const key = params.get('w') ?? 'push';
+  const d = derived.value;
+  const built = buildWorkout(key, d, profile.value);
+  if (!built) return undefined;
+  const warm = params.get('warm') !== '0' && key !== 'mobility';
+  const stretch = params.get('stretch') !== '0' && key !== 'mobility' && key !== 'test';
+  return {
+    key,
+    title: built.title,
+    templateId: built.workout.templateId,
+    steps: [...(warm ? warmup() : []), ...built.workout.steps, ...(stretch ? stretching() : [])],
+    plan: built.plan,
+    sessionId: newId(),
+    startedAt: Date.now(),
+    index: 0,
+    stage: 'ready',
+    results: {},
+    startXp: d.xp.total,
+    startRecord: d.stats.record,
+  };
+}
+
+/** Seconds that count down, independent of throttled timers in the background. */
+function useCountdown(seconds: number, running: boolean, onDone: () => void, onSecond?: (left: number) => void) {
+  const [left, setLeft] = useState(seconds);
+  const remaining = useRef(seconds * 1000);
+  const last = useRef(Math.ceil(seconds));
+  const callbacks = useRef({ onDone, onSecond });
+  callbacks.current = { onDone, onSecond };
+  useEffect(() => {
+    if (!running) return;
+    let previous = Date.now();
+    let finished = false;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      remaining.current -= now - previous;
+      previous = now;
+      const value = Math.max(0, remaining.current / 1000);
+      setLeft(value);
+      const whole = Math.ceil(value);
+      if (whole !== last.current) {
+        last.current = whole;
+        callbacks.current.onSecond?.(whole);
+      }
+      if (value <= 0 && !finished) {
+        finished = true;
+        clearInterval(timer);
+        callbacks.current.onDone();
+      }
+    }, 200);
+    return () => clearInterval(timer);
+  }, [running]);
+  const add = (extra: number) => {
+    remaining.current += extra * 1000;
+    setLeft(remaining.current / 1000);
+  };
+  return { left, add };
+}
+
+function TimedStep({ step, paused, onDone }: { step: WorkoutStep; paused: boolean; onDone: (seconds: number) => void }) {
+  const total = step.seconds ?? 30;
+  const { left } = useCountdown(
+    total,
+    !paused,
+    () => {
+      sounds.success();
+      haptics.success();
+      onDone(total);
+    },
+    (s) => {
+      if (s <= 3 && s > 0) {
+        sounds.tick();
+        speak(String(s), { interrupt: true, rate: 1.2 });
+      }
+      if (total >= 30 && s === Math.round(total / 2)) speak(text.halfway);
+      if (profile.value.coach && total >= 30 && s === 10) {
+        speak(text.coach[Math.floor(Math.random() * text.coach.length)]!);
+      }
+    },
+  );
+  return (
+    <>
+      <TimerRing ratio={left / total} label={clock(left)}>
+        <b class="timer-number">{Math.ceil(left)}</b>
+        <span class="muted">{common.seconds}</span>
+      </TimerRing>
+      <Button variant="quiet" onClick={() => onDone(Math.round(total - left))}>
+        {common.done}
+      </Button>
+    </>
+  );
+}
+
+function RepStep({
+  step,
+  onDone,
+  onCamera,
+}: {
+  step: WorkoutStep;
+  onDone: (reps: number) => void;
+  onCamera: () => void;
+}) {
+  const target = step.reps ?? 10;
+  const [entry, setEntry] = useState(false);
+  const [reps, setReps] = useState(target);
+  const [tapped, setTapped] = useState(0);
+  const [tapping, setTapping] = useState(false);
+  const isPush = ALL_PUSHUPS.has(step.exerciseId);
+
+  const tap = (event: PointerEvent) => {
+    const next = tapped + 1;
+    setTapped(next);
+    sounds.rep(next);
+    haptics.rep();
+    burstAt(event.clientX, event.clientY, 8);
+    speak(String(next), { interrupt: true, rate: 1.3 });
+  };
+
+  return (
+    <>
+      {tapping ? (
+        <button type="button" class="tap-area" onPointerDown={tap} aria-label={text.tapCount}>
+          <b key={tapped} class="mega impact">
+            {tapped}
+          </b>
+          <span class="muted">{text.target(target)}</span>
+        </button>
+      ) : (
+        <div class="target">
+          <b class="mega">{target}</b>
+          <span class="muted">{step.amrap ? text.amrap(target) : common.reps}</span>
+        </div>
+      )}
+      {step.tempoDown ? <p class="steel">{text.tempoHint(step.tempoDown)}</p> : null}
+      <div class="stack-s full">
+        <Button
+          variant="primary"
+          big
+          block
+          icon="check"
+          onClick={() => {
+            setReps(tapping ? tapped : target);
+            setEntry(true);
+          }}
+        >
+          {text.setDone}
+        </Button>
+        {isPush && (
+          <div class="grid-2">
+            <Button small icon="camera" onClick={onCamera}>
+              {text.useCamera}
+            </Button>
+            <Button small icon="tap" onClick={() => setTapping(!tapping)}>
+              {text.tapCount}
+            </Button>
+          </div>
+        )}
+      </div>
+      {entry && (
+        <Sheet title={text.howMany} onClose={() => setEntry(false)}>
+          <Stepper value={reps} onChange={setReps} label={common.reps} />
+          <Button
+            variant="primary"
+            big
+            block
+            onClick={() => {
+              setEntry(false);
+              onDone(reps);
+            }}
+          >
+            {common.save}
+          </Button>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+function Rest({
+  seconds,
+  next,
+  paused,
+  onDone,
+  onRepeat,
+}: {
+  seconds: number;
+  next: WorkoutStep;
+  paused: boolean;
+  onDone: () => void;
+  onRepeat?: () => void;
+}) {
+  const { left, add } = useCountdown(seconds, !paused, onDone, (s) => {
+    if (s <= 3 && s > 0) sounds.tick();
+    if (s === 10 && seconds > 20) speak(text.announce(exerciseName(next.exerciseId), stepDetail(next)));
+  });
+  const [total, setTotal] = useState(seconds);
+  return (
+    <>
+      <h2 class="steel">{text.rest}</h2>
+      <TimerRing ratio={left / total} tone="steel" breathe={!paused} label={`${text.rest} ${clock(left)}`}>
+        <b class="timer-number">{Math.ceil(left)}</b>
+        <span class="muted">{common.seconds}</span>
+      </TimerRing>
+      <div class="row-s">
+        <Button
+          small
+          onClick={() => {
+            add(15);
+            setTotal((t) => t + 15);
+          }}
+        >
+          {text.addTime}
+        </Button>
+        <Button small variant="primary" onClick={onDone}>
+          {common.skip}
+        </Button>
+        {onRepeat && (
+          <Button small variant="quiet" icon="repeat" onClick={onRepeat}>
+            {text.repeatSet}
+          </Button>
+        )}
+      </div>
+      <div class="panel next-up">
+        <FigureThumb id={next.exerciseId} size={64} />
+        <div class="grow">
+          <p class="muted tiny">{text.nextUp}</p>
+          <p class="item-title">{exerciseName(next.exerciseId)}</p>
+          <p class="item-sub">{stepDetail(next)}</p>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Summary({ state }: { state: PlayerState }) {
+  const d = derived.value;
+  const [rating, setRating] = useState<number>();
+  const [note, setNote] = useState('');
+  const [pain, setPain] = useState<WristPain>(profile.value.wristPain);
+  const session = appData.value.sessions.find((s) => s.id === state.sessionId);
+  const results = Object.values(state.results);
+  const reps = results.reduce((a, r) => a + (r.reps ?? 0), 0);
+  const record = d.stats.record > state.startRecord ? d.stats.record : undefined;
+  const gained = Math.max(0, d.xp.total - state.startXp);
+
+  useEffect(() => {
+    sounds.success();
+    confetti({ count: 110, durationMs: 2400 });
+    speak(text.announceDone);
+  }, []);
+
+  const done = async () => {
+    if (session) await updateSession(session.id, { rpe: rating, note: note.trim() || undefined });
+    if (pain !== profile.value.wristPain) await saveProfile({ wristPain: pain });
+    navigate('heute', undefined, { replace: true });
+  };
+
+  return (
+    <main class="page enter summary">
+      <div class="center">
+        <Icon name="trophy" size={64} class="accent impact" />
+        <h1>{session?.completed ? text.summary : text.summaryPartly}</h1>
+        {record && <p class="record-line">{text.newRecord(record)}</p>}
+      </div>
+      <div class="grid-2">
+        <Stat value={duration(session?.activeSeconds ?? 0)} label={text.duration} />
+        <Stat value={<CountUp value={reps} />} label={common.reps} />
+        <Stat value={session ? kcal(session.kcal) : '–'} label={text.calories} />
+        <Stat
+          value={
+            <>
+              +<CountUp value={gained} />
+            </>
+          }
+          label={text.xp}
+        />
+      </div>
+
+      <section class="stack-s">
+        <h3>{text.howHard}</h3>
+        <div class="rpe" role="group" aria-label={text.howHard}>
+          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={rating === n}
+              aria-label={`${n}: ${rpeText[n]}`}
+              style={{ '--h': `${130 - n * 13}` }}
+              onClick={() => {
+                setRating(n);
+                sounds.tap();
+              }}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        <p class="muted small" aria-live="polite">
+          {rating ? rpeText[rating] : ''}
+        </p>
+      </section>
+
+      <section class="stack-s">
+        <h3>{text.pain}</h3>
+        <div class="chips">
+          {(
+            [
+              ['none', text.painNone],
+              ['mild', text.painWrist],
+              ['joint', text.painJoint],
+            ] as const
+          ).map(([value, label]) => (
+            <button key={value} type="button" class="chip" aria-pressed={pain === value} onClick={() => setPain(value)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {pain !== 'none' && <p class="warn small">{text.painAdvice}</p>}
+      </section>
+
+      <input
+        class="input"
+        placeholder={text.noteLabel}
+        aria-label={text.noteLabel}
+        maxLength={200}
+        value={note}
+        onInput={(e) => setNote(e.currentTarget.value)}
+      />
+      <p class="muted small">{text.recovery}</p>
+      <Button variant="primary" big block onClick={() => void done()}>
+        {text.finish}
+      </Button>
+    </main>
+  );
+}
+
+function Runner({ initial }: { initial: PlayerState }) {
+  const [state, setState] = useState(initial);
+  const [paused, setPaused] = useState(false);
+  const [camera, setCamera] = useState(false);
+  const [round, setRound] = useState(0);
+  const latest = useRef(state);
+  latest.current = state;
+  const [guide, setGuide] = useState(false);
+  const workStarted = useRef(Date.now());
+
+  const step = state.steps[state.index]!;
+  const next = state.steps[state.index + 1];
+  const running = state.stage !== 'done';
+
+  useEffect(() => {
+    if (!running) return;
+    busy.value = true;
+    const release = keepScreenOn();
+    setLeaveGuard(async () => {
+      const ok = await confirmDialog({ title: text.quit, text: text.quitText, confirm: text.quitConfirm, cancel: text.quitDiscard });
+      if (ok) await finish(latest.current, false);
+      return ok;
+    });
+    return () => {
+      busy.value = false;
+      release();
+      setLeaveGuard(undefined);
+      stopSpeaking();
+    };
+  }, [running]);
+
+  useEffect(() => {
+    if (running) void saveDraft('player', state);
+  }, [state]);
+
+  useEffect(() => {
+    if (state.stage !== 'work') return;
+    workStarted.current = Date.now();
+    speak(text.announce(exerciseName(step.exerciseId), stepDetail(step)), { interrupt: true });
+  }, [state.stage, state.index, round]);
+
+  async function finish(current: PlayerState, completed: boolean) {
+    const results = Object.entries(current.results);
+    await clearDraft('player');
+    if (!results.length) return;
+    const main = results.filter(([i]) => current.steps[Number(i)]?.phase === 'main');
+    const weight = profile.value.weightKg ?? DEFAULT_WEIGHT_KG;
+    const done = results.map(([i, r]) => ({ exerciseId: current.steps[Number(i)]!.exerciseId, seconds: r.seconds }));
+    const activeSeconds = Math.round(done.reduce((a, s) => a + s.seconds, 0));
+    if (current.plan?.kind === 'test' && main.length && main.every(([, r]) => !r.reps)) {
+      // Not a single standard push-up yet: start with the easiest level instead of testing forever.
+      await saveProfile({ startMaxPushups: 1 });
+    }
+    await saveSession({
+      id: current.sessionId,
+      day: toDayKey(current.startedAt),
+      startedAt: current.startedAt,
+      endedAt: Date.now(),
+      templateId: current.templateId,
+      title: current.title,
+      activeSeconds,
+      kcal: stepsKcal(done, weight),
+      completed,
+      plan: current.plan,
+    });
+  }
+
+  const goTo = async (index: number, results = state.results) => {
+    if (index >= state.steps.length) {
+      const done = { ...state, results, stage: 'done' as const };
+      const mainSteps = state.steps.map((s, i) => [s, i] as const).filter(([s]) => s.phase === 'main');
+      await finish(done, mainSteps.every(([, i]) => results[i]));
+      if (!Object.keys(results).length) {
+        back('training');
+        return;
+      }
+      setState(done);
+    } else {
+      setState({ ...state, results, index, stage: 'work' });
+      setRound((r) => r + 1);
+    }
+  };
+
+  async function complete(result: { reps?: number; seconds: number }, count?: CountResult) {
+    unlockAudio();
+    let setId: string | undefined;
+    if (step.phase === 'main' && (result.reps || result.seconds > 3)) {
+      const timed = !!step.seconds;
+      const saved = await addSet({
+        sessionId: state.sessionId,
+        day: toDayKey(Date.now()),
+        at: Date.now(),
+        exerciseId: step.exerciseId,
+        reps: timed ? undefined : result.reps,
+        seconds: timed ? result.seconds : undefined,
+        source: count?.source ?? 'player',
+        planIndex: step.planIndex,
+        isRecordAttempt: state.plan?.kind === 'test' ? true : undefined,
+        validReps: count?.validReps,
+        invalidReps: count?.invalidReps,
+        quality: count?.quality,
+        minElbowAngle: count?.minElbowAngle,
+        bodyLineScore: count?.bodyLineScore,
+        repTimes: count?.repTimes,
+        cameraCount: count?.cameraCount,
+      });
+      setId = saved.id;
+    }
+    // Rep sets measure their own working time; timed steps carry it in the result.
+    const seconds = step.seconds ? result.seconds : Math.min(300, Math.round((Date.now() - workStarted.current) / 1000));
+    const results = { ...state.results, [state.index]: { setId, reps: result.reps, seconds } };
+    if (!next) await goTo(state.index + 1, results);
+    else if (step.restAfter > 0) {
+      sounds.rest();
+      speak(text.announceRest(step.restAfter), { interrupt: true });
+      setState({ ...state, results, stage: 'rest' });
+    } else await goTo(state.index + 1, results);
+  }
+
+  const repeat = async () => {
+    const result = state.results[state.index];
+    if (result?.setId) await remove('sets', result.setId);
+    const results = { ...state.results };
+    delete results[state.index];
+    setState({ ...state, results, stage: 'work' });
+    setRound((r) => r + 1);
+  };
+
+  const quit = async () => {
+    const ok = await confirmDialog({ title: text.quit, text: text.quitText, confirm: text.quitConfirm, cancel: text.quitDiscard });
+    if (!ok) return;
+    setLeaveGuard(undefined);
+    if (!Object.keys(state.results).length) {
+      await clearDraft('player');
+      back('training');
+      return;
+    }
+    await finish(state, false);
+    setState({ ...state, stage: 'done' });
+  };
+
+  const skipPhase = () => {
+    const target = state.steps.findIndex((s, i) => i > state.index && s.phase !== step.phase);
+    void goTo(target < 0 ? state.steps.length : target);
+  };
+
+  if (state.stage === 'done') return <Summary state={state} />;
+
+  if (camera) {
+    return (
+      <CameraCounter
+        exerciseId={step.exerciseId}
+        target={step.reps}
+        onCancel={() => setCamera(false)}
+        onDone={(count) => {
+          setCamera(false);
+          void complete({ reps: count.reps, seconds: 0 }, count);
+        }}
+      />
+    );
+  }
+
+  const progress = (state.index + (state.stage === 'rest' ? 1 : 0)) / state.steps.length;
+  const shown = state.stage === 'rest' && next ? next : step;
+
+  return (
+    <main class="fullscreen player">
+      <header class="page-head">
+        <IconButton icon="close" label={common.close} onClick={() => void quit()} />
+        <div class="grow center">
+          <p class="item-title">{state.title}</p>
+          <p class="tiny muted">
+            {step.phase === 'warmup' ? text.warmup : step.phase === 'stretch' ? text.stretch : step.round ? text.round(step.round, step.rounds!) : text.step(state.index + 1, state.steps.length)}
+          </p>
+        </div>
+        <IconButton icon={paused ? 'play' : 'pause'} label={paused ? text.resume : text.pause} pressed={paused} onClick={() => setPaused(!paused)} />
+      </header>
+      <div class="player-progress" aria-hidden="true">
+        <i style={{ transform: `scaleX(${progress})` }} />
+      </div>
+
+      {state.stage === 'ready' ? (
+        <div class="fs-body center-body">
+          <Countdown
+            label={`${text.getReady}: ${exerciseName(step.exerciseId)}`}
+            onDone={() => setState({ ...state, stage: 'work' })}
+          />
+          <Figure id={step.exerciseId} height={200} />
+          <p class="muted small">
+            {text.step(state.index + 1, state.steps.length)}, ~{estimateMinutes(state.steps.slice(state.index))} {common.min}
+          </p>
+        </div>
+      ) : (
+        <div class="fs-body player-body" key={`${state.stage}-${state.index}-${round}`}>
+          {state.stage === 'work' && (
+            <>
+              <div class="player-figure">
+                <Figure id={shown.exerciseId} height={190} playing={!paused} />
+              </div>
+              <h2 class="center">
+                {exerciseName(step.exerciseId)}
+                {step.side ? ` (${step.side === 'left' ? text.left : text.right})` : ''}
+              </h2>
+              <p class="muted small center cue">{exerciseText[step.exerciseId].cues[round % exerciseText[step.exerciseId].cues.length]}</p>
+              {step.seconds ? (
+                <TimedStep step={step} paused={paused} onDone={(seconds) => void complete({ seconds })} />
+              ) : (
+                <RepStep step={step} onDone={(reps) => void complete({ reps, seconds: 0 })} onCamera={() => setCamera(true)} />
+              )}
+            </>
+          )}
+          {state.stage === 'rest' && next && (
+            <Rest
+              seconds={step.restAfter}
+              next={next}
+              paused={paused}
+              onDone={() => void goTo(state.index + 1)}
+              onRepeat={state.results[state.index] ? () => void repeat() : undefined}
+            />
+          )}
+        </div>
+      )}
+
+      <footer class="fs-actions row between">
+        <Button small variant="quiet" icon="skip" onClick={() => void goTo(state.index + 1)}>
+          {text.skipStep}
+        </Button>
+        {step.phase === 'warmup' && (
+          <Button small variant="quiet" onClick={skipPhase}>
+            {text.skipWarmup}
+          </Button>
+        )}
+        {step.phase === 'stretch' && (
+          <Button small variant="quiet" onClick={skipPhase}>
+            {text.skipStretch}
+          </Button>
+        )}
+        <Button
+          small
+          variant="quiet"
+          icon="info"
+          onClick={() => {
+            setPaused(true);
+            setGuide(true);
+          }}
+        >
+          {text.guide}
+        </Button>
+      </footer>
+      {guide && (
+        <Sheet
+          title={exerciseName(shown.exerciseId)}
+          onClose={() => {
+            setGuide(false);
+            setPaused(false);
+          }}
+        >
+          <Figure id={shown.exerciseId} height={220} />
+          <ul class="cues">
+            {exerciseText[shown.exerciseId].cues.map((c) => (
+              <li key={c}>
+                <Icon name="check" size={20} class="good" />
+                {c}
+              </li>
+            ))}
+            {exerciseText[shown.exerciseId].mistakes.map((c) => (
+              <li key={c}>
+                <Icon name="close" size={20} class="bad" />
+                {c}
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
+    </main>
+  );
+}
+
+export function PlayerPage() {
+  const [state, setState] = useState<PlayerState | null | undefined>(null);
+  const key = useMemo(() => `${route.value.params.get('w')}-${route.value.params.get('resume')}`, []);
+
+  useEffect(() => {
+    unlockAudio();
+    unlockSpeech();
+    void initialState().then(setState);
+  }, [key]);
+
+  if (state === null) return <div class="spinner" />;
+  if (!state || !state.steps.length) {
+    return (
+      <main class="page center">
+        <p class="muted">{text.nothing}</p>
+        <Button href={href('training')}>{common.back}</Button>
+      </main>
+    );
+  }
+  return <Runner initial={state} key={state.sessionId} />;
+}

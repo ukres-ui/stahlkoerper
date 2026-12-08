@@ -1,0 +1,110 @@
+/** Shell of the app: picks the page for the address and keeps the global hosts alive. */
+import type { ComponentChildren } from 'preact';
+import { lazy, Suspense } from 'preact/compat';
+import { useErrorBoundary } from 'preact/hooks';
+import { profile } from '../data/store';
+import { errors } from '../i18n/de';
+import { Button, Empty } from '../ui/components/base';
+import { ConfirmHost, ToastHost } from '../ui/components/overlay';
+import { CelebrationHost } from '../ui/fx/Celebration';
+import { Splash } from '../ui/fx/Splash';
+import { HomePage } from '../ui/pages/Home';
+import { TrainingPage } from '../ui/pages/Training';
+import { CardioPage } from '../ui/pages/Cardio';
+import { FoodPage } from '../ui/pages/Food';
+import { OnboardingPage } from '../ui/pages/Onboarding';
+import { FULLSCREEN, direction, href, route } from './router';
+import { online, secondTab } from './state';
+import { takeOver } from './effects';
+import { Failure } from './Failure';
+import { TabBar } from './TabBar';
+import { UpdatePrompt } from './UpdatePrompt';
+
+const ProgressPage = lazy(() => import('../ui/pages/Progress').then((m) => m.ProgressPage));
+const ExercisesPage = lazy(() => import('../ui/pages/Exercises').then((m) => m.ExercisesPage));
+const PlayerPage = lazy(() => import('../ui/pages/Player').then((m) => m.PlayerPage));
+const CounterPage = lazy(() => import('../ui/pages/Counter').then((m) => m.CounterPage));
+const RunPage = lazy(() => import('../ui/pages/Run').then((m) => m.RunPage));
+const TimerPage = lazy(() => import('../ui/pages/Timer').then((m) => m.TimerPage));
+const ScannerPage = lazy(() => import('../ui/pages/Scanner').then((m) => m.ScannerPage));
+const PlanPage = lazy(() => import('../ui/pages/Plan').then((m) => m.PlanPage));
+const SettingsPage = lazy(() => import('../ui/pages/Settings').then((m) => m.SettingsPage));
+const RulesPage = lazy(() => import('../ui/pages/Info').then((m) => m.RulesPage));
+const InfoPage = lazy(() => import('../ui/pages/Info').then((m) => m.InfoPage));
+const PrivacyPage = lazy(() => import('../ui/pages/Info').then((m) => m.PrivacyPage));
+const DesignPage = lazy(() => import('../ui/pages/Design').then((m) => m.DesignPage));
+
+const PAGES: Record<string, () => ComponentChildren> = {
+  heute: () => <HomePage />,
+  training: () => <TrainingPage />,
+  ausdauer: () => <CardioPage />,
+  essen: () => <FoodPage />,
+  fortschritt: () => <ProgressPage />,
+  uebungen: () => <ExercisesPage />,
+  player: () => <PlayerPage />,
+  zaehler: () => <CounterPage />,
+  lauf: () => <RunPage />,
+  timer: () => <TimerPage />,
+  scanner: () => <ScannerPage />,
+  plan: () => <PlanPage />,
+  einstellungen: () => <SettingsPage />,
+  spielregeln: () => <RulesPage />,
+  infos: () => <InfoPage />,
+  datenschutz: () => <PrivacyPage />,
+  design: () => <DesignPage />,
+};
+
+/** Pages that work before the first setup is finished. */
+const OPEN = new Set(['einstellungen', 'infos', 'datenschutz', 'spielregeln']);
+
+function NotFound() {
+  return (
+    <main class="page">
+      <Empty icon="map" title={errors.page} action={<Button href={href('heute')}>{errors.goHome}</Button>} />
+    </main>
+  );
+}
+
+function Screen() {
+  const [error] = useErrorBoundary();
+  if (error) return <Failure error={error} />;
+  const { path } = route.value;
+  if (!profile.value.onboardedAt && !OPEN.has(path)) return <OnboardingPage />;
+  const page = PAGES[path];
+  return <Suspense fallback={<div class="spinner" />}>{page ? page() : <NotFound />}</Suspense>;
+}
+
+export function App() {
+  const { path, params } = route.value;
+  const onboarding = !profile.value.onboardedAt && !OPEN.has(path);
+  const fullscreen = FULLSCREEN.has(path) || onboarding;
+
+  if (secondTab.value) {
+    return (
+      <main class="page center">
+        <p>{errors.secondTab}</p>
+        <Button variant="primary" onClick={takeOver}>
+          {errors.useHere}
+        </Button>
+      </main>
+    );
+  }
+
+  return (
+    <>
+      <div class={fullscreen ? 'shell full' : 'shell'}>
+        {!online.value && !fullscreen && <div class="offline-pill">{errors.offline}</div>}
+        {/* The key restarts the entrance animation on every page change. */}
+        <div key={`${path}?${params.get('id') ?? ''}`} class={`screen ${direction.value === 'none' ? '' : `slide-${direction.value}`}`}>
+          <Screen />
+        </div>
+      </div>
+      {!fullscreen && <TabBar />}
+      <CelebrationHost />
+      <ConfirmHost />
+      <ToastHost />
+      <UpdatePrompt />
+      <Splash />
+    </>
+  );
+}

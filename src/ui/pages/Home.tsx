@@ -1,0 +1,659 @@
+/** "Heute": one clear next step on top, everything else below (chapter 8.2). */
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { appData, derived, profile } from '../../data/store';
+import { addCheckin, addSet, clearDraft, getDraft, getMeta, setMeta } from '../../data/repo';
+import { weekReport } from '../../domain/derived';
+import { rankIndex } from '../../domain/level';
+import { microSetReps, PLAN } from '../../domain/plan';
+import { estimateMinutes, workoutFor, type Workout } from '../../domain/workouts';
+import { proteinTarget, sumEntries } from '../../domain/nutrition';
+import { addDays, diffDays, weekday } from '../../domain/dates';
+import { hashString, sum } from '../../domain/util';
+import { LEARN_RUN_SESSIONS } from '../../domain/intervals';
+import type { DayPlanType } from '../../domain/types';
+import {
+  cardio as cardioText,
+  challenge as challengeText,
+  common,
+  dayType,
+  home as text,
+  phaseName,
+  planReason,
+  pushKind,
+  quest as questText,
+  ranks,
+  report,
+} from '../../i18n/de';
+import { longDay, num, WEEKDAYS_SHORT } from '../../i18n/format';
+import { href } from '../../app/router';
+import { sounds, unlockAudio } from '../../services/audio';
+import { haptics } from '../../services/haptics';
+import { isIos, isStandalone } from '../../services/share';
+import { Button, CountUp, IconButton, Meter, Section } from '../components/base';
+import { Sheet, toast } from '../components/overlay';
+import { Logo } from '../components/Logo';
+import { PlateDial } from '../components/PlateDial';
+import { Climb } from '../components/Climb';
+import { Rings, type Ring } from '../components/Rings';
+import { WeekReportSheet } from '../components/WeekReportSheet';
+import { Icon } from '../design/icons';
+import { Embers } from '../fx/Embers';
+import { burstAt } from '../fx/sparks';
+
+const MOVE_GOAL_MIN = 20;
+
+function Header() {
+  const d = derived.value;
+  const p = profile.value;
+  const [info, setInfo] = useState(false);
+  const taps = useRef<number[]>([]);
+  const hour = new Date().getHours();
+
+  const egg = () => {
+    const now = performance.now();
+    taps.current = [...taps.current.filter((t) => now - t < 3000), now];
+    haptics.tap();
+    if (taps.current.length < 7) return;
+    taps.current = [];
+    unlockAudio();
+    sounds.record();
+    toast('Schmiede-Modus. Funken frei.');
+    for (let i = 0; i < 16; i++) {
+      setTimeout(() => burstAt(30 + Math.random() * (innerWidth - 60), 80 + Math.random() * (innerHeight * 0.6), 18), i * 130);
+    }
+  };
+
+  return (
+    <header class="home-head">
+      <button type="button" class="logo-button" onClick={egg} aria-label="Stahlkörper">
+        <Logo size={38} />
+      </button>
+      <div class="grow">
+        <h1 class="greeting ellipsis">{text.greeting(p.name, hour)}</h1>
+        <p class="muted small">{longDay(d.today)}</p>
+      </div>
+      <button type="button" class={`streak${d.streak.current > 0 ? ' lit' : ''}`} onClick={() => setInfo(true)} aria-label={`${text.streakLabel}: ${text.streak(d.streak.current)}`}>
+        <Icon name="flame" size={22} filled={d.streak.current > 0} class={d.streak.current > 0 ? 'flame' : ''} />
+        <span class="num">{d.streak.current}</span>
+      </button>
+      <IconButton icon="settings" label="Einstellungen" href={href('einstellungen')} />
+      {info && (
+        <Sheet title={text.streakLabel} onClose={() => setInfo(false)}>
+          <div class="center">
+            <Icon name="flame" size={72} filled class="accent flame" />
+          </div>
+          <p class="lead center">{d.streak.todayOpen ? text.streakOpen(d.streak.current) : text.streakDone(d.streak.current)}</p>
+          <p class="muted">{text.streakInfo(d.streak.current, d.streak.longest, d.streak.shields)}</p>
+          <div class="row">
+            {Array.from({ length: 2 }, (_, i) => (
+              <Icon key={i} name="shield" size={34} class={i < d.streak.shields ? 'steel' : 'muted'} filled={i < d.streak.shields} />
+            ))}
+          </div>
+          <Button href={href('spielregeln')} variant="ghost" block>
+            Spielregeln
+          </Button>
+        </Sheet>
+      )}
+    </header>
+  );
+}
+
+function LevelBar() {
+  const { level } = derived.value;
+  return (
+    <a class="levelbar" href={href('fortschritt', { tab: 'badges' })}>
+      <div class="row between">
+        <strong>{text.level(level.level, ranks[rankIndex(level.level)]!)}</strong>
+        <span class="muted small">{text.xpToNext(level.toNext)}</span>
+      </div>
+      <Meter value={level.intoLevel} max={level.neededForLevel} tone="accent" shine label={text.xpToNext(level.toNext)} />
+    </a>
+  );
+}
+
+function useBanners() {
+  const [draft, setDraft] = useState<'player' | 'run' | 'counter'>();
+  const [install, setInstall] = useState(false);
+  const [backup, setBackup] = useState(false);
+  const entries = appData.value.sets.length + appData.value.sessions.length + appData.value.cardio.length;
+  useEffect(() => {
+    void (async () => {
+      for (const id of ['player', 'run'] as const) {
+        if (await getDraft(id)) {
+          setDraft(id);
+          break;
+        }
+      }
+      if (!isStandalone() && !(await getMeta('installDismissed'))) setInstall(true);
+      const last = await getMeta<number>('lastBackup');
+      const snooze = (await getMeta<number>('backupSnooze')) ?? 0;
+      const old = last ? Date.now() - last > 30 * 86_400_000 : entries >= 15;
+      setBackup(old && Date.now() > snooze);
+    })();
+  }, [entries]);
+  return { draft, setDraft, install, setInstall, backup, setBackup };
+}
+
+function Banners() {
+  const d = derived.value;
+  const { draft, setDraft, install, setInstall, backup, setBackup } = useBanners();
+  const shielded = d.streak.shieldedDays[d.streak.shieldedDays.length - 1];
+  return (
+    <>
+      {draft && (
+        <div class="banner">
+          <Icon name="history" size={20} />
+          <div class="grow stack-s">
+            <div>{text.resumeDraft}</div>
+            <div class="row-s wrap">
+              <Button small variant="primary" href={href(draft === 'run' ? 'lauf' : 'player', { resume: 1 })}>
+                {text.resume}
+              </Button>
+              <Button
+                small
+                variant="quiet"
+                onClick={() => {
+                  void clearDraft(draft);
+                  setDraft(undefined);
+                }}
+              >
+                {text.discard}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+      {d.missed >= 2 && !d.trainedToday && (
+        <div class="banner">
+          <Icon name="calendar" size={20} />
+          <div class="grow stack-s">
+            <div>{text.missed(d.missed)}</div>
+            <Button small href={href('plan')}>
+              {text.openPlan}
+            </Button>
+          </div>
+        </div>
+      )}
+      {shielded && diffDays(shielded, d.today) <= 1 && (
+        <div class="banner good">
+          <Icon name="shield" size={20} />
+          <div>{text.shieldUsed}</div>
+        </div>
+      )}
+      {d.stats.implausibleSets.size > 0 && (
+        <a class="banner warn" href={href('fortschritt', { tab: 'history' })}>
+          <Icon name="warning" size={20} />
+          <div>{text.implausible(d.stats.implausibleSets.size)}</div>
+        </a>
+      )}
+      {backup && (
+        <div class="banner">
+          <Icon name="download" size={20} />
+          <div class="grow stack-s">
+            <div>{text.backupDue}</div>
+            <div class="row-s wrap">
+              <Button small href={href('einstellungen', { backup: 1 })}>
+                {text.backupNow}
+              </Button>
+              <Button
+                small
+                variant="quiet"
+                onClick={() => {
+                  void setMeta('backupSnooze', Date.now() + 7 * 86_400_000);
+                  setBackup(false);
+                }}
+              >
+                {text.installLater}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+      {install && (
+        <div class="banner">
+          <Icon name="download" size={20} />
+          <div class="grow stack-s">
+            <strong>{text.installTitle}</strong>
+            <div class="small">{isIos() ? text.installIos : text.installOther}</div>
+            <Button
+              small
+              variant="quiet"
+              onClick={() => {
+                void setMeta('installDismissed', true);
+                setInstall(false);
+              }}
+            >
+              {text.installLater}
+            </Button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function todayDone(type: DayPlanType): boolean {
+  const d = derived.value;
+  const data = appData.value;
+  const sessions = data.sessions.filter((s) => s.day === d.today);
+  const checkin = data.checkins.some((c) => c.day === d.today);
+  switch (type) {
+    case 'run':
+      return data.cardio.some((c) => c.day === d.today);
+    case 'rest':
+      return checkin || d.trainedToday;
+    case 'mobility':
+      return checkin || sessions.some((s) => s.templateId === 'mobility');
+    default:
+      return sessions.some((s) => s.templateId.startsWith(type));
+  }
+}
+
+function Hero({ title, kicker, children, actions }: { title: string; kicker: string; children?: ComponentChildren; actions?: ComponentChildren }) {
+  return (
+    <section class="hero forged">
+      <Embers />
+      <div class="hero-body">
+        <p class="hero-kicker">{kicker}</p>
+        <h2 class="hero-title">{title}</h2>
+        {children}
+        <div class="stack-s">{actions}</div>
+      </div>
+    </section>
+  );
+}
+
+const minutesOf = (w: Workout) => estimateMinutes(w.steps);
+
+function TodayHero() {
+  const d = derived.value;
+  const p = profile.value;
+  const plan = appData.value.plan;
+  const type = d.todayPlan.type;
+  const done = todayDone(type);
+  const name = dayType[type].name;
+
+  if (d.todayPlan.vacation) {
+    return (
+      <Hero kicker={text.today} title={dayType.rest.name} actions={<Button href={href('plan')}>{text.openPlan}</Button>}>
+        <p>{text.vacation}</p>
+      </Hero>
+    );
+  }
+
+  if (done) {
+    return (
+      <Hero
+        kicker={name}
+        title={type === 'rest' ? text.restCheckedIn : text.doneToday}
+        actions={
+          <Button href={href('training')} variant="ghost" block>
+            {text.trainAgain}
+          </Button>
+        }
+      >
+        <div class="done-mark">
+          <Icon name="check" size={54} />
+        </div>
+        <p>{text.streakDone(d.streak.current)}</p>
+      </Hero>
+    );
+  }
+
+  if (type === 'rest') {
+    return (
+      <Hero
+        kicker={text.today}
+        title={text.restTitle}
+        actions={
+          <>
+            <Button
+              variant="primary"
+              big
+              block
+              icon="moon"
+              onClick={() => {
+                void addCheckin(d.today, 'rest');
+                sounds.success();
+              }}
+            >
+              {text.restCheckin}
+            </Button>
+            <div class="grid-2">
+              <Button href={href('player', { w: 'mobility' })}>{text.mobility}</Button>
+              <Button href={href('lauf', { kind: 'walk' })}>{text.walk}</Button>
+            </div>
+          </>
+        }
+      >
+        <p>{text.restText}</p>
+      </Hero>
+    );
+  }
+
+  if (type === 'run') {
+    const session = Math.min(LEARN_RUN_SESSIONS, plan.runSessionsDone + 1);
+    return (
+      <Hero
+        kicker={text.today}
+        title={name}
+        actions={
+          <>
+            <Button variant="primary" big block icon="play" href={href('ausdauer')}>
+              {common.start}
+            </Button>
+          </>
+        }
+      >
+        <p>{dayType.run.about}</p>
+        <p class="muted small">
+          {cardioText.learn}: {cardioText.learnSub(plan.runWeek, session)}
+        </p>
+      </Hero>
+    );
+  }
+
+  if (type === 'push' && d.push.blocked) {
+    return (
+      <Hero kicker={text.today} title={name} actions={<Button href={href('player', { w: 'core' })}>{dayType.core.name}</Button>}>
+        <p class="warn">{text.joint}</p>
+      </Hero>
+    );
+  }
+
+  const workout = workoutFor(type, {
+    push: d.push,
+    coreLevel: d.coreLevel,
+    longestPlankSec: d.stats.longestPlankSec,
+    equipment: p.equipment,
+    max: d.max,
+    seed: hashString(d.today),
+  });
+
+  if (type === 'push') {
+    const test = d.push.kind === 'test';
+    return (
+      <Hero
+        kicker={`${name}, ${phaseName[d.push.phase]}`}
+        title={pushKind[d.push.kind].name}
+        actions={
+          <>
+            <Button variant="primary" big block icon="play" href={href('player', { w: test ? 'test' : 'push' })}>
+              {test ? text.startTest : text.startTraining}
+            </Button>
+          </>
+        }
+      >
+        {test ? (
+          <p>{pushKind.test.about}</p>
+        ) : (
+          <>
+            <ol class="set-chips" aria-label={text.sets(d.push.targets.length)}>
+              {d.push.targets.map((t, i) => (
+                <li key={i} style={{ animationDelay: `${i * 40}ms` }}>
+                  {t}
+                  {d.push.amrapLast && i === d.push.targets.length - 1 ? '+' : ''}
+                </li>
+              ))}
+            </ol>
+            <p class="muted small">
+              {text.totalReps(d.push.total)}, {text.minutes(d.push.estMinutes)}. {planReason[d.push.reason]}
+            </p>
+          </>
+        )}
+        {d.push.tooSoon && <p class="warn small">{text.tooSoon}</p>}
+      </Hero>
+    );
+  }
+
+  return (
+    <Hero
+      kicker={text.today}
+      title={name}
+      actions={
+        <Button variant="primary" big block icon="play" href={href('player', { w: type })}>
+          {text.startTraining}
+        </Button>
+      }
+    >
+      <p>{dayType[type].about}</p>
+      {workout && <p class="muted small">{text.minutes(minutesOf(workout))}</p>}
+      {d.needsRest && <p class="warn small">{text.needsRest}</p>}
+    </Hero>
+  );
+}
+
+function Goals() {
+  const d = derived.value;
+  const p = profile.value;
+  const data = appData.value;
+  const pushToday = d.stats.pushByDay.get(d.today) ?? 0;
+  const pushGoal = d.todayPlan.type === 'push' && !d.push.blocked ? d.push.total : 0;
+  const minutes =
+    (sum(data.sessions.filter((s) => s.day === d.today).map((s) => s.activeSeconds)) +
+      sum(data.cardio.filter((c) => c.day === d.today).map((c) => c.movingSeconds))) /
+    60;
+  const water = sum(data.water.filter((w) => w.day === d.today).map((w) => w.ml));
+  const protein = sumEntries(data.food.filter((f) => f.day === d.today)).protein;
+  const proteinGoal = proteinTarget(p);
+
+  const rings: Ring[] = [
+    {
+      label: text.goalPush,
+      value: pushGoal ? pushToday : pushToday > 0 ? 1 : 0,
+      max: pushGoal || 1,
+      color: 'var(--accent)',
+      text: pushGoal ? `${num(pushToday)} / ${num(pushGoal)}` : pushToday ? num(pushToday) : text.noPushGoal,
+    },
+    {
+      label: text.goalMove,
+      value: minutes,
+      max: MOVE_GOAL_MIN,
+      color: 'var(--green)',
+      text: `${num(minutes)} / ${MOVE_GOAL_MIN} min`,
+    },
+  ];
+  if (p.foodEnabled) {
+    rings.push({
+      label: text.goalProtein,
+      value: protein,
+      max: proteinGoal,
+      color: 'var(--yellow)',
+      text: `${num(protein)} / ${num(proteinGoal)} g`,
+    });
+    rings.push({
+      label: text.goalWater,
+      value: water,
+      max: p.waterGoalMl,
+      color: 'var(--steel)',
+      text: `${num(water / 1000, 1)} / ${num(p.waterGoalMl / 1000, 1)} l`,
+    });
+  }
+  return (
+    <Section title={text.goals}>
+      <div class="panel">
+        <Rings rings={rings} />
+      </div>
+    </Section>
+  );
+}
+
+function MicroSets() {
+  const d = derived.value;
+  const [count, setCount] = useState<number>();
+  const key = `micro-${d.today}`;
+  useEffect(() => {
+    void getMeta<number>(key).then((v) => setCount(v ?? 0));
+  }, [key]);
+  const reps = microSetReps(d.max);
+  if (!profile.value.microSets || d.max < 2 || count === undefined || count >= PLAN.microPerDay) return null;
+  return (
+    <div class="panel row between">
+      <div>
+        <p>{text.micro(reps)}</p>
+        <p class="muted small">
+          {count} / {PLAN.microPerDay}
+        </p>
+      </div>
+      <Button
+        small
+        variant="good"
+        onClick={async () => {
+          await addSet({ day: d.today, at: Date.now(), exerciseId: 'pushup_std', reps, source: 'manual' });
+          await setMeta(key, count + 1);
+          setCount(count + 1);
+          sounds.success();
+        }}
+      >
+        {text.microDone}
+      </Button>
+    </div>
+  );
+}
+
+function Quests() {
+  const d = derived.value;
+  const c = d.challenge;
+  return (
+    <>
+      <Section title={text.quests}>
+        <ul class="quests">
+          {d.quests.map((q) => (
+            <li key={q.id} class={q.done ? 'done' : ''}>
+              <span class="quest-check" aria-hidden="true">
+                {q.done && <Icon name="check" size={18} />}
+              </span>
+              <div class="grow">
+                <p>{questText[q.id](q.target)}</p>
+                <Meter value={q.progress} max={q.target} tone={q.done ? 'good' : 'accent'} label={questText[q.id](q.target)} />
+              </div>
+              <span class="muted tiny">+15 XP</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <div class={`panel challenge${c.done ? ' tone-good' : ''}`}>
+        <div class="row between">
+          <p class="small muted">{text.challenge}</p>
+          <span class="muted tiny">+60 XP</span>
+        </div>
+        <p class="lead">{challengeText[c.id](c.target)}</p>
+        <Meter value={c.progress} max={c.target} tone={c.done ? 'good' : 'accent'} shine label={challengeText[c.id](c.target)} />
+        <p class="small muted num">
+          {c.id === 'weekPlank' ? `${num(c.progress / 60, 1)} / ${num(c.target / 60)} min` : `${num(c.progress, c.id === 'weekKm' ? 1 : 0)} / ${num(c.target)}`}
+        </p>
+      </div>
+    </>
+  );
+}
+
+function Road() {
+  const d = derived.value;
+  const record = d.stats.record;
+  return (
+    <Section title={text.road}>
+      <a class="road" href={href('fortschritt')}>
+        <PlateDial value={record} label={`${text.record}: ${record} / 100`} size={230}>
+          <b class="plate-number">
+            <CountUp value={record} duration={900} />
+          </b>
+          <span class="plate-caption">{record > 0 ? text.record : text.noRecord}</span>
+        </PlateDial>
+        <p class="center">
+          {record >= 100 ? text.goalReached : d.nextMilestone ? text.nextMilestone(d.nextMilestone, d.nextMilestone - record) : ''}
+        </p>
+        <Climb record={record} />
+      </a>
+    </Section>
+  );
+}
+
+function Week() {
+  const d = derived.value;
+  return (
+    <Section
+      title={text.week}
+      action={
+        <a class="small" href={href('plan')}>
+          {text.weekPlanLink}
+        </a>
+      }
+    >
+      <a class="week-strip" href={href('plan')}>
+        {d.week.map((day) => {
+          const trained = d.stats.activeDays.has(day.day);
+          const past = day.day < d.today;
+          const planned = day.type !== 'rest' && day.type !== 'mobility';
+          const status = trained ? 'done' : day.day === d.today ? 'today' : past && planned ? 'missed' : planned ? 'planned' : 'rest';
+          return (
+            <div key={day.day} class={`week-day ${status}${day.day === d.today ? ' current' : ''}`}>
+              <span class="tiny">{WEEKDAYS_SHORT[weekday(day.day)]}</span>
+              <span class="week-mark">{trained ? <Icon name="check" size={16} /> : <i />}</span>
+              <span class="tiny muted">{dayType[day.type].short}</span>
+            </div>
+          );
+        })}
+      </a>
+    </Section>
+  );
+}
+
+function Report() {
+  const d = derived.value;
+  const [seen, setSeen] = useState<string>();
+  const [open, setOpen] = useState(false);
+  const week = weekReport(appData.value, d);
+  useEffect(() => {
+    void getMeta<string>('reportSeen').then((v) => setSeen(v ?? ''));
+  }, []);
+  if (!week || seen === undefined || weekday(d.today) > 2 || (seen === addDays(week.to, 1) && !open)) return null;
+  return (
+    <>
+      <div class="panel row between tone-accent">
+        <div>
+          <p class="lead">{text.report}</p>
+          <p class="muted small">
+            {num(week.pushups)} {report.pushups as string}
+          </p>
+        </div>
+        <Button
+          small
+          onClick={() => {
+            setOpen(true);
+            void setMeta('reportSeen', addDays(week.to, 1));
+            setSeen(addDays(week.to, 1));
+          }}
+        >
+          {text.reportOpen}
+        </Button>
+      </div>
+      {open && <WeekReportSheet week={week} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export function HomePage() {
+  return (
+    <main class="page home enter">
+      <Header />
+      <LevelBar />
+      <Banners />
+      <Report />
+      <TodayHero />
+      <div class="grid-2">
+        <Button href={href('zaehler')} icon="camera" class="tall">
+          {text.countSet}
+        </Button>
+        <Button href={href('zaehler', { record: 1 })} icon="trophy" class="tall">
+          {text.recordTry}
+        </Button>
+      </div>
+      <MicroSets />
+      <Goals />
+      <Week />
+      <Road />
+      <Quests />
+    </main>
+  );
+}

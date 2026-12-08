@@ -1,0 +1,169 @@
+/** Counting a single set with camera, beat or touch (chapter 6 and 8.5). */
+import { useEffect, useState } from 'preact/hooks';
+import { appData, derived } from '../../data/store';
+import { addSet } from '../../data/repo';
+import { ALL_PUSHUPS, exercise, RECORD_PUSHUPS } from '../../domain/exercises';
+import { toDayKey } from '../../domain/dates';
+import { common, counter as text } from '../../i18n/de';
+import { exerciseName } from '../../i18n/exercises.de';
+import { back, href, navigate, route, setLeaveGuard } from '../../app/router';
+import { busy } from '../../app/state';
+import { unlockAudio } from '../../services/audio';
+import { unlockSpeech } from '../../services/speech';
+import { Chips, IconButton } from '../components/base';
+import { confirmDialog, toast } from '../components/overlay';
+import { PlateDial } from '../components/PlateDial';
+import { Icon, type IconName } from '../design/icons';
+import { CameraCounter } from '../counter/CameraCounter';
+import { TapCounter } from '../counter/TapCounter';
+import { TempoCounter } from '../counter/TempoCounter';
+import { SetReview } from '../counter/SetReview';
+import type { CountResult } from '../counter/types';
+
+type Mode = 'camera' | 'tempo' | 'tap';
+
+const VARIANTS = ['pushup_std', 'pushup_wide', 'pushup_diamond', 'pushup_knee', 'pushup_incline', 'pushup_decline', 'pushup_archer', 'pushup_wall'];
+
+/** The set with the most repetitions that has timing data. */
+function ghostTimes(exerciseId: string): number[] | undefined {
+  let best: number[] | undefined;
+  for (const s of appData.value.sets) {
+    if (s.exerciseId === exerciseId && s.repTimes && s.repTimes.length > (best?.length ?? 2)) best = s.repTimes;
+  }
+  return best;
+}
+
+export function CounterPage() {
+  const params = route.value.params;
+  const calibration = params.get('calibrate') === '1';
+  const mode = (calibration ? 'camera' : params.get('mode')) as Mode | null;
+  const record = params.get('record') === '1';
+  const requested = params.get('ex');
+  const exerciseId = requested && ALL_PUSHUPS.has(requested) ? requested : 'pushup_std';
+  const [result, setResult] = useState<CountResult>();
+  const d = derived.value;
+
+  useEffect(() => {
+    if (!mode) return;
+    busy.value = true;
+    setLeaveGuard(() => confirmDialog({ title: text.quit, text: text.quitText, danger: true }));
+    return () => {
+      busy.value = false;
+      setLeaveGuard(undefined);
+    };
+  }, [mode]);
+
+  const leave = () => {
+    setLeaveGuard(undefined);
+    busy.value = false;
+    back(calibration ? 'einstellungen' : 'heute');
+  };
+
+  const save = async (r: CountResult) => {
+    await addSet({
+      day: toDayKey(Date.now()),
+      at: Date.now(),
+      exerciseId,
+      reps: r.reps,
+      source: r.source,
+      isRecordAttempt: record && RECORD_PUSHUPS.has(exerciseId) ? true : undefined,
+      validReps: r.validReps,
+      invalidReps: r.invalidReps,
+      quality: r.quality,
+      minElbowAngle: r.minElbowAngle,
+      bodyLineScore: r.bodyLineScore,
+      repTimes: r.repTimes,
+      cameraCount: r.cameraCount,
+      tempoMs: r.tempoMs,
+    });
+    toast(text.saved(r.reps));
+    leave();
+  };
+
+  const go = (next: Mode) => {
+    unlockAudio();
+    unlockSpeech();
+    setResult(undefined);
+    navigate('zaehler', { mode: next, ex: exerciseId, record: record ? 1 : undefined }, { replace: true });
+  };
+
+  if (result) {
+    return (
+      <SetReview
+        result={result}
+        needsConfirm={record && result.source !== 'camera'}
+        onSave={(r) => void save(r)}
+        onDiscard={leave}
+      />
+    );
+  }
+
+  if (mode === 'camera') {
+    return (
+      <CameraCounter
+        key={exerciseId}
+        exerciseId={exerciseId}
+        record={record}
+        calibration={calibration}
+        ghost={ghostTimes(exerciseId)}
+        onDone={(r) => void save(r)}
+        onCancel={leave}
+      />
+    );
+  }
+  if (mode === 'tap') return <TapCounter onDone={setResult} onCancel={leave} />;
+  if (mode === 'tempo') return <TempoCounter onDone={setResult} onCancel={leave} />;
+
+  const modes: [Mode, IconName, string][] = [
+    ['camera', 'camera', text.cameraAbout],
+    ['tempo', 'metronome', text.tempoAbout],
+    ['tap', 'tap', text.tapAbout],
+  ];
+
+  return (
+    <main class="fullscreen">
+      <header class="page-head">
+        <IconButton icon="close" label={common.close} onClick={() => back('heute')} />
+        <h1>{record ? text.recordTitle : text.title}</h1>
+      </header>
+      <div class="fs-body stack enter">
+        {record && (
+          <div class="center">
+            <PlateDial value={d.stats.record} size={190} label={text.lastRecord(d.stats.record)}>
+              <b class="plate-number">{d.stats.record}</b>
+              <Icon name="trophy" class="accent" />
+            </PlateDial>
+            <p class="lead">{d.stats.record ? text.lastRecord(d.stats.record) : text.recordText}</p>
+            {d.stats.record > 0 && <p class="muted small">{text.recordText}</p>}
+          </div>
+        )}
+        <div class="stack-s">
+          <p class="muted small">{text.variant}</p>
+          <Chips
+            label={text.variant}
+            scroll
+            options={VARIANTS.filter((v) => !record || RECORD_PUSHUPS.has(v))
+              .filter((v) => exercise(v))
+              .map((v) => ({ value: v, label: exerciseName(v) }))}
+            selected={[exerciseId]}
+            onToggle={(v) => navigate('zaehler', { ex: v, record: record ? 1 : undefined }, { replace: true })}
+          />
+        </div>
+        <h2>{text.chooseMode}</h2>
+        {modes.map(([id, icon, about]) => (
+          <button key={id} type="button" class={`mode-card${id === 'camera' ? ' forged' : ' panel'}`} onClick={() => go(id)}>
+            <Icon name={icon} size={34} class={id === 'camera' ? 'accent' : 'steel'} />
+            <span class="grow">
+              <span class="item-title">{text.modes[id]}</span>
+              <span class="item-sub">{about}</span>
+            </span>
+            <Icon name="right" class="muted" />
+          </button>
+        ))}
+        <a class="small muted center" href={href('uebungen', { id: exerciseId })}>
+          {exerciseName(exerciseId)}: Technik ansehen
+        </a>
+      </div>
+    </main>
+  );
+}

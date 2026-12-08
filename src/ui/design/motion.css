@@ -1,0 +1,273 @@
+/* Motion system: one signature curve, three durations, one entrance per screen change. */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes slide-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes slide-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.985);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(60%);
+    opacity: 0.4;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+@keyframes shrink {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  55%,
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes skeleton {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes flicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(-1deg);
+  }
+  35% {
+    transform: scale(1.08, 1.14) rotate(2deg);
+  }
+  65% {
+    transform: scale(0.95, 1.02) rotate(-2deg);
+  }
+}
+@keyframes impact {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes count-pop {
+  from {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes shockwave {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-10px);
+  }
+  40% {
+    transform: translateX(9px);
+  }
+  60% {
+    transform: translateX(-6px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+@keyframes stamp {
+  0% {
+    transform: scale(3) rotate(-18deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.92) rotate(-8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-8deg);
+    opacity: 1;
+  }
+}
+@keyframes flip-in {
+  from {
+    transform: perspective(900px) rotateY(180deg) scale(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: perspective(900px) rotateY(0) scale(1);
+  }
+}
+@keyframes glow-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 55%, transparent));
+  }
+  50% {
+    filter: drop-shadow(0 0 14px var(--accent));
+  }
+}
+@keyframes spark {
+  from {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0);
+    opacity: 0;
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes wave {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* One orchestrated entrance when a screen appears. */
+.enter > * {
+  animation: rise-in var(--t-slow) var(--ease-out) backwards;
+}
+.enter > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.enter > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.enter > :nth-child(4) {
+  animation-delay: 120ms;
+}
+.enter > :nth-child(5) {
+  animation-delay: 160ms;
+}
+.enter > :nth-child(6) {
+  animation-delay: 200ms;
+}
+.enter > :nth-child(n + 7) {
+  animation-delay: 240ms;
+}
+
+/* "backwards" so no transform stays behind, which would trap fixed children. */
+.slide-next {
+  animation: slide-from-right var(--t-slow) var(--ease-out) backwards;
+}
+.slide-prev {
+  animation: slide-from-left var(--t-slow) var(--ease-out) backwards;
+}
+
+.impact {
+  animation: impact var(--t-base) var(--ease-impact);
+}
+.shake {
+  animation: shake 0.4s var(--ease);
+}
+.flame {
+  transform-origin: 50% 90%;
+  animation: flicker 1.6s ease-in-out infinite;
+}
+.floating {
+  animation: float 3.2s ease-in-out infinite;
+}
+
+.spark {
+  position: fixed;
+  z-index: 80;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--accent-hot);
+  box-shadow: 0 0 8px var(--accent);
+  pointer-events: none;
+  animation: spark var(--t-slow) var(--ease-out) forwards;
+}

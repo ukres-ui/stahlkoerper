@@ -1,0 +1,108 @@
+/** Share pictures (1080 × 1350) drawn on a canvas, entirely on the device. */
+import { share as text, progress } from '../../i18n/de';
+import { longDay, num } from '../../i18n/format';
+import { toDayKey } from '../../domain/dates';
+import { shareFiles } from '../../services/share';
+
+const W = 1080;
+const H = 1350;
+const DISPLAY = '"Barlow Condensed", "Arial Narrow", sans-serif';
+const BODY = 'Barlow, system-ui, sans-serif';
+
+async function canvasWithFonts(): Promise<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }> {
+  try {
+    await Promise.all([document.fonts.load(`700 300px ${DISPLAY}`), document.fonts.load(`500 40px ${BODY}`)]);
+  } catch {
+    /* system fonts are fine */
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#181e27');
+  bg.addColorStop(1, '#0b0e13');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  // Heat from below.
+  const heat = ctx.createRadialGradient(W / 2, H + 120, 60, W / 2, H + 120, 900);
+  heat.addColorStop(0, 'rgba(255,107,61,0.45)');
+  heat.addColorStop(1, 'rgba(255,107,61,0)');
+  ctx.fillStyle = heat;
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 397) % W;
+    const y = H - ((i * 211) % 620);
+    ctx.fillStyle = `rgba(255,${150 + ((i * 37) % 90)},110,${0.15 + ((i * 13) % 50) / 100})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.5 + (i % 4), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.textAlign = 'center';
+  return { canvas, ctx };
+}
+
+function write(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, size: number, color: string, family = DISPLAY, weight = 700) {
+  ctx.font = `${weight} ${size}px ${family}`;
+  ctx.fillStyle = color;
+  ctx.fillText(value, x, y);
+}
+
+function ring(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, ratio: number) {
+  ctx.lineWidth = 34;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#2d3745';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = '#ff6b3d';
+  ctx.shadowColor = '#ff6b3d';
+  ctx.shadowBlur = 50;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, Math.min(1, ratio)));
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+
+async function send(canvas: HTMLCanvasElement, name: string) {
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) return;
+  await shareFiles([new File([blob], name, { type: 'image/png' })], text.title);
+}
+
+function footer(ctx: CanvasRenderingContext2D) {
+  write(ctx, longDay(toDayKey(new Date())), W / 2, H - 120, 40, '#9eabbc', BODY, 500);
+  write(ctx, text.footer, W / 2, H - 60, 40, '#eef2f7', BODY, 600);
+}
+
+export async function shareRecordCard(record: number, camera: boolean) {
+  const { canvas, ctx } = await canvasWithFonts();
+  write(ctx, text.title, W / 2, 150, 90, '#eef2f7');
+  ring(ctx, W / 2, 620, 360, record / 100);
+  write(ctx, num(record), W / 2, 730, 330, '#ffffff');
+  write(ctx, text.pushups, W / 2, 815, 56, '#9eabbc', BODY, 600);
+  write(ctx, text.record, W / 2, 1090, 70, '#ff6b3d');
+  write(ctx, camera ? progress.camera : progress.self, W / 2, 1150, 36, '#9eabbc', BODY, 500);
+  footer(ctx);
+  await send(canvas, 'stahlkoerper-rekord.png');
+}
+
+export async function shareWeekCard(week: { pushups: number; days: number; minutes: number; record: number }) {
+  const { canvas, ctx } = await canvasWithFonts();
+  write(ctx, text.weekTitle, W / 2, 160, 100, '#eef2f7');
+  ring(ctx, W / 2, 500, 250, week.record / 100);
+  write(ctx, num(week.record), W / 2, 575, 220, '#ffffff');
+  write(ctx, progress.record, W / 2, 640, 36, '#9eabbc', BODY, 500);
+  const cells: [string, string][] = [
+    [num(week.pushups), text.pushups],
+    [num(week.days), text.days],
+    [num(week.minutes), text.minutes],
+  ];
+  cells.forEach(([value, label], i) => {
+    const x = (W / 3) * i + W / 6;
+    write(ctx, value, x, 980, 130, '#ff6b3d');
+    write(ctx, label, x, 1040, 36, '#9eabbc', BODY, 500);
+  });
+  footer(ctx);
+  await send(canvas, 'stahlkoerper-woche.png');
+}

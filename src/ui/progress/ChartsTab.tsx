@@ -1,0 +1,195 @@
+/** All curves: push-ups, forecast, activity, muscles, endurance, body and food. */
+import { useState } from 'preact/hooks';
+import { appData, derived, profile } from '../../data/store';
+import { addDays, diffDays, lastDays, weekStart } from '../../domain/dates';
+import { exercise, type Muscle } from '../../domain/exercises';
+import { paceSecPerKm } from '../../domain/energy';
+import { energyTargets, sumEntries } from '../../domain/nutrition';
+import type { DayKey } from '../../domain/types';
+import { mean, sum } from '../../domain/util';
+import { progress as text, xpReason } from '../../i18n/de';
+import { clock, date, dayMonth, fixed, kcal, month, num } from '../../i18n/format';
+import { Chips, Meter, Section } from '../components/base';
+import { BarChart, LineChart, type Band, type Point } from '../charts/Charts';
+import { Heatmap } from '../charts/Heatmap';
+import { MuscleMap } from '../charts/MuscleMap';
+
+type Range = '28' | '84' | '365' | 'all';
+const RANGES: Range[] = ['28', '84', '365', 'all'];
+
+function firstDay(range: Range, today: DayKey): DayKey {
+  return range === 'all' ? '0000-00-00' : addDays(today, -Number(range) + 1);
+}
+
+/** Days of a map-like list grouped into calendar weeks, oldest first. */
+function weekly(today: DayKey, count: number, value: (from: DayKey, to: DayKey) => number) {
+  const monday = weekStart(today);
+  return Array.from({ length: count }, (_, i) => {
+    const from = addDays(monday, -7 * (count - 1 - i));
+    return { from, value: value(from, addDays(from, 6)) };
+  });
+}
+
+function RecordCurve({ range }: { range: Range }) {
+  const d = derived.value;
+  const from = firstDay(range, d.today);
+  let running = 0;
+  const all: { day: DayKey; best: number }[] = [];
+  for (const [day, best] of [...d.stats.bestSetByDay].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    running = Math.max(running, best);
+    all.push({ day, best: running });
+  }
+  if (all.length && all[all.length - 1]!.day < d.today) all.push({ day: d.today, best: running });
+  const points: Point[] = all
+    .filter((p) => p.day >= from)
+    .map((p) => ({ x: diffDays('2020-01-01', p.day), y: p.best, label: dayMonth(p.day), text: num(p.best) }));
+
+  const forecast = d.forecast;
+  const band: Band[] | undefined =
+    forecast.status === 'ok'
+      ? forecast.band.map((b) => ({ x: diffDays('2020-01-01', b.day), low: b.low, mid: b.mid, high: b.high }))
+      : undefined;
+
+  const months = (days: number) => text.months(days / 30.44);
+  const message =
+    forecast.status === 'ok'
+      ? text.forecastRange(
+          forecast.earlyDay ? month(forecast.earlyDay) : months(forecast.early ?? 0),
+          forecast.lateDay ? month(forecast.lateDay) : months(forecast.late ?? 0),
+        )
+      : forecast.status === 'reached'
+        ? text.forecastReached
+        : forecast.status === 'noTrend'
+          ? text.forecastNone
+          : forecast.status === 'tooFar'
+            ? text.forecastFar
+            : text.forecastFew;
+
+  return (
+    <>
+      <LineChart
+        title={text.recordCurve}
+        hint={text.chartEmptyHint.record}
+        points={points}
+        band={range === '28' ? undefined : band}
+        goal={100}
+        goalLabel={text.goalLine}
+      />
+      <div class="panel forged-soft stack-s">
+        <h3>{text.forecastTitle}</h3>
+        <p class="lead">{message}</p>
+        <p class="muted tiny">{text.forecastNote}</p>
+      </div>
+    </>
+  );
+}
+
+export function ChartsTab() {
+  const [range, setRange] = useState<Range>('84');
+  const d = derived.value;
+  const data = appData.value;
+  const p = profile.value;
+  const today = d.today;
+  const from = firstDay(range, today);
+  const weeks = range === '28' ? 4 : range === '84' ? 12 : range === '365' ? 52 : 52;
+
+  const deloadWeeks = new Set(d.history.filter((h) => h.deload).map((h) => weekStart(h.day)));
+  const volume = weekly(today, weeks, (a, b) => sum([...d.stats.pushByDay].filter(([day]) => day >= a && day <= b).map(([, v]) => v)));
+  const km = weekly(today, weeks, (a, b) => sum(data.cardio.filter((c) => c.day >= a && c.day <= b).map((c) => (c.distanceM ?? 0) / 1000)));
+  const minutes = weekly(today, weeks, (a, b) => sum(data.cardio.filter((c) => c.day >= a && c.day <= b).map((c) => c.movingSeconds / 60)));
+
+  const activity = new Map<DayKey, number>();
+  const add = (day: DayKey, value: number) => activity.set(day, (activity.get(day) ?? 0) + value);
+  for (const s of data.sessions) add(s.day, s.activeSeconds / 60);
+  for (const c of data.cardio) add(c.day, c.movingSeconds / 60);
+  for (const s of data.sets) if (!s.sessionId) add(s.day, 1);
+
+  const muscles: Partial<Record<Muscle, number>> = {};
+  const monday = weekStart(today);
+  for (const s of data.sets) {
+    if (s.day < monday) continue;
+    for (const m of exercise(s.exerciseId)?.muscles ?? []) muscles[m] = (muscles[m] ?? 0) + 1;
+  }
+
+  const pacePoints: Point[] = data.cardio
+    .filter((c) => c.kind === 'run' && c.day >= from)
+    .map((c) => ({ c, pace: paceSecPerKm(c.movingSeconds, c.distanceM) }))
+    .filter((x) => x.pace !== undefined)
+    .map(({ c, pace }) => ({ x: diffDays('2020-01-01', c.day), y: pace! / 60, label: dayMonth(c.day), text: `${clock(pace!)} min/km` }));
+
+  const weights = data.body.filter((b) => b.weightKg);
+  const weightPoints: Point[] = weights
+    .filter((b) => b.day >= from)
+    .map((b) => {
+      const average = mean(weights.filter((w) => w.day > addDays(b.day, -7) && w.day <= b.day).map((w) => w.weightKg!));
+      return { x: diffDays('2020-01-01', b.day), y: average ?? b.weightKg!, label: dayMonth(b.day), text: `${num(average ?? b.weightKg!, 1)} kg` };
+    });
+
+  const foodDays = lastDays(today, range === '28' ? 28 : 30).map((day) => ({ day, total: sumEntries(data.food.filter((e) => e.day === day)) }));
+  const targets = energyTargets(p);
+
+  const quality: Point[] = data.sets
+    .filter((s) => s.source === 'camera' && s.quality !== undefined && s.day >= from)
+    .map((s, i) => ({ x: i, y: s.quality!, label: date(s.day), text: num(s.quality!) }));
+
+  const xpBy = new Map<string, number>();
+  for (const e of d.xp.entries) xpBy.set(e.reason, (xpBy.get(e.reason) ?? 0) + e.amount);
+  const xpMax = Math.max(1, ...xpBy.values());
+
+  return (
+    <div class="stack">
+      <Chips label={text.title} scroll options={RANGES.map((r) => ({ value: r, label: text.ranges[r] }))} selected={[range]} onToggle={setRange} />
+      <RecordCurve range={range} />
+      <BarChart
+        title={text.volume}
+        hint={text.chartEmptyHint.volume}
+        bars={volume.map((w) => ({
+          label: dayMonth(w.from),
+          value: w.value,
+          text: num(w.value),
+          mark: deloadWeeks.has(w.from) ? text.deloadMark : undefined,
+        }))}
+      />
+      <Heatmap today={today} values={activity} describe={(v) => `${num(v)} min`} />
+      <MuscleMap sets={muscles} />
+      <BarChart title={text.cardioKm} hint={text.chartEmptyHint.cardio} tone="steel" bars={km.map((w) => ({ label: dayMonth(w.from), value: w.value, text: `${fixed(w.value, 1)} km` }))} />
+      <BarChart title={text.cardioMin} hint={text.chartEmptyHint.cardio} tone="steel" bars={minutes.map((w) => ({ label: dayMonth(w.from), value: w.value, text: `${num(w.value)} min` }))} />
+      <LineChart title={text.paceTrend} hint={text.chartEmptyHint.pace} tone="steel" fromZero={false} points={pacePoints} format={(v) => clock(v * 60)} />
+      <LineChart title={`${text.weight} (${text.weightTrend})`} hint={text.chartEmptyHint.weight} tone="steel" fromZero={false} points={weightPoints} format={(v) => num(v)} />
+      {p.foodEnabled && (
+        <>
+          <BarChart
+            title={text.kcal}
+            hint={text.chartEmptyHint.food}
+            goal={targets.kcal}
+            bars={foodDays.map((f) => ({ label: dayMonth(f.day), value: f.total.kcal, text: kcal(f.total.kcal) }))}
+          />
+          <BarChart
+            title={text.proteinDay}
+            hint={text.chartEmptyHint.food}
+            goal={targets.protein}
+            bars={foodDays.map((f) => ({ label: dayMonth(f.day), value: f.total.protein, text: `${num(f.total.protein)} g` }))}
+          />
+        </>
+      )}
+      <LineChart title={text.quality} hint={text.chartEmptyHint.quality} points={quality} />
+      {xpBy.size > 0 && (
+        <Section title={text.xpSources}>
+          <div class="panel stack-s">
+            {[...xpBy]
+              .sort((a, b) => b[1] - a[1])
+              .map(([reason, amount]) => (
+                <div key={reason}>
+                  <p class="small row between">
+                    <span>{xpReason[reason as keyof typeof xpReason]}</span>
+                    <span class="num muted">{num(amount)} XP</span>
+                  </p>
+                  <Meter value={amount} max={xpMax} tone="accent" label={`${xpReason[reason as keyof typeof xpReason]}: ${num(amount)} XP`} />
+                </div>
+              ))}
+          </div>
+        </Section>
+      )}
+    </div>
+  );
+}

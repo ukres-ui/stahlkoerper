@@ -1,0 +1,325 @@
+/* Food: day budget, meals, water, scanner. */
+
+.right {
+  text-align: right;
+}
+.center-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+}
+.center-body > .btn.block {
+  max-width: 420px;
+}
+
+.day-label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 140px;
+  min-height: 48px;
+  border-radius: var(--r-control);
+}
+.day-label input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+.day-label:focus-within {
+  outline: 3px solid var(--steel);
+}
+.macros {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.macros .meter {
+  height: 8px;
+}
+.macros p {
+  max-width: none;
+}
+.macro-line {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr 1fr;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  border-radius: var(--r-panel);
+  background: var(--bg-deep);
+  text-align: center;
+}
+.macro-line dt {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.macro-line dd {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-l);
+  white-space: nowrap;
+}
+.macro-line .main dd {
+  font-size: var(--fs-2xl);
+  line-height: 1;
+  color: var(--accent-hot);
+}
+.food-image {
+  align-self: center;
+  max-width: 60%;
+  max-height: 150px;
+  object-fit: contain;
+  border-radius: var(--r-control);
+}
+
+.scan-art {
+  position: relative;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-control);
+  background: var(--bg-deep);
+  overflow: hidden;
+}
+.scan-art i {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  animation: scan-small 1.8s ease-in-out infinite;
+}
+@keyframes scan-small {
+  0%,
+  100% {
+    top: 12px;
+  }
+  50% {
+    top: 44px;
+  }
+}
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 78px;
+  padding: var(--sp-2) 2px;
+  border-radius: var(--r-control);
+  background: var(--surface);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.2;
+  transition: transform var(--t-quick) var(--ease);
+}
+.tile:active {
+  transform: scale(0.93);
+}
+.tile svg {
+  color: var(--steel);
+}
+.meal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+}
+.meal .list {
+  background: var(--bg-deep);
+  border-radius: var(--r-control);
+}
+.meal .list li {
+  animation: rise-in var(--t-slow) var(--ease-out) backwards;
+}
+
+/* ---------- Water ---------- */
+.water {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.glass {
+  flex: none;
+  width: 84px;
+  height: 126px;
+  transition: filter var(--t-slow) var(--ease);
+}
+.water.done .glass {
+  filter: drop-shadow(0 0 10px var(--steel));
+}
+.glass-line {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.water-level {
+  transition: transform 900ms var(--ease-impact);
+}
+.wave {
+  fill: var(--steel);
+  animation: wave-flow 2.4s linear infinite;
+}
+.wave.back {
+  opacity: 0.45;
+  animation-duration: 3.6s;
+  animation-direction: reverse;
+}
+@keyframes wave-flow {
+  to {
+    transform: translateX(80px);
+  }
+}
+.bubbles circle {
+  fill: #fff;
+  opacity: 0;
+  animation: bubble 2.6s ease-in infinite;
+}
+.bubbles circle:nth-child(2) {
+  animation-delay: 0.9s;
+}
+.bubbles circle:nth-child(3) {
+  animation-delay: 1.7s;
+}
+@keyframes bubble {
+  15% {
+    opacity: 0.65;
+  }
+  to {
+    transform: translateY(-70px);
+    opacity: 0;
+  }
+}
+
+/* ---------- Week and body ---------- */
+.body-card {
+  width: 100%;
+  text-align: left;
+}
+.week-bars {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-2);
+}
+.week-bars button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.week-bars .bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 110px;
+}
+.week-bars .bar i {
+  width: 62%;
+  max-width: 26px;
+  min-height: 3px;
+  border-radius: 4px 4px 0 0;
+  background: var(--steel-dim);
+  transform-origin: bottom;
+  animation: grow-y var(--t-slow) var(--ease) backwards;
+}
+.week-bars button.on .bar i {
+  background: var(--accent);
+}
+.week-bars button.on .tiny {
+  color: var(--text);
+  font-weight: 600;
+}
+.goal-line {
+  position: absolute;
+  left: var(--sp-2);
+  right: var(--sp-2);
+  border-top: 2px dashed var(--muted);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* ---------- Scanner ---------- */
+.scanner .fs-body > * {
+  flex-shrink: 0;
+}
+.scanner .fs-body > .center-body {
+  margin: auto 0;
+}
+.scan-view {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: #05070a;
+}
+.scan-view video {
+  display: block;
+  width: 100%;
+  height: min(50dvh, 420px);
+  object-fit: cover;
+}
+.scan-frame {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 28%;
+  bottom: 28%;
+  --corner: linear-gradient(var(--accent), var(--accent));
+  background:
+    var(--corner) 0 0 / 28px 4px,
+    var(--corner) 0 0 / 4px 28px,
+    var(--corner) 100% 0 / 28px 4px,
+    var(--corner) 100% 0 / 4px 28px,
+    var(--corner) 0 100% / 28px 4px,
+    var(--corner) 0 100% / 4px 28px,
+    var(--corner) 100% 100% / 28px 4px,
+    var(--corner) 100% 100% / 4px 28px;
+  background-repeat: no-repeat;
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 0.35);
+}
+.scan-frame i {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 14px var(--accent);
+  animation: scan-line 2s ease-in-out infinite;
+}
+@keyframes scan-line {
+  0%,
+  100% {
+    top: 8%;
+  }
+  50% {
+    top: 90%;
+  }
+}
+.scan-aim {
+  position: absolute;
+  left: var(--sp-3);
+  right: var(--sp-3);
+  bottom: var(--sp-2);
+  max-width: none;
+  color: #fff;
+  font-size: var(--fs-s);
+  text-align: center;
+  text-shadow: 0 1px 6px #000;
+}
+.scanner form.row {
+  align-items: flex-end;
+}

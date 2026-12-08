@@ -1,0 +1,31 @@
+import { render } from 'preact';
+import '../ui/design/tokens.css';
+import '../ui/design/base.css';
+import '../ui/design/components.css';
+import '../ui/design/motion.css';
+import '../ui/design/pages.css';
+import { db } from '../data/db';
+import { refresh } from '../data/store';
+import { ensureBaseRows } from '../data/repo';
+import { App } from './App';
+import { Failure } from './Failure';
+import { startEffects } from './effects';
+import { startRouter } from './router';
+
+const root = document.getElementById('app')!;
+
+async function boot() {
+  try {
+    await db.open();
+    await refresh();
+    await ensureBaseRows();
+  } catch (error) {
+    render(<Failure error={error} database />, root);
+    return;
+  }
+  startRouter();
+  startEffects();
+  render(<App />, root);
+}
+
+void boot();

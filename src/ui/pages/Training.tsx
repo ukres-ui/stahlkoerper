@@ -1,0 +1,177 @@
+/** Programs, counting modes and the way into the exercise school (chapter 8.3). */
+import { useState } from 'preact/hooks';
+import { derived, profile } from '../../data/store';
+import { saveProfile } from '../../data/repo';
+import { estimateMinutes } from '../../domain/workouts';
+import { RECORD_PUSHUPS } from '../../domain/exercises';
+import { dayType, home, phaseName, planReason, training as text } from '../../i18n/de';
+import { href } from '../../app/router';
+import { Button, Chips, Page, Section, Switch } from '../components/base';
+import { Sheet } from '../components/overlay';
+import { Icon, type IconName } from '../design/icons';
+import { FigureThumb } from '../figure/Figure';
+import { buildWorkout, stepDetail, stepName, type WorkoutKey } from '../workout';
+
+function Preview({ id, onClose }: { id: WorkoutKey; onClose: () => void }) {
+  const d = derived.value;
+  const p = profile.value;
+  const [warm, setWarm] = useState(id !== 'mobility');
+  const [stretch, setStretch] = useState(id !== 'mobility' && id !== 'test');
+  const built = buildWorkout(id, d, p);
+  const isPush = id === 'push' || id === 'test';
+
+  // Equal consecutive rounds are shown once.
+  const first = built?.workout.steps.filter((s) => !s.round || s.round === 1 || built.workout.kind === 'push') ?? [];
+  const rounds = built?.workout.steps[0]?.rounds;
+
+  return (
+    <Sheet title={built?.title ?? dayType.push.name} onClose={onClose}>
+      {!built && <p class="warn">{home.joint}</p>}
+      {built && (
+        <>
+          <p class="muted">
+            {text.steps(built.workout.steps.length)}, {home.minutes(estimateMinutes(built.workout.steps))}
+            {rounds && built.workout.kind !== 'push' ? `, ${text.rounds(rounds)}` : ''}
+          </p>
+          {id === 'push' && (
+            <p class="small">
+              {planReason[d.push.reason]} {d.push.capped ? text.capped : ''}
+            </p>
+          )}
+          {isPush && d.push.wristFriendly && <p class="small warn">{text.wrist}</p>}
+          {id === 'push' && (
+            <div class="stack-s">
+              <p class="small muted">{text.phase}</p>
+              <Chips
+                label={text.phase}
+                scroll
+                options={[{ value: -1, label: text.phaseAuto }, ...phaseName.map((name, i) => ({ value: i, label: name }))]}
+                selected={[p.manualPhase ?? -1]}
+                onToggle={(v) => void saveProfile({ manualPhase: v < 0 ? undefined : (v as 0 | 1 | 2 | 3 | 4) })}
+              />
+              <p class="tiny muted">{text.phaseHint}</p>
+            </div>
+          )}
+          {id === 'core' && (
+            <div class="stack-s">
+              <p class="small muted">{text.coreLevel}</p>
+              <Chips
+                label={text.coreLevel}
+                options={[
+                  { value: 0, label: text.phaseAuto },
+                  { value: 1, label: '1' },
+                  { value: 2, label: '2' },
+                  { value: 3, label: '3' },
+                ]}
+                selected={[p.coreLevel ?? 0]}
+                onToggle={(v) => void saveProfile({ coreLevel: v ? (v as 1 | 2 | 3) : undefined })}
+              />
+            </div>
+          )}
+          <ol class="list plain">
+            {first.map((step, i) => (
+              <li key={i} class="item">
+                <FigureThumb id={step.exerciseId} size={52} />
+                <div class="grow">
+                  <p class="item-title">{stepName(step)}</p>
+                  <p class="item-sub">
+                    {stepDetail(step)}
+                    {step.restAfter ? `, ${text.restBetween(step.restAfter)}` : ''}
+                  </p>
+                </div>
+                <a class="icon-btn" href={href('uebungen', { id: step.exerciseId })} aria-label={`${stepName(step)}: Anleitung`}>
+                  <Icon name="info" />
+                </a>
+              </li>
+            ))}
+          </ol>
+          {id !== 'mobility' && (
+            <div>
+              <Switch label={text.withWarmup} checked={warm} onChange={setWarm} />
+              <Switch label={text.withStretch} checked={stretch} onChange={setStretch} />
+            </div>
+          )}
+          <Button variant="primary" big block icon="play" href={href('player', { w: id, warm: warm ? 1 : 0, stretch: stretch ? 1 : 0 })}>
+            {text.startNow}
+          </Button>
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+function Row({ icon, title, sub, onClick, to, accent }: { icon: IconName; title: string; sub: string; onClick?: () => void; to?: string; accent?: boolean }) {
+  const content = (
+    <>
+      <span class={`item-icon${accent ? ' accent' : ''}`}>
+        <Icon name={icon} />
+      </span>
+      <span class="grow">
+        <span class="item-title">{title}</span>
+        <span class="item-sub">{sub}</span>
+      </span>
+      <Icon name="right" size={20} class="muted" />
+    </>
+  );
+  return to ? (
+    <a class="item" href={to}>
+      {content}
+    </a>
+  ) : (
+    <button type="button" class="item" onClick={onClick}>
+      {content}
+    </button>
+  );
+}
+
+export function TrainingPage() {
+  const d = derived.value;
+  const [open, setOpen] = useState<WorkoutKey>();
+  const type = d.todayPlan.type;
+  const todayKey = (['push', 'core', 'body', 'hiit', 'mobility'] as string[]).includes(type) ? (type as Exclude<WorkoutKey, 'test'>) : undefined;
+  const record = d.stats.record;
+  const pushVariants = [...RECORD_PUSHUPS].length;
+
+  return (
+    <Page title={text.title}>
+      {todayKey && (
+        <button type="button" class="hero forged slim" onClick={() => setOpen(todayKey)}>
+          <FigureThumb id={todayKey === 'push' ? d.push.variant : todayKey === 'core' ? 'plank' : todayKey === 'hiit' ? 'burpee' : todayKey === 'body' ? 'squat' : 'mob_catcow'} size={84} />
+          <span class="grow">
+            <span class="hero-kicker">{text.todays}</span>
+            <span class="hero-title small-title">{dayType[todayKey].name}</span>
+            <span class="muted small">{dayType[todayKey].about}</span>
+          </span>
+          <Icon name="play" size={28} class="accent" />
+        </button>
+      )}
+
+      <Section title={text.programs}>
+        <div class="list panel">
+          <Row icon="target" accent title={text.push} sub={text.pushSub(phaseName[d.push.phase]!, d.max)} onClick={() => setOpen('push')} />
+          <Row icon="trophy" title="Maximaltest" sub={record ? `Rekord ${record}` : 'Einmal messen'} onClick={() => setOpen('test')} />
+          <Row icon="shield" title={text.core} sub={text.coreSub(d.coreLevel)} onClick={() => setOpen('core')} />
+          <Row icon="dumbbell" title={text.body} sub={text.bodySub} onClick={() => setOpen('body')} />
+          <Row icon="bolt" title={text.hiit} sub={text.hiitSub} onClick={() => setOpen('hiit')} />
+          <Row icon="heart" title={text.mobility} sub={text.mobilitySub} onClick={() => setOpen('mobility')} />
+        </div>
+      </Section>
+
+      <Section title={text.count}>
+        <div class="list panel">
+          <Row icon="camera" accent title={text.camera} sub={text.cameraSub} to={href('zaehler', { mode: 'camera' })} />
+          <Row icon="metronome" title={text.tempo} sub={text.tempoSub} to={href('zaehler', { mode: 'tempo' })} />
+          <Row icon="tap" title={text.tap} sub={text.tapSub} to={href('zaehler', { mode: 'tap' })} />
+        </div>
+      </Section>
+
+      <div class="list panel">
+        <Row icon="book" title={text.library} sub={`${text.librarySub} (${pushVariants}+ Liegestütz-Arten)`} to={href('uebungen')} />
+        <Row icon="timer" title={text.timer} sub="Tabata, 40/20, eigene Zeiten" to={href('timer')} />
+        <Row icon="calendar" title="Wochenplan" sub="Tage tauschen, Urlaub, Kalender" to={href('plan')} />
+      </div>
+
+      {open && <Preview id={open} onClose={() => setOpen(undefined)} />}
+    </Page>
+  );
+}
