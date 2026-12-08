@@ -268,6 +268,8 @@ export class RepCounter {
       if (atTop) {
         this.lastTopTime = t;
         this.lastTopAngle = Math.max(elbow, this.lastTopAngle * 0.5 + elbow * 0.5);
+      } else if (elbow >= start && t - this.lastTopTime > 1000) {
+        this.lastTopTime = t;
       }
       this.below = elbow < start ? this.below + 1 : 0;
       if (this.below >= cfg.confirmFrames) {

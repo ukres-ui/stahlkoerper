@@ -47,6 +47,8 @@ export interface PushHistoryItem {
   targets: number[];
   /** Repetitions actually done per planned set. */
   done: number[];
+  /** Like `done`, but only repetitions that count for records. */
+  counted?: number[];
   restSec: number;
   variant: string;
   deload: boolean;
@@ -122,8 +124,13 @@ export function pushHistory(sessions: WorkoutSession[], sets: SetLog[]): PushHis
       const plan = w.plan!;
       const own = bySession.get(w.id) ?? [];
       const done = plan.targets.map(() => 0);
+      const counted = plan.targets.map(() => 0);
       for (const s of own) {
-        if (s.planIndex !== undefined && s.planIndex < done.length) done[s.planIndex] = (done[s.planIndex] ?? 0) + countedReps(s);
+        if (s.planIndex !== undefined && s.planIndex < done.length) {
+          // The plan accepts a corrected count; records and tests only what was really seen.
+          done[s.planIndex] = (done[s.planIndex] ?? 0) + (s.reps ?? 0);
+          counted[s.planIndex] = (counted[s.planIndex] ?? 0) + countedReps(s);
+        }
       }
       return {
         day: w.day,
@@ -132,6 +139,7 @@ export function pushHistory(sessions: WorkoutSession[], sets: SetLog[]): PushHis
         phase: plan.phase,
         targets: plan.targets,
         done,
+        counted,
         restSec: plan.restSec,
         variant: plan.variant,
         deload: plan.deload,
@@ -144,7 +152,7 @@ export function pushHistory(sessions: WorkoutSession[], sets: SetLog[]): PushHis
 
 /** Maximum tests: planned test sessions plus record attempts outside of a plan. */
 export function testResults(history: PushHistoryItem[], sets: SetLog[]): TestResult[] {
-  const fromPlan = history.filter((h) => h.kind === 'test').map((h) => ({ day: h.day, at: h.at, reps: Math.max(0, ...h.done) }));
+  const fromPlan = history.filter((h) => h.kind === 'test').map((h) => ({ day: h.day, at: h.at, reps: Math.max(0, ...(h.counted ?? h.done)) }));
   const attempts = sets
     .filter((s) => s.isRecordAttempt && RECORD_PUSHUPS.has(s.exerciseId))
     .map((s) => ({ day: s.day, at: s.at, reps: countedReps(s) }));
@@ -341,6 +349,11 @@ export function nextSession(input: PlanInput, profile: PlanProfile, today: DayKe
     const prev = sameKind[sameKind.length - 1];
     const testSincePrev = !!(prev && lastTest && lastTest.at > prev.at);
     const phaseChanged = !!prev && (prev.phase !== phase || prev.variant !== base.variant);
+    // Weaker than what the previous session was built on. Easier variants are not compared with push-up tests.
+    const weakerTest = () => {
+      const before = [...tests].reverse().find((t) => prev && t.at <= prev.at)?.reps ?? profile.startMax;
+      return RECORD_PUSHUPS.has(base.variant) && !!lastTest && lastTest.reps < before;
+    };
 
     if (prev && !phaseChanged) {
       const successes = sameKind.filter(isSuccess).length;
@@ -380,7 +393,7 @@ export function nextSession(input: PlanInput, profile: PlanProfile, today: DayKe
         // Scaling keeps ladders and cluster blocks in shape.
         carried = sum(base.targets) <= limit ? base.targets : scale(carried, limit / sum(carried));
         reason = 'newMax';
-      } else if (testSincePrev && Math.max(...carried) > lastTest!.reps * PLAN.maxSetShare) {
+      } else if (testSincePrev && weakerTest() && Math.max(...carried) > lastTest!.reps * PLAN.maxSetShare) {
         // A weaker test: the old sets would now be close to or above the maximum.
         carried = base.targets;
         reason = 'newMax';

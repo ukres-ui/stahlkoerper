@@ -110,7 +110,10 @@ export function missedPlannedDays(plan: PlanState, activeDays: ReadonlySet<DayKe
 /** Combines the plan of this device with one from a backup. Settings of this device win. */
 export function mergePlans(own: PlanState, other: PlanState): PlanState {
   const vacations = new Map([...other.vacations, ...own.vacations].map((v) => [`${v.from}/${v.to}`, v]));
-  const history = new Map([...other.trainingDaysHistory, ...own.trainingDaysHistory].map((h) => [h.from, h]));
+  // Training days of this device stay current: newer entries of the backup are left out.
+  const latest = own.trainingDaysHistory[own.trainingDaysHistory.length - 1]?.from;
+  const older = other.trainingDaysHistory.filter((h) => !latest || h.from < latest);
+  const history = new Map([...older, ...own.trainingDaysHistory].map((h) => [h.from, h]));
   const later = other.runWeek > own.runWeek || (other.runWeek === own.runWeek && other.runSessionsDone > own.runSessionsDone);
   return {
     ...own,

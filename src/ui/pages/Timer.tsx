@@ -1,7 +1,7 @@
 /** Interval timers and learn-to-run sessions with voice cues (chapter 7.4 and 7.5). */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { appData, presets, profile } from '../../data/store';
-import { remove, saveCardio, savePlan, savePreset } from '../../data/repo';
+import { remove, saveCardio, savePlan, savePreset, clearDraft, getDraft, saveDraft } from '../../data/repo';
 import { toDayKey } from '../../domain/dates';
 import { cardioKcal, DEFAULT_WEIGHT_KG } from '../../domain/energy';
 import {
@@ -38,6 +38,19 @@ interface Choice {
   /** Set for sessions of the learn-to-run program. */
   program?: { week: number; session: number };
 }
+
+/** A running timer, kept so it survives the app being closed by the phone. */
+interface TimerDraft {
+  choice: Choice;
+  startedAtWall: number;
+  started: number;
+  pausedAt: number;
+  pausedTotal: number;
+  skipped: number;
+}
+
+/** Position in the plan of a stored timer in seconds. */
+const draftSeconds = (d: TimerDraft) => ((d.pausedAt || Date.now()) - d.started - d.pausedTotal) / 1000 + d.skipped;
 
 type PresetId = keyof typeof PRESETS;
 
@@ -165,18 +178,18 @@ function Picker({ onStart }: { onStart: (choice: Choice) => void }) {
   );
 }
 
-function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
-  const [stage, setStage] = useState<'countdown' | 'running' | 'done'>('countdown');
-  const [paused, setPaused] = useState(false);
+function Runner({ choice, resume, onExit }: { choice: Choice; resume?: TimerDraft; onExit: () => void }) {
+  const [stage, setStage] = useState<'countdown' | 'running' | 'done'>(resume ? 'running' : 'countdown');
+  const [paused, setPaused] = useState(!!resume?.pausedAt);
   const [, setTick] = useState(0);
-  const started = useRef(0);
-  const pausedAt = useRef(0);
-  const pausedTotal = useRef(0);
-  const skipped = useRef(0);
+  const started = useRef(resume?.started ?? 0);
+  const pausedAt = useRef(resume?.pausedAt ?? 0);
+  const pausedTotal = useRef(resume?.pausedTotal ?? 0);
+  const skipped = useRef(resume?.skipped ?? 0);
   const spent = useRef(0);
   const lastIndex = useRef(-1);
   const lastBeep = useRef('');
-  const startedAtWall = useRef(Date.now());
+  const startedAtWall = useRef(resume?.startedAtWall ?? Date.now());
   const saved = useRef(false);
   const confirmQuitRef = useRef<() => Promise<boolean>>(async () => true);
 
@@ -242,20 +255,36 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
     }
   });
 
+  const persist = () => {
+    if (!started.current || saved.current) return;
+    const draft: TimerDraft = {
+      choice,
+      startedAtWall: startedAtWall.current,
+      started: started.current,
+      pausedAt: pausedAt.current,
+      pausedTotal: pausedTotal.current,
+      skipped: skipped.current,
+    };
+    void saveDraft('timer', draft);
+  };
+
   const hold = () => {
     pausedAt.current ||= Date.now();
     setPaused(true);
+    persist();
   };
 
   const proceed = () => {
     if (pausedAt.current) pausedTotal.current += Date.now() - pausedAt.current;
     pausedAt.current = 0;
     setPaused(false);
+    persist();
   };
 
   const save = async (completed: boolean) => {
     if (saved.current) return;
     saved.current = true;
+    await clearDraft('timer');
     const seconds = Math.round(spent.current || trained());
     const kind = choice.program ? 'run' : 'interval';
     await saveCardio({
@@ -295,6 +324,7 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
     if (spent.current >= 120 && (await confirmDialog({ title: text.quitKeep, confirm: common.save, cancel: common.no }))) {
       await save(false);
     }
+    await clearDraft('timer');
     return true;
   };
   confirmQuitRef.current = confirmQuit;
@@ -314,6 +344,7 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
             onDone={() => {
               started.current = Date.now();
               startedAtWall.current = Date.now();
+              persist();
               setStage('running');
             }}
           />
@@ -376,6 +407,7 @@ function Runner({ choice, onExit }: { choice: Choice; onExit: () => void }) {
           filled
           onClick={() => {
             skipped.current += position.left;
+            persist();
             setTick((t) => t + 1);
           }}
         />
@@ -388,10 +420,25 @@ export function TimerPage() {
   const learn = route.value.params.get('learn') === '1';
   const [choice, setChoice] = useState<Choice | undefined>(() => (learn ? learnChoice() : undefined));
   const [ready, setReady] = useState(false);
+  const [resume, setResume] = useState<TimerDraft>();
+
+  useEffect(() => {
+    void getDraft<TimerDraft>('timer').then(async (draft) => {
+      if (!draft) return;
+      const running = draftSeconds(draft) < totalSeconds(draft.choice.plan);
+      // The plan has run out while the app was closed: only the user knows whether it was done.
+      const done = running ? false : await confirmDialog({ title: text.resumeDone(draft.choice.title), confirm: common.save, cancel: common.no });
+      if (!running && !done) return clearDraft('timer');
+      setResume(draft);
+      setChoice(draft.choice);
+      setReady(true);
+    });
+  }, []);
 
   const exit = () => {
     busy.value = false;
     setLeaveGuard(undefined);
+    setResume(undefined);
     if (learn) back('ausdauer');
     else {
       setChoice(undefined);
@@ -441,5 +488,5 @@ export function TimerPage() {
     );
   }
 
-  return <Runner choice={choice} onExit={exit} />;
+  return <Runner choice={choice} resume={resume} onExit={exit} />;
 }

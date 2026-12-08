@@ -2,7 +2,7 @@
 import { share as text, progress } from '../../i18n/de';
 import { longDay, num } from '../../i18n/format';
 import { toDayKey } from '../../domain/dates';
-import { shareFiles } from '../../services/share';
+import { saveFiles } from './save';
 
 const W = 1080;
 const H = 1350;
@@ -67,7 +67,7 @@ function ring(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, 
 async function send(canvas: HTMLCanvasElement, name: string) {
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) return;
-  await shareFiles([new File([blob], name, { type: 'image/png' })], text.title);
+  await saveFiles([new File([blob], name, { type: 'image/png' })], text.title);
 }
 
 function footer(ctx: CanvasRenderingContext2D) {

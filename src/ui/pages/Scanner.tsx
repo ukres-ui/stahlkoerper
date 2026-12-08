@@ -74,6 +74,7 @@ export function ScannerPage() {
     let timer = 0;
     let last = '';
     let repeats = 0;
+    let failures = 0;
     busyRef.current = false;
 
     const tick = async () => {
@@ -82,6 +83,7 @@ export function ScannerPage() {
       try {
         if (el.readyState >= 2 && !busyRef.current) {
           const code = await (await reader.current!).read(el);
+          failures = 0;
           if (code) {
             // Two identical reads in a row avoid misreads.
             repeats = code === last ? repeats + 1 : 1;
@@ -93,7 +95,8 @@ export function ScannerPage() {
           }
         }
       } catch {
-        /* a single bad frame is not an error */
+        // A single bad frame is not an error, many in a row mean the reader did not load.
+        if (++failures === 20) setHint(text.readerFailed);
       }
       timer = window.setTimeout(() => void tick(), 140);
     };

@@ -8,12 +8,13 @@ import { planWarnings, planWeek, swapDays, weekTemplate, type PlannedDay } from 
 import type { DayKey, DayPlanType, Weekday } from '../../domain/types';
 import { common, dayType, plan as text, onboarding } from '../../i18n/de';
 import { date, dayMonth, longDay, WEEKDAYS_LONG, WEEKDAYS_SHORT } from '../../i18n/format';
-import { shareFiles, textFile } from '../../services/share';
+import { textFile } from '../../services/share';
 import { haptics } from '../../services/haptics';
 import { sounds } from '../../services/audio';
 import { Banner, Button, Chips, Field, IconButton, Page, Section, Segmented } from '../components/base';
 import { Sheet, toast, confirmDialog } from '../components/overlay';
 import { Icon, type IconName } from '../design/icons';
+import { saveFiles } from '../share/save';
 
 const TYPE_ICON: Record<DayPlanType, IconName> = {
   push: 'dumbbell',
@@ -72,7 +73,7 @@ export function PlanPage() {
       }));
     const url = `${location.origin}${import.meta.env.BASE_URL}`;
     const ics = buildCalendar(events, profile.value.reminderTime, new Date(), url, text.calendarAlarm);
-    void shareFiles([textFile('stahlkoerper-training.ics', ics, 'text/calendar')]);
+    void saveFiles([textFile('stahlkoerper-training.ics', ics, 'text/calendar')]);
   };
 
   const toggleDay = async (day: Weekday) => {

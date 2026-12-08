@@ -45,17 +45,20 @@ async function onHashChange(event: HashChangeEvent) {
     return;
   }
   const target = parse(location.hash);
-  const samePage = target.path === route.value.path;
-  if (guard && !samePage) {
+  const samePath = target.path === route.value.path;
+  // A detail view (?id=) is a new page even though the path stays.
+  const samePage = samePath && target.params.get('id') === route.value.params.get('id');
+  if (guard && !samePath) {
     const ask = guard;
     // Put the old address back while the question is open.
     ignoreNext = true;
     const oldHash = new URL(event.oldURL).hash;
     history.pushState({ depth: ++depth }, '', oldHash || '#/heute');
     ignoreNext = false;
+    // The target lies right below the entry just pushed, so going back keeps the history clean.
     if (await ask()) {
       guard = undefined;
-      location.hash = new URL(event.newURL).hash;
+      history.back();
     }
     return;
   }

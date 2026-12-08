@@ -277,3 +277,15 @@
   animation-duration: 1.7s;
 }
 
+/* The installed iPhone app writes the clock in white: keep a dark strip behind it. */
+:root[data-theme='light'] body::before {
+  content: '';
+  position: fixed;
+  z-index: 90;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: #121821;
+  pointer-events: none;
+}

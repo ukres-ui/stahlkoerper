@@ -140,3 +140,7 @@ export function tickDay() {
   const now = toDayKey(new Date());
   if (now !== today.value) today.value = now;
 }
+
+/** Raised after an import, so old achievements are not celebrated as new. */
+export const importGeneration = signal(0);
+

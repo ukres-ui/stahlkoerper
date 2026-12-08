@@ -69,6 +69,9 @@ interface ConfirmOptions {
 
 const pending = signal<(ConfirmOptions & { resolve: (ok: boolean) => void }) | undefined>(undefined);
 
+/** True while a question is on screen: running timers wait for the answer. */
+export const dialogOpen = () => pending.value !== undefined;
+
 export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
   pending.value?.resolve(false);
   return new Promise((resolve) => {

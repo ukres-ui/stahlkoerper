@@ -14,7 +14,7 @@ import { sounds, unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { speak, unlockSpeech } from '../../services/speech';
 import { keepScreenOn } from '../../services/wakelock';
-import { shareFiles, textFile } from '../../services/share';
+import { textFile } from '../../services/share';
 import { exerciseName } from '../../i18n/exercises.de';
 import { Button, IconButton } from '../components/base';
 import { confirmDialog, toast } from '../components/overlay';
@@ -25,6 +25,7 @@ import { confetti } from '../fx/confetti';
 import { drawPose } from './draw';
 import { SetReview } from './SetReview';
 import type { CountResult } from './types';
+import { saveFiles } from '../share/save';
 
 type Stage = 'checking' | 'intro' | 'loading' | 'setup' | 'countdown' | 'counting' | 'review' | 'calibrated' | 'error';
 
@@ -57,6 +58,9 @@ export function CameraCounter({
   const [stage, setStage] = useState<Stage>('checking');
   const [error, setError] = useState<CameraError | 'model'>('failed');
   const [facing, setFacing] = useState<Facing>('user');
+  /** Raised to open the camera again. */
+  const [restart, setRestart] = useState(0);
+  const rebuilds = useRef(0);
   const [check, setCheck] = useState<SetupCheck>({ visible: false, distance: 'tooFar', horizontal: false, ready: false });
   const [count, setCount] = useState(0);
   const [invalid, setInvalid] = useState(0);
@@ -122,6 +126,7 @@ export function CameraCounter({
     let reduced = false;
     let badUntil = 0;
     let flashAt = -1000;
+    let failures = 0;
 
     const open = async (width: number, height: number) => {
       closeCamera(stream.current);
@@ -149,7 +154,21 @@ export function CameraCounter({
           let landmarks;
           try {
             landmarks = detector.detect(el, t);
+            failures = 0;
           } catch {
+            // Many failures in a row: the detector lost its graphics context, build a new one.
+            if (++failures === 45) {
+              if (rebuilds.current++ < 2) {
+                detector.close();
+                setRestart((n) => n + 1);
+              } else if (stageRef.current === 'counting') {
+                // Keep what was counted so far.
+                finishRef.current();
+              } else {
+                setError('model');
+                setStage('error');
+              }
+            }
             return;
           }
           const cost = performance.now() - before;
@@ -234,13 +253,23 @@ export function CameraCounter({
       }
     })();
 
+    // After a call or app switch iOS may have ended the camera.
+    const back = () => {
+      const ended = stream.current?.getVideoTracks().some((track) => track.readyState === 'ended');
+      if (document.visibilityState !== 'visible') return;
+      if (ended) setRestart((n) => n + 1);
+      else void video.current?.play().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', back);
+
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', back);
       stop?.();
       closeCamera(stream.current);
       stream.current = undefined;
     };
-  }, [live, facing]);
+  }, [live, facing, restart]);
 
   useEffect(() => {
     if (!hint) return;
@@ -265,7 +294,7 @@ export function CameraCounter({
 
   const saveRecording = () => {
     const data = recorder.current?.result();
-    if (data) void shareFiles([textFile('stahlkoerper-gelenkpunkte.json', JSON.stringify(data), 'application/json')]);
+    if (data) void saveFiles([textFile('stahlkoerper-gelenkpunkte.json', JSON.stringify(data), 'application/json')]);
   };
 
   // Closing in the middle of a set would silently lose the counted repetitions.

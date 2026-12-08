@@ -1,6 +1,6 @@
 /** Saving and sharing files. On iPhone the share sheet is the reliable way to save a file. */
 
-export type ShareResult = 'shared' | 'downloaded' | 'cancelled';
+export type ShareResult = 'shared' | 'downloaded' | 'cancelled' | 'failed';
 
 export function download(file: File) {
   const url = URL.createObjectURL(file);
@@ -22,6 +22,8 @@ export async function shareFiles(files: File[], title?: string): Promise<ShareRe
       return 'shared';
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
+      // For example when preparing the file took longer than the tap counts for.
+      return 'failed';
     }
   }
   files.forEach(download);

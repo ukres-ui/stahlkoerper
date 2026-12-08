@@ -63,7 +63,9 @@ function RecordCurve({ range }: { range: Range }) {
           ? text.forecastNone
           : forecast.status === 'tooFar'
             ? text.forecastFar
-            : text.forecastFew;
+            : forecast.status === 'stale'
+              ? text.forecastStale
+              : text.forecastFew;
 
   return (
     <>

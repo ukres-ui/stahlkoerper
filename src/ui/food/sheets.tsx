@@ -142,7 +142,7 @@ export function AmountSheet({
         </Banner>
       )}
       <Field label={text.amount}>
-        <NumberInput value={amount} onChange={setAmount} unit="g" min={1} max={5000} label={text.amount} />
+        <NumberInput value={amount} onChange={setAmount} unit="g" min={1} max={5000} label={text.amount} clearOnError />
       </Field>
       <Chips
         label={text.amount}
@@ -190,18 +190,20 @@ export function CustomFoodSheet({
   const [v, setV] = useState<Partial<Per100>>(initial?.per100 ?? {});
   const [error, setError] = useState('');
 
-  const set = (key: keyof Per100) => (value: number | undefined) => setV((old) => ({ ...old, [key]: value }));
+  const typed = useRef(false);
+  const set = (key: keyof Per100) => (value: number | undefined) => {
+    if (value !== v[key]) typed.current = true;
+    setV((old) => ({ ...old, [key]: value }));
+  };
   const switchBasis = (next: '100' | 'serving') => {
     if (next === basis) return;
     setBasis(next);
-    if (serving) {
-      // Same food, other reference amount: convert what is in the fields.
-      const factor = next === 'serving' ? serving / 100 : 100 / serving;
-      setV((old) => Object.fromEntries(Object.entries(old).map(([k, x]) => [k, x === undefined ? x : Math.round(x * factor * 100) / 100])));
-    } else {
-      // Without a serving size the prefilled values per 100 g cannot be converted.
-      setV(next === 'serving' ? {} : (initial?.per100 ?? {}));
-    }
+    // Typed values stay as they are: the switch only says what they refer to.
+    if (typed.current || !initial) return;
+    // Untouched prefilled values per 100 g are converted, or hidden when no serving size is known.
+    if (next === '100') return setV(initial.per100);
+    if (!serving) return setV({});
+    setV(Object.fromEntries(Object.entries(initial.per100).map(([k, x]) => [k, x === undefined ? x : Math.round(x * serving) / 100])));
   };
   const values: Per100 = {
     kcal: v.kcal ?? 0,
@@ -306,8 +308,9 @@ export function QuickSheet({
   onDelete?: () => void;
 }) {
   const [name, setName] = useState(entry?.name ?? '');
-  const [energy, setEnergy] = useState<number | undefined>(entry?.snapshot.kcal);
-  const [protein, setProtein] = useState<number | undefined>(entry?.snapshot.protein || undefined);
+  const factor = entry ? entry.grams / 100 : 1;
+  const [energy, setEnergy] = useState<number | undefined>(entry && Math.round(entry.snapshot.kcal * factor));
+  const [protein, setProtein] = useState<number | undefined>(entry && (Math.round(entry.snapshot.protein * factor * 10) / 10 || undefined));
   const [target, setTarget] = useState<Meal>(entry?.meal ?? meal);
   const saving = useRef(false);
 
@@ -334,7 +337,7 @@ export function QuickSheet({
       </Field>
       <div class="grid-2">
         <Field label={text.kcal}>
-          <NumberInput value={energy} onChange={setEnergy} unit="kcal" max={9999} label={text.kcal} autoFocus={!entry} />
+          <NumberInput value={energy} onChange={setEnergy} unit="kcal" max={9999} label={text.kcal} autoFocus={!entry} clearOnError />
         </Field>
         <Field label={text.protein} hint={common.optional}>
           <NumberInput value={protein} onChange={setProtein} unit="g" max={500} label={text.protein} />

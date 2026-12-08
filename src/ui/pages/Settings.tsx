@@ -10,12 +10,13 @@ import { EQUIPMENT, type Equipment, type Profile } from '../../domain/types';
 import { common, equipment as equipmentText, importer, onboarding, settings as text } from '../../i18n/de';
 import { date, grams, kcal, num } from '../../i18n/format';
 import { href, navigate, route } from '../../app/router';
-import { requestPersistence, shareFiles, storageInfo, textFile } from '../../services/share';
+import { requestPersistence, storageInfo, textFile } from '../../services/share';
 import { sounds, unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { speak, unlockSpeech } from '../../services/speech';
 import { Banner, Button, Field, NumberInput, Page, Section, Segmented, Stepper, Switch, TextInput } from '../components/base';
 import { confirmDialog, Sheet, toast } from '../components/overlay';
+import { saveFiles } from '../share/save';
 import { Icon, type IconName } from '../design/icons';
 
 const save = (patch: Partial<Profile>) => void saveProfile(patch);
@@ -23,8 +24,8 @@ const save = (patch: Partial<Profile>) => void saveProfile(patch);
 async function exportBackup() {
   const backup = await createBackup();
   const file = textFile(`stahlkoerper-backup-${toDayKey(Date.now())}.json`, JSON.stringify(backup), 'application/json');
-  const result = await shareFiles([file]);
-  if (result === 'cancelled') return false;
+  const result = await saveFiles([file]);
+  if (result === 'cancelled' || result === 'failed') return false;
   await markBackupDone();
   toast(common.saved);
   return true;
@@ -32,7 +33,7 @@ async function exportBackup() {
 
 async function exportCsv() {
   const files = await csvFiles();
-  await shareFiles(files.map((f) => textFile(f.name, f.content, 'text/csv')));
+  await saveFiles(files.map((f) => textFile(f.name, f.content, 'text/csv')));
 }
 
 function ImportSheet({ parsed, onClose }: { parsed: ParsedImport; onClose: () => void }) {

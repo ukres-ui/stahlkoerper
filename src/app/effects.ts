@@ -1,6 +1,6 @@
 /** Side effects of the running app: appearance, services, day change, unlocks, second tab. */
 import { effect, signal, untracked } from '@preact/signals';
-import { appData, derived, profile, refresh, storedBadges, tickDay } from '../data/store';
+import { appData, derived, profile, refresh, storedBadges, tickDay, importGeneration } from '../data/store';
 import { getMeta, setMeta, unlockBadges } from '../data/repo';
 import { db } from '../data/db';
 import { setSoundEnabled, setSoundOverMute, unlockAudio } from '../services/audio';
@@ -34,8 +34,18 @@ async function achievements() {
   let seenRecord = await getMeta<number>('seenRecord');
   let seenLevel = await getMeta<number>('seenLevel');
   const pending = new Set<string>();
+  let silentBadges = false;
+
+  let generation = importGeneration.peek();
 
   const check = (d: Derived) => {
+    if (generation !== importGeneration.peek()) {
+      // Imported history is not new: take it as the baseline without celebrating.
+      generation = importGeneration.peek();
+      seenRecord = undefined;
+      seenLevel = undefined;
+      silentBadges = true;
+    }
     if (seenRecord !== d.stats.record) {
       if (seenRecord !== undefined && d.stats.record > seenRecord) {
         celebrate({
@@ -56,13 +66,15 @@ async function achievements() {
       void setMeta('seenLevel', level);
     }
 
+    const quiet = silentBadges;
+    silentBadges = false;
     const stored = new Set(storedBadges.peek().map((b) => b.badgeId));
     const fresh = [...d.fulfilled].filter((id) => !stored.has(id) && !pending.has(id));
     if (!fresh.length) return;
     fresh.forEach((id) => pending.add(id));
     void unlockBadges(fresh).then(() => {
       fresh.forEach((id) => pending.delete(id));
-      celebrate({ type: 'badges', ids: fresh });
+      if (!quiet) celebrate({ type: 'badges', ids: fresh });
     });
   };
 

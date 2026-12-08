@@ -21,7 +21,7 @@ import { haptics } from '../../services/haptics';
 import { speak, stopSpeaking, unlockSpeech } from '../../services/speech';
 import { keepScreenOn } from '../../services/wakelock';
 import { Button, CountUp, IconButton, Stat, Stepper } from '../components/base';
-import { confirmDialog, Sheet } from '../components/overlay';
+import { confirmDialog, Sheet, dialogOpen } from '../components/overlay';
 import { Countdown } from '../components/Countdown';
 import { TimerRing } from '../components/TimerRing';
 import { Icon } from '../design/icons';
@@ -545,14 +545,8 @@ function Runner({ initial }: { initial: PlayerState }) {
   };
 
   const quit = async () => {
-    // Timers stand still while the question is open.
-    const wasPaused = paused;
-    setPaused(true);
     const ok = await confirmDialog({ title: text.quit, text: text.quitText, confirm: text.quitConfirm, cancel: text.quitDiscard });
-    if (!ok) {
-      setPaused(wasPaused);
-      return;
-    }
+    if (!ok) return;
     setLeaveGuard(undefined);
     const current = latest.current;
     if (!Object.keys(current.results).length) {
@@ -570,6 +564,9 @@ function Runner({ initial }: { initial: PlayerState }) {
   };
 
   if (state.stage === 'done') return <Summary state={state} />;
+
+  // Also true for the question that appears when swiping back.
+  const halted = paused || dialogOpen();
 
   if (camera) {
     return (
@@ -609,7 +606,7 @@ function Runner({ initial }: { initial: PlayerState }) {
       {state.stage === 'ready' ? (
         <div class="fs-body center-body">
           <Countdown
-            paused={paused}
+            paused={halted}
             label={`${text.getReady}: ${exerciseName(step.exerciseId)}`}
             onDone={() => setState({ ...state, stage: 'work' })}
           />
@@ -631,7 +628,7 @@ function Runner({ initial }: { initial: PlayerState }) {
               </h2>
               <p class="muted small center cue">{exerciseText[step.exerciseId].cues[round % exerciseText[step.exerciseId].cues.length]}</p>
               {step.seconds ? (
-                <TimedStep step={step} paused={paused} onDone={(seconds) => void complete({ seconds })} />
+                <TimedStep step={step} paused={halted} onDone={(seconds) => void complete({ seconds })} />
               ) : (
                 <RepStep step={step} onDone={(reps) => void complete({ reps, seconds: 0 })} onCamera={() => setCamera(true)} />
               )}
@@ -641,7 +638,7 @@ function Runner({ initial }: { initial: PlayerState }) {
             <Rest
               seconds={step.restAfter}
               next={next}
-              paused={paused}
+              paused={halted}
               onDone={() => void goTo(state.index + 1)}
               onRepeat={state.results[state.index] ? () => void repeat() : undefined}
             />

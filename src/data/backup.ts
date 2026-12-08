@@ -3,7 +3,7 @@ import type { Profile } from '../domain/types';
 import { mergePlans } from '../domain/schedule';
 import { BACKUP_SCHEMA, emptyTables, toCsv, type Backup, type BackupTables, type ParsedImport, type TableName } from '../domain/backup';
 import { db } from './db';
-import { appData, refresh } from './store';
+import { appData, foods, importGeneration, presets, refresh, templates } from './store';
 import { defaultProfile } from './defaults';
 import { setFlag, setMeta } from './repo';
 
@@ -54,9 +54,10 @@ export async function applyImport(parsed: ParsedImport, mode: 'merge' | 'replace
   const tables: BackupTables = parsed.tables;
   const currentProfile = appData.value.profile;
   const onboardedAt = currentProfile.onboardedAt;
-  const { sets, sessions, cardio, food, checkins } = appData.value;
+  const { sets, sessions, cardio, food, checkins, body, water } = appData.value;
   // A fresh install has a profile and plan but nothing of its own worth keeping.
-  const hasOwn = sets.length + sessions.length + cardio.length + food.length + checkins.length > 0;
+  const hasOwn =
+    [sets, sessions, cardio, food, checkins, body, water, foods.value, templates.value, presets.value].some((rows) => rows.length > 0);
   await db.transaction('rw', db.tables, async () => {
     if (mode === 'replace') await Promise.all(db.tables.map((t) => t.clear()));
     for (const name of NAMES) {
@@ -108,6 +109,8 @@ export async function applyImport(parsed: ParsedImport, mode: 'merge' | 'replace
     const flags = { ...(mode === 'merge' ? appData.value.flags : {}), ...parsed.flags };
     await db.meta.put({ key: 'flags', value: flags });
   });
+  // Before the new data arrives on screen.
+  importGeneration.value++;
   await refresh();
 }
 

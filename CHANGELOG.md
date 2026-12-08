@@ -16,5 +16,7 @@ First version, rebuilt from scratch.
 - Extras: lucky plate with bonus tasks, "Stahl-Bilanz" story, ghost mode, heated streak flame
 - Reviewed in two passes by reading the code; fixes for resuming workouts and runs, backup merge,
   training load after typos and weaker tests, food editing, number inputs and back navigation
+- Camera and barcode files are cached from the first visit, interval timers survive a restart,
+  the camera counter recovers after an interruption
 
 Not yet done: tests on real devices and automated tests.

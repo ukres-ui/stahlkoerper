@@ -8,7 +8,7 @@ import { speak, unlockSpeech } from '../../services/speech';
 import { keepScreenOn } from '../../services/wakelock';
 import { Button, IconButton } from '../components/base';
 import { Countdown } from '../components/Countdown';
-import { confirmDialog } from '../components/overlay';
+import { confirmDialog, dialogOpen } from '../components/overlay';
 import type { CountResult } from './types';
 
 export function TempoCounter({ target, onDone, onCancel }: { target?: number; onDone: (r: CountResult) => void; onCancel: () => void }) {
@@ -27,6 +27,7 @@ export function TempoCounter({ target, onDone, onCancel }: { target?: number; on
     sounds.tick();
     setPhase('down');
     const timer = setInterval(() => {
+      if (dialogOpen()) return;
       down = !down;
       setPhase(down ? 'down' : 'up');
       if (down) {

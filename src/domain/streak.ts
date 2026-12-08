@@ -58,6 +58,7 @@ export function computeStreak({ activeDays, trainingDays, plan, today }: StreakI
   let week = weekStart(first);
   let weekAwarded = false;
   const shieldedDays: DayKey[] = [];
+  let idle = 0;
 
   for (let day = first; day <= today; day = addDays(day, 1)) {
     const ws = weekStart(day);
@@ -74,8 +75,12 @@ export function computeStreak({ activeDays, trainingDays, plan, today }: StreakI
 
     if (activeDays.has(day)) {
       current++;
+      idle = 0;
       longest = Math.max(longest, current);
-    } else if (day !== today && day >= plan.programStart && isPlannedDay(plan, day)) {
+    } else if (day < plan.programStart) {
+      // Back-dated or imported entries from before the programme only chain when close together.
+      if (++idle > 2) current = 0;
+    } else if (day !== today && isPlannedDay(plan, day)) {
       if (current > 0 && shields > 0) {
         shields--;
         shieldedDays.push(day);

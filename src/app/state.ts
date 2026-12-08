@@ -20,3 +20,4 @@ export function celebrate(item: Celebration) {
 export function nextCelebration() {
   celebrations.value = celebrations.value.slice(1);
 }
+

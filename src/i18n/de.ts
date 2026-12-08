@@ -9,6 +9,8 @@ import type { XpReason } from '../domain/xp';
 import { num, plural } from './format';
 
 export const common = {
+  shareAgain: 'Die Datei ist fertig. Jetzt speichern?',
+  shareFailed: 'Das Speichern hat nicht geklappt. Versuch es noch einmal.',
   ok: 'Okay',
   cancel: 'Abbrechen',
   close: 'Schließen',
@@ -618,6 +620,7 @@ export const timer = {
   yourPresets: 'Deine Vorlagen',
   quit: 'Timer beenden?',
   quitKeep: 'Bisherige Zeit speichern',
+  resumeDone: (name: string) => `„${name}“ ganz geschafft? Dann speichere ich die Einheit.`,
   announce: (activity: string, s: number) => `${activity}, ${s >= 120 ? `${Math.round(s / 60)} Minuten` : `${s} Sekunden`}`,
 };
 
@@ -724,6 +727,7 @@ export const scanner = {
   incomplete: 'Das Produkt ist bekannt, aber ohne Nährwerte.',
   offline: 'Kein Netz. Ich habe mir den Code gemerkt und schaue später nach.',
   failed: 'Den Code habe ich nicht erkannt. Halte ihn ruhiger oder suche das Produkt per Namen.',
+  readerFailed: 'Die Code-Erkennung lädt nicht. Verbinde dich einmal mit dem Internet oder suche das Produkt per Namen.',
   manual: 'Nummer eintippen',
   manualLabel: 'Ziffern unter dem Strichcode',
   lookup: 'Nachschlagen',
@@ -772,6 +776,7 @@ export const progress = {
   forecastTitle: 'Tag der Hundert',
   forecastFew: 'Noch zu wenig Daten, teste dich alle zwei Wochen.',
   forecastNone: 'Gerade ist kein Aufwärtstrend zu sehen. Das ist normal. Bleib dran und teste weiter.',
+  forecastStale: 'Dein letzter Test ist länger her. Mach einen neuen Max-Test, dann rechne ich wieder.',
   forecastFar: 'Mit dem jetzigen Tempo ist die 100 noch weit. Jede Woche zählt, die Schätzung passt sich an.',
   forecastReached: 'Du hast die 100 erreicht.',
   forecastRange: (from: string, to: string) => `100 am Stück in etwa ${from} bis ${to}, wenn du so weitermachst.`,

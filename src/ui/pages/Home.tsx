@@ -124,13 +124,13 @@ function LevelBar() {
 }
 
 function useBanners() {
-  const [draft, setDraft] = useState<'player' | 'run' | 'counter'>();
+  const [draft, setDraft] = useState<'player' | 'run' | 'counter' | 'timer'>();
   const [install, setInstall] = useState(false);
   const [backup, setBackup] = useState(false);
   const entries = appData.value.sets.length + appData.value.sessions.length + appData.value.cardio.length;
   useEffect(() => {
     void (async () => {
-      for (const id of ['player', 'run'] as const) {
+      for (const id of ['player', 'run', 'timer'] as const) {
         const stored = await getDraft<{ raw?: unknown[] }>(id);
         // A recording without a single position has nothing to resume.
         if (stored && (id !== 'run' || stored.raw?.length)) {
@@ -163,7 +163,7 @@ function Banners() {
               <Button
                 small
                 variant="primary"
-                href={href(draft === 'run' ? 'lauf' : 'player', { resume: 1 })}
+                href={href(draft === 'run' ? 'lauf' : draft === 'timer' ? 'timer' : 'player', { resume: 1 })}
                 onClick={() => unlockSpeech()}
               >
                 {text.resume}

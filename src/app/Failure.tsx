@@ -12,7 +12,7 @@ async function exportAll() {
     [textFile(`stahlkoerper-${toDayKey(new Date())}.json`, JSON.stringify(backup), 'application/json')],
     'Stahlkörper Backup',
   );
-  if (result !== 'cancelled') await markBackupDone();
+  if (result === 'shared' || result === 'downloaded') await markBackupDone();
 }
 
 export function Failure({ error, database }: { error: unknown; database?: boolean }) {

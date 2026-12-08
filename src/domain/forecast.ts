@@ -19,7 +19,7 @@ export interface ForecastPoint {
   max: number;
 }
 
-export type ForecastStatus = 'reached' | 'tooFewData' | 'noTrend' | 'tooFar' | 'ok';
+export type ForecastStatus = 'reached' | 'tooFewData' | 'noTrend' | 'tooFar' | 'stale' | 'ok';
 
 export interface Forecast {
   status: ForecastStatus;
@@ -35,6 +35,9 @@ export interface Forecast {
   spanDays: number;
 }
 
+/** Without a test within this time there is no forecast. */
+const MAX_AGE_DAYS = 60;
+
 export function forecast(points: ForecastPoint[], today: DayKey, goal: number = FORECAST.goal): Forecast {
   const sorted = [...points].sort((a, b) => (a.day < b.day ? -1 : 1));
   const first = sorted[0];
@@ -44,6 +47,8 @@ export function forecast(points: ForecastPoint[], today: DayKey, goal: number = 
 
   if (last && Math.max(...sorted.map((p) => p.max)) >= goal) return { ...base, status: 'reached' };
   if (!first || !last || sorted.length < FORECAST.minPoints || spanDays < FORECAST.minSpanDays) return base;
+
+  if (diffDays(last.day, today) > MAX_AGE_DAYS) return { ...base, status: 'stale' };
 
   const xs = sorted.map((p) => Math.sqrt(diffDays(first.day, p.day)));
   const ys = sorted.map((p) => p.max);

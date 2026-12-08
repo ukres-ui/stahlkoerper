@@ -31,6 +31,8 @@ function cspPlugin(): Plugin {
   };
 }
 
+const mediapipeVersion = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).dependencies['@mediapipe/tasks-vision'] as string;
+
 export default defineConfig({
   base,
   define: {
@@ -74,17 +76,20 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,svg,png,json,txt}'],
-        // Large camera/barcode binaries are cached on first use instead of precached.
-        globIgnores: ['mediapipe/**', 'models/**', 'zxing/**'],
+        globPatterns: ['**/*.{js,css,html,woff2,svg,png,json,txt}', 'zxing/*.wasm'],
+        // The first visit is controlled at once, so camera files get cached right away.
+        clientsClaim: true,
+        // The large camera binaries are cached on first use instead of precached.
+        globIgnores: ['mediapipe/**', 'models/**'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/(mediapipe|models|zxing)\//.test(url.pathname),
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/(mediapipe|models)\//.test(url.pathname),
             handler: 'CacheFirst',
-            options: { cacheName: 'stahl-vision-v1', expiration: { maxEntries: 12 }, cacheableResponse: { statuses: [200] } },
+            // A new library version must not keep serving the old binaries.
+            options: { cacheName: `stahl-vision-${mediapipeVersion}`, expiration: { maxEntries: 12 }, cacheableResponse: { statuses: [200] } },
           },
           {
             urlPattern: /^https:\/\/world\.openfoodfacts\.org\//,

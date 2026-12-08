@@ -330,7 +330,10 @@ function Week({ today, selected, onSelect }: { today: DayKey; selected: DayKey; 
 export function FoodPage() {
   const today = derived.value.today;
   const params = route.value.params;
-  const [day, setDay] = useState<DayKey>(() => params.get('day') ?? today);
+  // Only a day picked on purpose is remembered, so "today" moves on after midnight.
+  const [picked, setPicked] = useState<DayKey | undefined>(() => params.get('day') ?? undefined);
+  const day = picked && picked < today ? picked : today;
+  const setDay = (next: DayKey) => setPicked(next < today ? next : undefined);
   const [open, setOpen] = useState<Open | undefined>(() =>
     params.get('add') ? { kind: 'search', meal: (params.get('meal') as Meal) || mealAt(new Date()) } : undefined,
   );

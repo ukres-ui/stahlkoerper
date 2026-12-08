@@ -17,7 +17,7 @@ import type {
 } from '../domain/types';
 
 export interface Draft {
-  id: 'player' | 'run' | 'counter';
+  id: 'player' | 'run' | 'counter' | 'timer';
   updatedAt: number;
   data: unknown;
 }

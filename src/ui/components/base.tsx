@@ -252,6 +252,7 @@ export function NumberInput({
   max,
   integer,
   autoFocus,
+  clearOnError,
 }: {
   value: number | undefined;
   onChange: (v: number | undefined) => void;
@@ -262,14 +263,21 @@ export function NumberInput({
   max?: number;
   integer?: boolean;
   autoFocus?: boolean;
+  /** Entry forms: an invalid number leaves no value, so the action button stays off. */
+  clearOnError?: boolean;
 }) {
   const [text, setText] = useState(inputValue(value));
   const [rejected, setRejected] = useState(false);
   const focused = useRef(false);
   /** Value before editing, restored when the new input is out of range. */
   const before = useRef(value);
+  /** The value set back by the field itself, which must not erase the message. */
+  const restored = useRef<{ value: number | undefined }>();
   useEffect(() => {
     if (focused.current) return;
+    const own = restored.current && restored.current.value === value;
+    restored.current = undefined;
+    if (own) return;
     setText(inputValue(value));
     setRejected(false);
   }, [value]);
@@ -287,7 +295,8 @@ export function NumberInput({
     <input
       class="input"
       type="text"
-      inputMode={integer ? 'numeric' : 'decimal'}
+      // The number pad has no comma, which a height in metres needs.
+      inputMode={integer && unit !== 'cm' ? 'numeric' : 'decimal'}
       autoComplete="off"
       value={text}
       placeholder={placeholder}
@@ -310,8 +319,10 @@ export function NumberInput({
         focused.current = false;
         const next = interpret(text);
         if (next && !next.ok) {
+          const fallback = clearOnError ? undefined : before.current;
           setRejected(true);
-          onChange(before.current);
+          if (fallback !== value) restored.current = { value: fallback };
+          onChange(fallback);
           return;
         }
         setText(inputValue(next?.n));

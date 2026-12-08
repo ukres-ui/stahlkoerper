@@ -12,12 +12,13 @@ import { sum } from '../../domain/util';
 import { cardio as text, cardioKind, common } from '../../i18n/de';
 import { clock, date, duration, fixed, kcal, km, longDay, num, pace, time } from '../../i18n/format';
 import { href, navigate, route } from '../../app/router';
-import { shareFiles, textFile } from '../../services/share';
+import { textFile } from '../../services/share';
 import { Banner, Button, Chips, Empty, Field, NumberInput, Page, Section, Stat } from '../components/base';
 import { Sheet, toast, undoToast } from '../components/overlay';
 import { Icon, type IconName } from '../design/icons';
 import { RouteView } from '../components/RouteView';
 import { MapView } from '../components/MapView';
+import { saveFiles } from '../share/save';
 
 export const KIND_ICON: Record<CardioKind, IconName> = {
   run: 'run',
@@ -170,7 +171,7 @@ function ManualSheet({ onClose }: { onClose: () => void }) {
           <input class="input" type="time" value={clockTime} onInput={(e) => setClockTime(e.currentTarget.value)} />
         </Field>
         <Field label={text.duration}>
-          <NumberInput value={minutes} onChange={setMinutes} unit="min" label={text.duration} />
+          <NumberInput value={minutes} onChange={setMinutes} unit="min" label={text.duration} clearOnError />
         </Field>
         <Field label={text.distance} hint={common.optional}>
           <NumberInput value={distance} onChange={setDistance} unit="km" max={500} label={text.distance} />
@@ -239,7 +240,7 @@ function Detail({ log }: { log: CardioLog }) {
 
   const exportGpx = () => {
     if (!track) return;
-    void shareFiles([textFile(`stahlkoerper-${log.day}.gpx`, toGpx(log.title ?? cardioKind[log.kind], track.points), 'application/gpx+xml')]);
+    void saveFiles([textFile(`stahlkoerper-${log.day}.gpx`, toGpx(log.title ?? cardioKind[log.kind], track.points), 'application/gpx+xml')]);
   };
 
   return (
