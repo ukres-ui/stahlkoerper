@@ -1,0 +1,461 @@
+# Selection of everyday foods from the Bundeslebensmittelschlüssel (BLS) 4.0.
+# Format: BLS code | display name | typical portion in grams (optional)
+# Lines starting with "=" name a category.
+# Nutrient values come from the BLS file; portions are rough everyday sizes.
+
+= Obst
+F110100|Apfel|150
+F120100|Apfel, geschält|130
+F130100|Birne|160
+F503100|Banane|120
+F603100|Orange|180
+F606100|Mandarine|70
+F604100|Grapefruit|250
+F601100|Zitrone|60
+F602100|Limette|50
+F301100|Erdbeeren|150
+F302100|Himbeeren|125
+F304100|Heidelbeeren|125
+F303100|Brombeeren|125
+F321100|Johannisbeeren, rot|125
+F323100|Johannisbeeren, schwarz|125
+F305100|Stachelbeeren|125
+F211100|Süßkirschen|150
+F212100|Sauerkirschen|150
+F310100|Weintrauben|125
+F535100|Wassermelone|250
+F533100|Honigmelone|200
+F501100|Ananas|150
+F516100|Mango|200
+F514100|Kiwi|75
+F203100|Pfirsich|150
+F202100|Nektarine|140
+F220100|Pflaume|40
+F224100|Mirabellen|100
+F201100|Aprikose|45
+F502100|Avocado|150
+F517100|Papaya|150
+F506100|Granatapfel|150
+F507100|Kaki|170
+F515100|Litschi|80
+F508100|Maracuja|40
+F505100|Feige|50
+F552100|Physalis|50
+F140100|Quitte|200
+F081100|Rhabarber|150
+F504400|Datteln, getrocknet|30
+F505400|Feigen, getrocknet|30
+F201400|Aprikosen, getrocknet|30
+F220400|Pflaumen, getrocknet|30
+F110400|Apfel, getrocknet|30
+F503400|Banane, getrocknet|30
+Y843143|Apfelmus|150
+Y864112|Apfelmus, ungesüßt|150
+
+= Gemüse
+G561100|Tomate|80
+G520100|Gurke|100
+G543100|Paprika, rot|150
+G542100|Paprika, gelb|150
+G541100|Paprika, grün|150
+G620100|Karotte|80
+G480100|Zwiebel|70
+G482100|Frühlingszwiebel|30
+G490100|Knoblauch|5
+G312100|Broccoli, roh|200
+G312132|Broccoli, gekocht|200
+G311132|Blumenkohl, gekocht|200
+G210132|Spinat, gekocht|200
+G582100|Zucchini, roh|200
+G582132|Zucchini, gekocht|200
+G510100|Aubergine|250
+G105100|Kopfsalat|80
+G103100|Eisbergsalat|100
+G130100|Rucola|40
+G104100|Feldsalat|50
+G101100|Chicorée|120
+G760132|Erbsen, gekocht|150
+G710132|Grüne Bohnen, gekocht|150
+G342100|Weißkohl|150
+G341132|Rotkohl, gekocht|150
+G345100|Sauerkraut|150
+G332132|Rosenkohl, gekocht|150
+G450132|Spargel, gekocht|250
+G331100|Kohlrabi|150
+G691100|Radieschen|50
+G613100|Rote Bete, roh|120
+G613132|Rote Bete, gekocht|120
+G560900|Tomaten, Dose|200
+G568900|Tomaten, geschält, Dose|200
+G567702|Getrocknete Tomaten in Öl|20
+R160000|Tomatenmark|15
+G520802|Gewürzgurke|40
+H510802|Oliven, grün|20
+H520800|Oliven, schwarz|20
+G750100|Edamame|100
+
+= Kartoffeln und Pilze
+K110132|Kartoffeln, geschält, gekocht|200
+K120134|Pellkartoffeln|200
+K420100|Süßkartoffel, roh|200
+X699312|Süßkartoffel, gedünstet|200
+X654042|Pommes frites|150
+K130200|Pommes frites, tiefgekühlt|150
+X651343|Bratkartoffeln mit Speck und Zwiebeln|250
+X651912|Bratkartoffeln mit Ei|250
+X634012|Kartoffelpüree|200
+X652912|Kroketten|150
+X655022|Kartoffelpuffer|150
+X640053|Kartoffelgratin|250
+X1A2020|Kartoffelsalat mit Mayonnaise|200
+X1A2010|Kartoffelsalat mit Brühe|200
+K241232|Kartoffelkloß|150
+K270032|Gnocchi, gekocht|200
+K701100|Champignons|100
+
+= Brot und Gebäck
+B101000|Vollkornbrot|50
+B111000|Weizenvollkornbrot|50
+B121000|Roggenvollkornbrot|50
+B131000|Hafervollkornbrot|50
+B271000|Roggenmischbrot|45
+B251000|Weizenmischbrot|45
+B311000|Weißbrot|35
+B710500|Dinkelbrot|45
+B291000|Mehrkornbrot mit Ölsaaten|50
+B780500|Pumpernickel|40
+B254000|Mischtoast|25
+B111200|Vollkorntoast|25
+B511000|Weizenbrötchen|55
+B521000|Roggenbrötchen|60
+B531000|Haferbrötchen|60
+B561000|Dinkelbrötchen|60
+B591000|Mehrkornbrötchen|65
+B8A2000|Brötchen, glutenfrei|60
+B782100|Fladenbrot|100
+B783012|Weizen-Tortilla|60
+B6A2000|Roggen-Knäckebrot|10
+B6A2100|Vollkorn-Knäckebrot|10
+D038000|Zwieback|10
+D771600|Croissant|60
+X061410|Laugenbrezel mit Butter|100
+C532700|Reiswaffeln|8
+
+= Getreide und Beilagen
+C133000|Haferflocken|50
+C133032|Haferflocken, gekocht|200
+X9A2120|Porridge mit Wasser, ungesüßt|250
+C352000|Reis, weiß, roh|60
+C352032|Reis, weiß, gekocht|200
+C351000|Naturreis, roh|60
+C351032|Naturreis, gekocht|200
+C359032|Parboiled-Reis, gekocht|200
+E401032|Nudeln ohne Ei, gekocht|220
+E432032|Eiernudeln, gekocht|220
+E500032|Vollkornnudeln, gekocht|220
+E510000|Vollkornnudeln, roh|80
+C559032|Reisnudeln, gekocht|200
+E605232|Schupfnudeln, gekocht|200
+C119200|Couscous, roh|60
+C119100|Bulgur, roh|60
+C119132|Bulgur, gekocht|200
+C118000|Quinoa, roh|60
+C118032|Quinoa, gekocht|200
+C332000|Hirse, roh|60
+C322000|Buchweizen, roh|60
+C214100|Weizenmehl Type 405|30
+C211000|Weizenvollkornmehl|30
+C234000|Dinkelmehl Type 630|30
+C235000|Dinkelvollkornmehl|30
+C446000|Maisstärke|10
+C218000|Weichweizengrieß|40
+C512300|Müsli mit Früchten, ungesüßt|60
+C538000|Müsli mit Früchten, gesüßt|60
+C513300|Schokomüsli|60
+C515400|Cornflakes, ungesüßt|40
+C515000|Cornflakes, gesüßt|40
+C217000|Weizenkleie|10
+
+= Hülsenfrüchte, Nüsse und Samen
+H730132|Linsen, gekocht|150
+H730032|Rote Linsen, gekocht|150
+G770432|Kichererbsen, gekocht|150
+H742132|Kidneybohnen, gekocht|150
+H742902|Kidneybohnen, Dose|130
+H900900|Weiße Bohnen in Tomatensauce, Dose|200
+G750432|Sojabohnen, gekocht|150
+H861000|Tofu|150
+C558000|Seitan|120
+H960000|Hummus|40
+Y9A1050|Falafel|100
+H110800|Erdnussmus|20
+H210100|Mandeln|25
+H212800|Mandelmus|20
+H130100|Haselnüsse|25
+H120100|Walnüsse|25
+H170100|Cashewkerne|25
+H250100|Pistazien|25
+H180100|Paranüsse|10
+H430100|Sonnenblumenkerne|15
+H310100|Kürbiskerne|15
+H420100|Sesam|10
+H320100|Pinienkerne|15
+H410100|Leinsamen|10
+H480100|Chiasamen|10
+H150100|Kokosnuss, frisch|50
+
+= Milch, Joghurt und Käse
+M111300|Vollmilch 3,5 %|200
+M111200|Milch 1,5 %|200
+M111100|Magermilch|200
+M113300|H-Milch 3,5 %|200
+M113200|H-Milch 1,5 %|200
+M150000|Buttermilch|250
+M130200|Kefir, fettarm|250
+M130300|Kefir 3,5 %|250
+M141300|Naturjoghurt 3,5 %|150
+M141200|Naturjoghurt 1,5 %|150
+M141100|Naturjoghurt 0,1 %|150
+M141500|Sahnejoghurt 10 %|150
+M710100|Skyr natur|150
+M713100|Magerquark|250
+M713300|Speisequark 20 %|250
+M713500|Speisequark 40 %|200
+M711100|Körniger Frischkäse, mager|200
+M711300|Körniger Frischkäse 20 %|200
+M820500|Frischkäse, Doppelrahm|30
+M820200|Frischkäse, fettarm|30
+M032100|Mozzarella|60
+M0A1000|Mozzarella light|60
+M012200|Feta|50
+M402600|Gouda 48 %|30
+M402500|Gouda 40 %|30
+M401500|Edamer 40 %|30
+M304600|Emmentaler|30
+M302600|Bergkäse|30
+M306400|Parmesan|10
+M602600|Camembert|30
+M601600|Brie|30
+M403600|Tilsiter|30
+M501600|Butterkäse|30
+M810600|Schmelzkäse|25
+M741600|Ricotta|50
+M7A6800|Mascarpone|30
+M173800|Schlagsahne|30
+M172700|Schmand|30
+M176800|Crème fraîche|30
+M182500|Kondensmilch 10 %|10
+C660000|Haferdrink|200
+H841100|Sojadrink, ungesüßt|200
+H841400|Sojadrink mit Calcium|200
+H800000|Mandeldrink, ungesüßt|200
+X8A1040|Milchreis mit Sojadrink|200
+X810033|Milchreis mit Vollmilch, gesüßt|200
+
+= Eier
+E111100|Ei, roh|55
+E111132|Ei, gekocht|55
+E113100|Eiklar|35
+E112100|Eigelb|20
+Y710142|Spiegelei|55
+Y720143|Rührei|120
+Y730163|Omelett|130
+Y730243|Käseomelett|150
+
+= Fette, Saucen und Aufstriche
+Q630000|Butter, Süßrahm|10
+Q620000|Butter, Sauerrahm|10
+Q481000|Backmargarine|10
+Q440000|Pflanzenmargarine, halbfett|10
+Q120000|Olivenöl|10
+Q180000|Rapsöl|10
+Q320000|Sonnenblumenöl|10
+Q550000|Kokosöl|10
+Q683000|Butterschmalz|10
+Q991000|Mayonnaise|15
+R141100|Tomatenketchup|20
+R135000|Senf, süß|10
+R133000|Senf, scharf|10
+R143000|Sojasauce|10
+X372012|Pesto verde|30
+X3A7000|Mandelpesto|30
+R121000|Weinessig|10
+X3A9010|Joghurt-Dip|40
+X389000|Guacamole|40
+S120000|Honig|15
+S132000|Konfitüre|20
+S145000|Nuss-Nougat-Creme|20
+S111000|Zucker|5
+S151100|Ahornsirup|15
+
+= Fleisch und Wurst
+V416100|Hähnchenbrust, roh|150
+V416132|Hähnchenbrust, gekocht|150
+V416172|Hähnchenbrust, gegrillt|150
+Y562032|Hähnchenbrust, gebraten|150
+Y569122|Hähnchenschenkel aus dem Ofen|180
+V417172|Chicken Wings, gegrillt|150
+V486100|Putenbrust, roh|150
+Y583212|Putenschnitzel, gebraten|150
+Y583312|Putenschnitzel, paniert|180
+Y332212|Schweineschnitzel, gebraten|150
+Y332132|Schweineschnitzel, paniert|180
+U611100|Schweinefilet, roh|150
+U522100|Schweinekotelett, roh|180
+W510000|Kasseler|120
+Y397812|Schweinebauch, gebraten|150
+U010100|Rinderhackfleisch, roh|125
+U020100|Schweinehackfleisch, roh|125
+U050100|Hackfleisch gemischt, roh|125
+U216100|Rinderfiletsteak, roh|180
+Y114022|Rinderfiletsteak, gebraten|160
+U163100|Rindfleisch für Rouladen, roh|150
+V132100|Kaninchen, roh|150
+V221100|Rehkeule, roh|150
+Y036122|Frikadelle|100
+W256100|Leberkäse|120
+W140000|Salami|20
+W424000|Kochschinken|30
+W443000|Lachsschinken|20
+W415000|Frühstücksspeck|20
+W231100|Lyoner|30
+W234000|Fleischwurst|50
+W327000|Leberwurst|30
+W151000|Mettwurst|30
+Y021312|Bratwurst, gebraten|120
+W211200|Wiener Würstchen|75
+W224032|Weißwurst|75
+W520000|Corned Beef|30
+V422072|Dönerfleisch vom Geflügel|120
+
+= Fisch und Meeresfrüchte
+T410100|Lachs, roh|125
+T410072|Lachs, gegrillt|125
+T410600|Räucherlachs|50
+T422100|Forelle, roh|150
+T121100|Thunfisch, roh|125
+T121902|Thunfisch im eigenen Saft, Dose|150
+T121702|Thunfisch in Öl, Dose|150
+Y622112|Kabeljau, pochiert|150
+Y623312|Seelachsfilet, paniert|150
+Y695112|Fischstäbchen, gebraten|150
+T102100|Hering, roh|100
+T103100|Matjes|80
+T113902|Rollmops|80
+T107600|Makrele, geräuchert|75
+T105100|Sardinen, roh|100
+T817900|Sardinen in Tomatensauce, Dose|90
+T753132|Garnelen, gekocht|100
+T792100|Miesmuscheln, roh|200
+T020100|Tintenfisch, roh|120
+T507152|Pangasius, gedünstet|150
+T603100|Zander, roh|150
+T890100|Surimi|60
+
+= Gerichte
+Y911060|Hamburger|110
+Y911160|Cheeseburger|125
+Y911260|Doppel-Cheeseburger|170
+Y021512|Hot Dog|130
+Y599112|Wrap mit Hähnchen|250
+Y921062|Döner Kebab, Kalb und Rind|400
+Y921162|Döner Kebab, Geflügel|400
+Y9A1040|Döner vegetarisch|350
+Y944062|Currywurst mit Pommes|350
+Y943062|Currywurst mit Brötchen|250
+X914133|Pizza Salami|350
+X912233|Pizza vier Käse|350
+X9A5020|Pizza Spezial|400
+X730033|Lasagne|400
+X740733|Nudeln mit Carbonara-Sauce|350
+Y038213|Bolognese-Sauce|200
+X760112|Maultaschen|300
+E603000|Ravioli mit Fleisch, roh|200
+E609232|Tortellini mit Fleisch, gekocht|250
+Y627112|Sushi mit Lachs|250
+X922143|Frühlingsrolle|120
+X890933|Paella|350
+X850353|Gemüserisotto|300
+X880453|Curryreis|200
+Y1A1000|Rindergulasch|300
+Y341023|Schweinegulasch|300
+Y144512|Rindergeschnetzeltes|250
+Y151112|Rinderroulade mit Sauce|300
+Y162212|Sauerbraten mit Sauce|300
+Y036322|Königsberger Klopse|250
+Y9A1020|Gyrosburger|250
+Y384112|Gyros|200
+X469753|Chili con carne|350
+X462513|Linsensuppe|350
+X416713|Gemüsesuppe|350
+X444343|Tomatensuppe|300
+X4A1020|Hühnersuppe|350
+X456143|Gulaschsuppe|350
+X951113|Grießbrei, gesüßt|250
+X208312|Tomate mit Mozzarella|200
+X201840|Gurkensalat|150
+X238310|Krautsalat|150
+
+= Süßes und Knabberzeug
+S539900|Vollmilchschokolade|25
+S560000|Zartbitterschokolade|25
+S536000|Nussschokolade|25
+S610000|Pralinen|15
+S361000|Fruchtgummi|30
+S410000|Lakritz|30
+S311000|Bonbons|5
+S420000|Marzipan|25
+S241000|Vanilleeis|75
+S242000|Schokoladeneis|75
+S201000|Fruchtsorbet|75
+S830000|Müsliriegel|25
+D630400|Butterkekse|25
+D630500|Schokokekse|25
+D621200|Waffelkekse|20
+D4A2000|Brownie|60
+D400400|Schoko-Muffin|90
+D400800|Heidelbeer-Muffin|90
+D741000|Donut mit Glasur|60
+D7A6500|Berliner mit Pudding|75
+D131200|Apfelkuchen|120
+D431100|Marmorkuchen|80
+D461200|Käsekuchen|120
+D461500|Streuselkuchen|100
+D650600|Lebkuchen|40
+D463700|Marzipanstollen|80
+D064000|Salzstangen|30
+D050000|Cracker|30
+D041000|Erdnussflips|30
+K280100|Kartoffelchips|30
+C546000|Tortillachips|30
+C518000|Popcorn, gesalzen|30
+C519000|Popcorn, süß|30
+Y8A7000|Pfannkuchen mit Apfel|200
+
+= Getränke
+N110000|Leitungswasser|250
+N120000|Mineralwasser|250
+N410100|Kaffee, schwarz|200
+N630000|Schwarzer Tee|250
+F110600|Apfelsaft|200
+F603600|Orangensaft|200
+F014600|Multivitaminsaft|200
+N277000|Multivitaminschorle|250
+F033600|Frucht-Smoothie|250
+F034600|Grüner Smoothie|250
+N330000|Cola|330
+N331000|Cola Zero|330
+N312000|Fruchtlimonade|330
+N311000|Limonade mit Süßstoff|330
+N019000|Eistee|330
+N259000|Isotonisches Getränk|500
+M206200|Kakao, 1,5 %|200
+M206300|Kakao, 3,5 %|200
+S713000|Kakaopulver|5
+P163000|Pils|330
+P163100|Pils, alkoholfrei|330
+P151110|Weizenbier, alkoholfrei|500
+P192000|Radler|330
+P210000|Weißwein, trocken|150
+P2A3000|Rotwein, trocken|150
+N005000|Sekt, alkoholfrei|150

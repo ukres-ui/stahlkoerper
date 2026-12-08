@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dev-dist/
+_intern/
+public/mediapipe/wasm/
+public/zxing/
+*.log
+.DS_Store
