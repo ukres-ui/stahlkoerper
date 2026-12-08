@@ -4,6 +4,7 @@ import type {
   CardioLog,
   Checkin,
   DayKey,
+  Equipment,
   FoodEntry,
   FoodItem,
   IntervalPreset,
@@ -45,6 +46,17 @@ export async function saveProfile(patch: Partial<Profile>): Promise<void> {
     }
   });
   await refresh(['profile', 'plan']);
+}
+
+/** Adds or removes one piece of equipment, based on what is stored right now. */
+export async function toggleEquipment(item: Equipment): Promise<void> {
+  await db.transaction('rw', db.profile, async () => {
+    const current = (await db.profile.get('me')) ?? appData.value.profile;
+    const has = current.equipment.includes(item);
+    const equipment = has ? current.equipment.filter((e) => e !== item) : [...current.equipment, item];
+    await db.profile.put({ ...current, equipment, updatedAt: Date.now() });
+  });
+  await refresh(['profile']);
 }
 
 export async function savePlan(patch: Partial<PlanState>): Promise<void> {

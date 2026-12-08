@@ -24,7 +24,15 @@ export const FULLSCREEN = new Set(['player', 'zaehler', 'lauf', 'scanner', 'time
 type Guard = () => Promise<boolean>;
 let guard: Guard | undefined;
 let ignoreNext = false;
+/** Position in the app's own history, also counted for plain links. */
 let depth = 0;
+
+/** Marks the current history entry, or reads the mark of one that was visited before. */
+function track() {
+  const known = (history.state as { depth?: number } | null)?.depth;
+  if (known !== undefined) depth = known;
+  else history.replaceState({ depth: ++depth }, '');
+}
 
 /** While set, leaving the page asks first (running training or recording). */
 export function setLeaveGuard(fn: Guard | undefined) {
@@ -37,12 +45,13 @@ async function onHashChange(event: HashChangeEvent) {
     return;
   }
   const target = parse(location.hash);
-  if (guard && target.path !== route.value.path) {
+  const samePage = target.path === route.value.path;
+  if (guard && !samePage) {
     const ask = guard;
     // Put the old address back while the question is open.
     ignoreNext = true;
     const oldHash = new URL(event.oldURL).hash;
-    history.pushState(null, '', oldHash || '#/heute');
+    history.pushState({ depth: ++depth }, '', oldHash || '#/heute');
     ignoreNext = false;
     if (await ask()) {
       guard = undefined;
@@ -54,11 +63,18 @@ async function onHashChange(event: HashChangeEvent) {
   const to = TABS.indexOf(target.path as Tab);
   direction.value = from >= 0 && to >= 0 && from !== to ? (to > from ? 'next' : 'prev') : 'none';
   route.value = target;
-  window.scrollTo(0, 0);
+  // Switching a tab inside a page must keep the scroll position.
+  if (!samePage) window.scrollTo(0, 0);
 }
 
 export function startRouter() {
-  window.addEventListener('hashchange', (e) => void onHashChange(e));
+  const known = (history.state as { depth?: number } | null)?.depth;
+  if (known === undefined) history.replaceState({ depth: 0 }, '');
+  else depth = known;
+  window.addEventListener('hashchange', (e) => {
+    track();
+    void onHashChange(e);
+  });
   route.value = parse(location.hash);
 }
 
@@ -71,20 +87,20 @@ export const href = (path: string, params?: Record<string, string | number | und
 
 export function navigate(path: string, params?: Record<string, string | number | undefined>, options: { replace?: boolean } = {}) {
   const hash = href(path, params);
-  if (options.replace) {
-    location.replace(hash);
-  } else {
-    depth++;
-    location.hash = hash;
-  }
+  if (options.replace) replaceHash(hash);
+  else location.hash = hash;
+}
+
+/** Swaps the current history entry and keeps its position mark. */
+function replaceHash(hash: string) {
+  const oldURL = location.href;
+  if (location.hash === hash) return;
+  history.replaceState({ depth }, '', hash);
+  window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: location.href }));
 }
 
 /** Closes a page: goes back in history when possible, otherwise to the given tab. */
 export function back(fallback = 'heute') {
-  if (depth > 0) {
-    depth--;
-    history.back();
-  } else {
-    location.replace(href(fallback));
-  }
+  if (depth > 0) history.back();
+  else replaceHash(href(fallback));
 }

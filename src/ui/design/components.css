@@ -190,6 +190,9 @@ a.item:active {
   --btn-bg: var(--green);
   --btn-fg: #08150f;
 }
+:root[data-theme='light'] .btn.good {
+  --btn-fg: #ffffff;
+}
 .btn.block {
   width: 100%;
 }
@@ -525,6 +528,10 @@ select.input {
   flex-direction: column;
   gap: var(--sp-4);
   animation: sheet-in var(--t-slow) var(--ease-out) both;
+}
+/* The sheet scrolls; its parts must not be squashed by the flex column. */
+.sheet > * {
+  flex-shrink: 0;
 }
 .sheet-head {
   position: sticky;

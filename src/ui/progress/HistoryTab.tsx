@@ -1,13 +1,13 @@
 /** Everything that was entered, newest first, with editing and deleting (undo included). */
 import { useState } from 'preact/hooks';
 import { appData, derived } from '../../data/store';
-import { remove, updateSession, updateSet } from '../../data/repo';
+import { remove, updateSession, updateSet, saveBody } from '../../data/repo';
 import type { CardioLog, DayKey, SetLog, WorkoutSession, BodyMetric } from '../../domain/types';
-import { cardioKind, common, progress as text } from '../../i18n/de';
+import { cardioKind, common, progress as text, food as foodText } from '../../i18n/de';
 import { exerciseName } from '../../i18n/exercises.de';
 import { clock, duration, km, longDay, num, time } from '../../i18n/format';
 import { href } from '../../app/router';
-import { Button, Chips, Empty, Field, Stepper, TextInput } from '../components/base';
+import { Button, Chips, Empty, Field, Stepper, TextInput, NumberInput } from '../components/base';
 import { Sheet, toast, undoToast } from '../components/overlay';
 import { Icon, type IconName } from '../design/icons';
 import { KIND_ICON } from '../pages/Cardio';
@@ -21,6 +21,48 @@ type Item =
   | { type: 'body'; day: DayKey; at: number; row: BodyMetric };
 
 const setValue = (s: SetLog) => (s.reps ? num(s.reps) : s.seconds ? duration(s.seconds) : '–');
+
+function BodyEditSheet({ row, onClose }: { row: BodyMetric; onClose: () => void }) {
+  const [weight, setWeight] = useState(row.weightKg);
+  const [waist, setWaist] = useState(row.waistCm);
+  return (
+    <Sheet title={foodText.weightTitle} onClose={onClose}>
+      <p class="muted small">{longDay(row.day)}</p>
+      <div class="grid-2">
+        <Field label={foodText.weightLabel}>
+          <NumberInput value={weight} onChange={setWeight} unit="kg" min={20} max={350} label={foodText.weightLabel} />
+        </Field>
+        <Field label={foodText.waistLabel} hint={common.optional}>
+          <NumberInput value={waist} onChange={setWaist} unit="cm" min={30} max={250} label={foodText.waistLabel} />
+        </Field>
+      </div>
+      <div class="row">
+        <Button
+          variant="danger"
+          icon="trash"
+          onClick={async () => {
+            onClose();
+            undoToast(common.deleted, await remove('body', row.id));
+          }}
+        >
+          {common.delete}
+        </Button>
+        <Button
+          variant="primary"
+          class="grow"
+          disabled={!weight && !waist}
+          onClick={async () => {
+            await saveBody(row.day, { weightKg: weight, waistCm: waist });
+            toast(common.saved);
+            onClose();
+          }}
+        >
+          {common.save}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
 
 function SetSheet({ set, onClose }: { set: SetLog; onClose: () => void }) {
   const seconds = !set.reps && !!set.seconds;
@@ -200,11 +242,7 @@ export function HistoryTab() {
                 <button
                   type="button"
                   class="item"
-                  onClick={async () => {
-                    if (item.type === 'body') undoToast(common.deleted, await remove('body', item.row.id));
-                    else setOpen(item);
-                  }}
-                  aria-label={item.type === 'body' ? `${title} ${value}: ${common.delete}` : undefined}
+                  onClick={() => setOpen(item)}
                 >
                   {content}
                 </button>
@@ -219,6 +257,7 @@ export function HistoryTab() {
         </Button>
       )}
       {open?.type === 'sets' && <SetSheet set={open.row} onClose={() => setOpen(undefined)} />}
+      {open?.type === 'body' && <BodyEditSheet row={open.row} onClose={() => setOpen(undefined)} />}
       {open?.type === 'sessions' && <SessionSheet session={open.row} onClose={() => setOpen(undefined)} />}
     </div>
   );

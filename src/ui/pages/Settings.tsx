@@ -1,7 +1,7 @@
 /** All settings, backup, import and deleting (chapter 4 and 12). */
 import { useEffect, useState } from 'preact/hooks';
 import { profile } from '../../data/store';
-import { getMeta, saveProfile, wipeAll } from '../../data/repo';
+import { getMeta, saveProfile, toggleEquipment, wipeAll } from '../../data/repo';
 import { applyImport, createBackup, csvFiles, markBackupDone, previewImport, type ImportPreview } from '../../data/backup';
 import { parseImport, type ParsedImport, type TableName } from '../../domain/backup';
 import { energyTargets } from '../../domain/nutrition';
@@ -180,9 +180,9 @@ export function SettingsPage() {
   const targets = energyTargets({ ...p, kcalTargetOverride: undefined, proteinTargetOverride: undefined });
   const year = new Date().getFullYear();
 
-  const toggleEquipment = (item: Equipment) => {
+  const toggle = (item: Equipment) => {
     haptics.tap();
-    save({ equipment: p.equipment.includes(item) ? p.equipment.filter((e) => e !== item) : [...p.equipment, item] });
+    void toggleEquipment(item);
   };
 
   return (
@@ -197,7 +197,7 @@ export function SettingsPage() {
               <NumberInput value={p.birthYear} onChange={(birthYear) => save({ birthYear })} min={1900} max={year - 5} integer label={onboarding.birthYear} />
             </Field>
             <Field label={onboarding.height}>
-              <NumberInput value={p.heightCm} onChange={(heightCm) => save({ heightCm })} unit="cm" min={100} max={250} label={onboarding.height} />
+              <NumberInput value={p.heightCm} onChange={(heightCm) => save({ heightCm })} unit="cm" min={100} max={250} integer label={onboarding.height} />
             </Field>
             <Field label={onboarding.weight}>
               <NumberInput value={p.weightKg} onChange={(weightKg) => save({ weightKg })} unit="kg" min={30} max={300} label={onboarding.weight} />
@@ -206,7 +206,7 @@ export function SettingsPage() {
           <p class="small muted">{onboarding.sex}</p>
           <Segmented
             label={onboarding.sex}
-            value={p.sex ?? 'x'}
+            value={p.sex}
             onChange={(sex) => save({ sex })}
             options={[
               { value: 'w', label: onboarding.sexW },
@@ -230,7 +230,7 @@ export function SettingsPage() {
             options={(['none', 'mild', 'joint'] as const).map((v) => ({ value: v, label: text.wristOptions[v] }))}
           />
           <Switch label={text.micro} hint={text.microHint} checked={p.microSets} onChange={(microSets) => save({ microSets })} />
-          <a class="small" href={href('plan')}>
+          <a class="small tap-link" href={href('plan')}>
             {text.days}
           </a>
         </div>
@@ -238,7 +238,7 @@ export function SettingsPage() {
         <p class="small muted">{onboarding.equipHint}</p>
         <div class="gear-grid">
           {EQUIPMENT.map((item) => (
-            <button key={item} type="button" class="gear" aria-pressed={p.equipment.includes(item)} onClick={() => toggleEquipment(item)}>
+            <button key={item} type="button" class="gear" aria-pressed={p.equipment.includes(item)} onClick={() => toggle(item)}>
               <Icon name={p.equipment.includes(item) ? 'check' : 'plus'} size={18} />
               <span>{equipmentText[item]}</span>
             </button>
@@ -352,7 +352,7 @@ export function SettingsPage() {
           <Button block icon="target" href={href('zaehler', { calibrate: 1 })}>
             {text.calibrate}
           </Button>
-          <a class="small" href={href('infos')}>
+          <a class="small tap-link" href={href('infos')}>
             {text.cameraLimits}
           </a>
         </div>

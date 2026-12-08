@@ -83,6 +83,11 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
 }
+@media (max-width: 360px) {
+  .weekdays {
+    gap: 2px;
+  }
+}
 .weekdays button {
   min-height: 56px;
   border-radius: var(--r-control);
@@ -389,6 +394,9 @@ a.banner {
 }
 .search {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
 }
 .search > svg {
   position: absolute;
@@ -399,6 +407,8 @@ a.banner {
   pointer-events: none;
 }
 .search .input {
+  flex: 1;
+  min-width: 0;
   padding-left: 44px;
 }
 .exercise-grid {

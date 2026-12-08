@@ -81,3 +81,26 @@
 :root[data-motion='reduced'] .lucky.spinning .lucky-pointer {
   animation: none;
 }
+
+/* Text links that are tapped with a finger. */
+.tap-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Direction of a list must win over the general entrance animation. */
+.enter > .slide-next {
+  animation-name: slide-from-right;
+}
+.enter > .slide-prev {
+  animation-name: slide-from-left;
+}
+.item-icon.accent {
+  color: var(--accent-hot);
+}
+/* A long name may take two lines instead of being cut off. */
+.home-head .greeting {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

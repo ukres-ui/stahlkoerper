@@ -6,13 +6,13 @@ import { addDays, weekStart, weekday } from '../../domain/dates';
 import { buildCalendar } from '../../domain/ics';
 import { planWarnings, planWeek, swapDays, weekTemplate, type PlannedDay } from '../../domain/schedule';
 import type { DayKey, DayPlanType, Weekday } from '../../domain/types';
-import { common, dayType, plan as text } from '../../i18n/de';
+import { common, dayType, plan as text, onboarding } from '../../i18n/de';
 import { date, dayMonth, longDay, WEEKDAYS_LONG, WEEKDAYS_SHORT } from '../../i18n/format';
 import { shareFiles, textFile } from '../../services/share';
 import { haptics } from '../../services/haptics';
 import { sounds } from '../../services/audio';
 import { Banner, Button, Chips, Field, IconButton, Page, Section, Segmented } from '../components/base';
-import { Sheet, toast } from '../components/overlay';
+import { Sheet, toast, confirmDialog } from '../components/overlay';
 import { Icon, type IconName } from '../design/icons';
 
 const TYPE_ICON: Record<DayPlanType, IconName> = {
@@ -73,6 +73,16 @@ export function PlanPage() {
     const url = `${location.origin}${import.meta.env.BASE_URL}`;
     const ics = buildCalendar(events, profile.value.reminderTime, new Date(), url, text.calendarAlarm);
     void shareFiles([textFile('stahlkoerper-training.ics', ics, 'text/calendar')]);
+  };
+
+  const toggleDay = async (day: Weekday) => {
+    const current = profile.value.trainingDays;
+    const days = current.includes(day) ? current.filter((x) => x !== day) : [...current, day];
+    if (days.length < 2) return toast(onboarding.daysTooFew);
+    if (days.length > 6) return toast(onboarding.daysTooMany);
+    const moved = Object.keys(state.overrides).some((k) => k >= d.today);
+    if (moved && !(await confirmDialog({ title: text.daysChange, text: text.daysChangeText }))) return;
+    await saveProfile({ trainingDays: days.sort((a, b) => a - b) });
   };
 
   return (
@@ -138,13 +148,7 @@ export function PlanPage() {
           label={text.days}
           options={WEEKDAYS_SHORT.map((label, i) => ({ value: String(i), label }))}
           selected={profile.value.trainingDays.map(String)}
-          onToggle={(v) => {
-            const day = Number(v) as Weekday;
-            const days = profile.value.trainingDays.includes(day)
-              ? profile.value.trainingDays.filter((x) => x !== day)
-              : [...profile.value.trainingDays, day];
-            if (days.length) void saveProfile({ trainingDays: days.sort((a, b) => a - b) });
-          }}
+          onToggle={(v) => void toggleDay(Number(v) as Weekday)}
         />
       </Section>
 

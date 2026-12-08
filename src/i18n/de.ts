@@ -16,6 +16,8 @@ export const common = {
   undo: 'Rückgängig',
   more: 'Mehr',
   less: 'Weniger',
+  range: (min: string, max: string) => `Bitte zwischen ${min} und ${max}`,
+  atLeast: (min: string) => `Bitte mindestens ${min}`,
   save: 'Speichern',
   delete: 'Löschen',
   edit: 'Bearbeiten',
@@ -119,6 +121,8 @@ export const home = {
     `Aktuell ${plural(current, 'Tag', 'Tage')} in Folge, Bestwert ${longest}. Serienschutz: ${shields} von 2.`,
   streakOpen: (n: number) => (n > 0 ? `Heute dran, dann sind es ${n + 1} Tage.` : 'Heute ist ein guter Tag für Tag 1.'),
   streakDone: (n: number) => `Erledigt. ${plural(n, 'Tag', 'Tage')} in Folge.`,
+  streakRest: (n: number) =>
+    n > 0 ? `Heute ist Pause. Deine Serie steht bei ${plural(n, 'Tag', 'Tagen')}.` : 'Heute ist Pause. Am nächsten Trainingstag startet die Serie.',
   streakBroken: 'Die Serie ist weg, dein Fortschritt nicht.',
   shieldUsed: 'Ein Serienschutz hat einen verpassten Tag gerettet.',
   today: 'Heute',
@@ -173,7 +177,10 @@ export const home = {
   resume: 'Fortsetzen',
   discard: 'Verwerfen',
   saveAsIs: 'So speichern',
-  implausible: (n: number) => `${plural(n, 'Eintrag wirkt', 'Einträge wirken')} wie ein Tippfehler und zählt nicht. Im Verlauf kannst du ihn korrigieren.`,
+  implausible: (n: number) =>
+    n === 1
+      ? '1 Eintrag wirkt wie ein Tippfehler und zählt nicht. Im Verlauf kannst du ihn korrigieren.'
+      : `${n} Einträge wirken wie Tippfehler und zählen nicht. Im Verlauf kannst du sie korrigieren.`,
 };
 
 export const onboarding = {
@@ -643,7 +650,7 @@ export const food = {
   search: 'Suchen',
   quick: 'Schnell',
   own: 'Eigenes',
-  addTo: (m: string) => `Zu ${m} hinzufügen`,
+  addTo: (m: string) => `Hinzufügen: ${m}`,
   emptyDay: 'Noch nichts eingetragen',
   repeatYesterday: 'Wie gestern',
   repeated: 'Von gestern übernommen',
@@ -695,7 +702,7 @@ export const food = {
   waistLabel: 'Taille',
   trend: (v: string) => `${v} im 7-Tage-Trend`,
   noTargets:
-    'Unter 18 zeige ich keine Kalorienziele. Iss ausreichend und abwechslungsreich und sprich bei Fragen mit Eltern oder Arzt.',
+    'Bis einschließlich 18 zeige ich keine Kalorienziele. Iss ausreichend und abwechslungsreich und sprich bei Fragen mit Eltern oder Arzt.',
   defaults: 'Das Ziel ist ein Standardwert. Mit Gewicht, Größe und Alter wird es persönlich.',
   addBody: 'Körperdaten ergänzen',
   floored: 'Das Ziel wurde auf 1500 kcal angehoben. Weniger empfehle ich nicht.',
@@ -746,6 +753,8 @@ export const progress = {
   deloadMark: 'Entlastung',
   heatmap: 'Aktivität der letzten 12 Monate',
   heatLess: 'wenig',
+  heatValue: (minutes: number, sets: number) =>
+    [minutes || !sets ? `${minutes} min` : '', sets ? plural(sets, 'Satz', 'Sätze') : ''].filter(Boolean).join(', '),
   heatMore: 'viel',
   cardioKm: 'Kilometer je Woche',
   cardioMin: 'Ausdauer-Minuten je Woche',
@@ -774,7 +783,7 @@ export const progress = {
     volume: 'Nach der ersten Woche mit Liegestützen steht hier ein Balken.',
     cardio: 'Trag eine Ausdauer-Einheit ein.',
     pace: 'Zeichne einen Lauf auf.',
-    weight: 'Trag dein Gewicht unter Essen oder hier ein.',
+    weight: 'Trag dein Gewicht unter Essen ein, dann wächst hier die Kurve.',
     food: 'Trag Essen ein, dann siehst du den Verlauf.',
     quality: 'Zähle einen Satz mit der Kamera.',
   },
@@ -1016,6 +1025,8 @@ export const plan = {
   days: 'Trainingstage',
   vacation: 'Urlaub oder Pause',
   vacationText: 'Der Plan ruht und deine Serie bleibt geschützt. Danach steigst du sanft wieder ein.',
+  daysChange: 'Trainingstage ändern?',
+  daysChangeText: 'Verschobene Tage ab heute werden dabei zurückgesetzt.',
   from: 'Von',
   to: 'Bis',
   addVacation: 'Pause eintragen',

@@ -6,7 +6,7 @@ import { progress as text } from '../../i18n/de';
 import { date, shortMonth } from '../../i18n/format';
 import { ChartCard } from './Charts';
 
-export function Heatmap({ today, values, describe }: { today: DayKey; values: Map<DayKey, number>; describe: (value: number) => string }) {
+export function Heatmap({ today, values, describe }: { today: DayKey; values: Map<DayKey, number>; describe: (day: DayKey) => string }) {
   const [active, setActive] = useState<DayKey>();
   const scroller = useRef<HTMLDivElement>(null);
   const weeks = 53;
@@ -45,8 +45,8 @@ export function Heatmap({ today, values, describe }: { today: DayKey; values: Ma
       title={text.heatmap}
       hint=""
       empty={false}
-      readout={`${describe(values.get(current) ?? 0)}, ${date(current)}`}
-      rows={cells.filter((c) => c.value > 0).map((c) => [date(c.day), describe(c.value)])}
+      readout={`${describe(current)}, ${date(current)}`}
+      rows={cells.filter((c) => c.value > 0).map((c) => [date(c.day), describe(c.day)])}
       footer={
         <p class="heat-legend tiny muted" aria-hidden="true">
           {text.heatLess}

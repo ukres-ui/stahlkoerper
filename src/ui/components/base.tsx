@@ -264,16 +264,24 @@ export function NumberInput({
   autoFocus?: boolean;
 }) {
   const [text, setText] = useState(inputValue(value));
+  const [rejected, setRejected] = useState(false);
   const focused = useRef(false);
+  /** Value before editing, restored when the new input is out of range. */
+  const before = useRef(value);
   useEffect(() => {
-    if (!focused.current) setText(inputValue(value));
+    if (focused.current) return;
+    setText(inputValue(value));
+    setRejected(false);
   }, [value]);
 
+  /** The number as typed, and whether it lies within the allowed range. */
   const interpret = (raw: string) => {
-    const parsed = parseNumber(raw);
+    let parsed = parseNumber(raw);
     if (parsed === undefined) return undefined;
-    const clamped = Math.min(max ?? Infinity, Math.max(min, parsed));
-    return integer ? Math.round(clamped) : clamped;
+    // A body height typed in metres ("1,80").
+    if (unit === 'cm' && min >= 100 && parsed < 3 && /[.,]/.test(raw)) parsed *= 100;
+    const n = integer ? Math.round(parsed) : parsed;
+    return { n, ok: n >= min && (max === undefined || n <= max) };
   };
   const input = (
     <input
@@ -285,31 +293,50 @@ export function NumberInput({
       placeholder={placeholder}
       aria-label={label}
       autoFocus={autoFocus}
+      aria-invalid={rejected || undefined}
       onFocus={(e) => {
         focused.current = true;
+        before.current = value;
         e.currentTarget.select();
       }}
       onInput={(e) => {
         setText(e.currentTarget.value);
+        setRejected(false);
         const next = interpret(e.currentTarget.value);
-        if (next !== undefined || !e.currentTarget.value) onChange(next);
+        if (next?.ok) onChange(next.n);
+        else if (!e.currentTarget.value) onChange(undefined);
       }}
       onBlur={() => {
         focused.current = false;
         const next = interpret(text);
-        setText(inputValue(next));
-        onChange(next);
+        if (next && !next.ok) {
+          setRejected(true);
+          onChange(before.current);
+          return;
+        }
+        setText(inputValue(next?.n));
+        onChange(next?.n);
       }}
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
     />
   );
-  return unit ? (
+  const field = unit ? (
     <div class="input-unit">
       {input}
       <em>{unit}</em>
     </div>
   ) : (
     input
+  );
+  return (
+    <>
+      {field}
+      {rejected && (
+        <small class="bad" role="alert">
+          {max === undefined ? common.atLeast(inputValue(min)) : common.range(inputValue(min), inputValue(max))}
+        </small>
+      )}
+    </>
   );
 }
 
@@ -344,17 +371,14 @@ export function Segmented<T extends string>({
   label,
 }: {
   options: { value: T; label: string }[];
-  value: T;
+  value: T | undefined;
   onChange: (v: T) => void;
   label: string;
 }) {
-  const index = Math.max(
-    0,
-    options.findIndex((o) => o.value === value),
-  );
+  const index = options.findIndex((o) => o.value === value);
   return (
     <div class="segmented" role="group" aria-label={label}>
-      <i style={{ width: `calc((100% - 8px) / ${options.length})`, translate: `${index * 100}% 0` }} />
+      {index >= 0 && <i style={{ width: `calc((100% - 8px) / ${options.length})`, translate: `${index * 100}% 0` }} />}
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
           {o.label}
@@ -439,9 +463,15 @@ export function Stepper({
         onInput={(e) => {
           setText(e.currentTarget.value);
           const n = parseNumber(e.currentTarget.value);
-          if (n !== undefined) set(Math.round(n));
+          // "3" on the way to "3000" must not jump to the minimum.
+          if (n !== undefined && n >= min && n <= max) set(Math.round(n));
         }}
-        onBlur={() => setText(String(value))}
+        onBlur={() => {
+          const n = parseNumber(text);
+          const next = n === undefined ? value : Math.min(max, Math.max(min, Math.round(n)));
+          if (next !== value) set(next);
+          setText(String(next));
+        }}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
       <button

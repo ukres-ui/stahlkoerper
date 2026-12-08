@@ -25,8 +25,7 @@ export function OnboardingPage() {
   const [weight, setWeight] = useState<number | undefined>(initial.weightKg);
   const [height, setHeight] = useState<number | undefined>(initial.heightCm);
   const [birthYear, setBirthYear] = useState<number | undefined>(initial.birthYear);
-  const [sex, setSex] = useState<Sex>(initial.sex ?? 'm');
-  const [sexTouched, setSexTouched] = useState(!!initial.sex);
+  const [sex, setSex] = useState<Sex | undefined>(initial.sex);
   const [days, setDays] = useState<Weekday[]>(initial.trainingDays);
   const [gear, setGear] = useState<Equipment[]>(initial.equipment);
   const current = STEPS[step]!;
@@ -47,7 +46,7 @@ export function OnboardingPage() {
       startMaxPushups: skipAll || unknown ? 0 : max,
       heightCm: skipAll ? undefined : height,
       birthYear: skipAll ? undefined : birthYear,
-      sex: sexTouched ? sex : undefined,
+      sex,
       trainingDays: daysError || skipAll ? [0, 2, 4] : [...days].sort((a, b) => a - b),
       equipment: skipAll ? [] : gear,
       onboardedAt: Date.now(),
@@ -129,22 +128,19 @@ export function OnboardingPage() {
             <p class="muted">{text.bodyHint}</p>
             <div class="grid-2">
               <Field label={text.weight}>
-                <NumberInput value={weight} onChange={setWeight} unit="kg" max={350} label={text.weight} />
+                <NumberInput value={weight} onChange={setWeight} unit="kg" min={30} max={300} label={text.weight} />
               </Field>
               <Field label={text.height}>
-                <NumberInput value={height} onChange={setHeight} unit="cm" max={250} integer label={text.height} />
+                <NumberInput value={height} onChange={setHeight} unit="cm" min={100} max={250} integer label={text.height} />
               </Field>
             </div>
             <Field label={text.birthYear}>
-              <NumberInput value={birthYear} onChange={setBirthYear} max={new Date().getFullYear()} integer label={text.birthYear} />
+              <NumberInput value={birthYear} onChange={setBirthYear} min={1900} max={new Date().getFullYear() - 5} integer label={text.birthYear} />
             </Field>
             <Segmented
               label={text.sex}
               value={sex}
-              onChange={(v) => {
-                setSex(v);
-                setSexTouched(true);
-              }}
+              onChange={setSex}
               options={[
                 { value: 'm', label: text.sexM },
                 { value: 'w', label: text.sexW },

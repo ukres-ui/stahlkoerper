@@ -102,7 +102,14 @@ export function ChartsTab() {
   const add = (day: DayKey, value: number) => activity.set(day, (activity.get(day) ?? 0) + value);
   for (const s of data.sessions) add(s.day, s.activeSeconds / 60);
   for (const c of data.cardio) add(c.day, c.movingSeconds / 60);
-  for (const s of data.sets) if (!s.sessionId) add(s.day, 1);
+  const minutesByDay = new Map(activity);
+  const looseSets = new Map<DayKey, number>();
+  for (const s of data.sets) {
+    if (s.sessionId) continue;
+    // A single set weighs like a minute for the colour, but is shown as a set.
+    add(s.day, 1);
+    looseSets.set(s.day, (looseSets.get(s.day) ?? 0) + 1);
+  }
 
   const muscles: Partial<Record<Muscle, number>> = {};
   const monday = weekStart(today);
@@ -150,7 +157,11 @@ export function ChartsTab() {
           mark: deloadWeeks.has(w.from) ? text.deloadMark : undefined,
         }))}
       />
-      <Heatmap today={today} values={activity} describe={(v) => `${num(v)} min`} />
+      <Heatmap
+        today={today}
+        values={activity}
+        describe={(day) => text.heatValue(Math.round(minutesByDay.get(day) ?? 0), looseSets.get(day) ?? 0)}
+      />
       <MuscleMap sets={muscles} />
       <BarChart title={text.cardioKm} hint={text.chartEmptyHint.cardio} tone="steel" bars={km.map((w) => ({ label: dayMonth(w.from), value: w.value, text: `${fixed(w.value, 1)} km` }))} />
       <BarChart title={text.cardioMin} hint={text.chartEmptyHint.cardio} tone="steel" bars={minutes.map((w) => ({ label: dayMonth(w.from), value: w.value, text: `${num(w.value)} min` }))} />

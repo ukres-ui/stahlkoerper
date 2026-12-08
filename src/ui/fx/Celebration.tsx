@@ -108,9 +108,13 @@ function Card({ item }: { item: Celebration }) {
   );
 }
 
+const keys = new WeakMap<object, number>();
+let lastKey = 0;
+const keyOf = (item: object) => keys.get(item) ?? (keys.set(item, ++lastKey), lastKey);
+
 export function CelebrationHost() {
   const item = celebrations.value[0];
   // Wait until a running workout is over.
   if (!item || busy.value || !derived.value) return null;
-  return createPortal(<Card item={item} key={`${celebrations.value.length}-${item.type}`} />, document.body);
+  return createPortal(<Card item={item} key={keyOf(item)} />, document.body);
 }

@@ -87,7 +87,11 @@ function Header() {
           <div class="center">
             <Icon name="flame" size={72} filled class="accent flame" />
           </div>
-          <p class="lead center">{d.streak.todayOpen ? text.streakOpen(d.streak.current) : text.streakDone(d.streak.current)}</p>
+          <p class="lead center">{d.streak.todayOpen
+              ? text.streakOpen(d.streak.current)
+              : d.stats.activeDays.has(d.today)
+                ? text.streakDone(d.streak.current)
+                : text.streakRest(d.streak.current)}</p>
           <p class="muted">{text.streakInfo(d.streak.current, d.streak.longest, d.streak.shields)}</p>
           <div class="row">
             {Array.from({ length: 2 }, (_, i) => (
@@ -586,7 +590,7 @@ function Week() {
     <Section
       title={text.week}
       action={
-        <a class="small" href={href('plan')}>
+        <a class="small tap-link" href={href('plan')}>
           {text.weekPlanLink}
         </a>
       }

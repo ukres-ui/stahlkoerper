@@ -1,5 +1,5 @@
 /** Daily nutrition: energy and protein, water, meals and body values (chapter 8). */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useState, useRef } from 'preact/hooks';
 import { appData, derived, foods, profile, templates } from '../../data/store';
 import { addFoodEntries, remove, saveBody, saveProfile, saveTemplate } from '../../data/repo';
 import { builtinFoods } from '../../data/builtin-foods';
@@ -125,12 +125,17 @@ function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (op
   const entries = appData.value.food.filter((e) => e.day === day && e.meal === meal);
   const yesterday = appData.value.food.filter((e) => e.day === addDays(day, -1) && e.meal === meal);
   const total = sumEntries(entries);
+  const repeating = useRef(false);
 
   const repeat = async () => {
+    // A double tap must not copy the meal twice.
+    if (repeating.current) return;
+    repeating.current = true;
     await addFoodEntries(
       yesterday.map((e) => ({ day, at: Date.now(), foodId: e.foodId, grams: e.grams, meal, snapshot: e.snapshot, name: e.name })),
     );
     toast(text.repeated);
+    repeating.current = false;
   };
 
   return (
@@ -203,6 +208,7 @@ function TemplateNameSheet({ meal, day, onClose }: { meal: Meal; day: DayKey; on
 
 function TemplatesSheet({ day, onClose }: { day: DayKey; onClose: () => void }) {
   const meal = mealAt(new Date());
+  const adding = useRef(false);
   return (
     <Sheet title={text.templates} onClose={onClose}>
       {templates.value.length === 0 && <p class="muted">{text.noTemplates}</p>}
@@ -213,6 +219,8 @@ function TemplatesSheet({ day, onClose }: { day: DayKey; onClose: () => void }) 
               type="button"
               class="item grow"
               onClick={async () => {
+                if (adding.current) return;
+                adding.current = true;
                 await addFoodEntries(t.items.map((i) => ({ ...i, day, at: Date.now(), meal })));
                 toast(text.templateAdded);
                 onClose();
@@ -404,7 +412,19 @@ export function FoodPage() {
       {open?.kind === 'search' && <SearchSheet day={day} meal={open.meal} onClose={close} />}
       {open?.kind === 'quick' && <QuickSheet day={day} meal={open.meal} onClose={close} />}
       {open?.kind === 'own' && <CustomFoodSheet onClose={close} onSaved={close} />}
-      {open?.kind === 'entry' && (
+      {open?.kind === 'entry' && open.entry.foodId === 'quick' && (
+        <QuickSheet
+          entry={open.entry}
+          day={day}
+          meal={open.entry.meal}
+          onClose={close}
+          onDelete={async () => {
+            close();
+            undoToast(common.deleted, await remove('food', open.entry.id));
+          }}
+        />
+      )}
+      {open?.kind === 'entry' && open.entry.foodId !== 'quick' && (
         <AmountSheet
           item={open.item}
           entry={open.entry}
