@@ -69,6 +69,10 @@ export interface Profile {
   /** Audible despite the mute switch, at the price of pausing other music. */
   soundOverMute?: boolean;
   speech: boolean;
+  /** 'tones' keeps the music of other apps running, 'key' speaks only important announcements, 'full' also counts aloud. */
+  speechMode?: 'tones' | 'key' | 'full';
+  voiceName?: string;
+  speechRate?: number;
   haptics: boolean;
   coach: boolean;
   theme: Theme;

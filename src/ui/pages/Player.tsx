@@ -10,6 +10,8 @@ import { stepsKcal, stretching, warmup, estimateMinutes, type WorkoutStep } from
 import { ALL_PUSHUPS } from '../../domain/exercises';
 import { toDayKey } from '../../domain/dates';
 import { DEFAULT_WEIGHT_KG } from '../../domain/energy';
+import { energyTargets, trainingBonus } from '../../domain/nutrition';
+import { outlook, pushHistory } from '../../domain/plan';
 import type { SessionPlanSnapshot, WristPain } from '../../domain/types';
 import { common, player as text, rpe as rpeText } from '../../i18n/de';
 import { exerciseName, exerciseText } from '../../i18n/exercises.de';
@@ -23,6 +25,7 @@ import { keepScreenOn } from '../../services/wakelock';
 import { Button, CountUp, IconButton, Stat, Stepper } from '../components/base';
 import { confirmDialog, Sheet, dialogOpen } from '../components/overlay';
 import { Countdown } from '../components/Countdown';
+import { SpeechChip } from '../components/SpeechChip';
 import { TimerRing } from '../components/TimerRing';
 import { Icon } from '../design/icons';
 import { Figure, FigureThumb } from '../figure/Figure';
@@ -164,11 +167,11 @@ function TimedStep({ step, paused, onDone }: { step: WorkoutStep; paused: boolea
     (s) => {
       if (s <= 3 && s > 0) {
         sounds.tick();
-        speak(String(s), { interrupt: true, rate: 1.2 });
+        speak(String(s), { interrupt: true, rate: 1.2, priority: 'count' });
       }
-      if (total >= 30 && s === Math.round(total / 2)) speak(text.halfway);
+      if (total >= 30 && s === Math.round(total / 2)) speak(text.halfway, { priority: 'count' });
       if (profile.value.coach && total >= 30 && s === 10) {
-        speak(text.coach[Math.floor(Math.random() * text.coach.length)]!);
+        speak(text.coach[Math.floor(Math.random() * text.coach.length)]!, { priority: 'count' });
       }
     },
   );
@@ -207,7 +210,7 @@ function RepStep({
     sounds.rep(next);
     haptics.rep();
     burstAt(event.clientX, event.clientY, 8);
-    speak(String(next), { interrupt: true, rate: 1.3 });
+    speak(String(next), { interrupt: true, rate: 1.3, priority: 'count' });
   };
 
   return (
@@ -336,6 +339,18 @@ function Summary({ state }: { state: PlayerState }) {
   const reps = results.reduce((a, r) => a + (r.reps ?? 0), 0);
   const record = d.stats.record > state.startRecord ? d.stats.record : undefined;
   const gained = Math.max(0, d.xp.total - state.startXp);
+  const p = profile.value;
+
+  // What this result changes: the same rules the planner uses for the next session of this kind.
+  const history = pushHistory(appData.value.sessions, appData.value.sets);
+  const item = session ? history.find((h) => h.at === session.startedAt) : undefined;
+  const next = item ? outlook(history, item) : undefined;
+  const planned = state.plan ? state.plan.targets.reduce((a, t) => a + t, 0) : 0;
+  const mine = appData.value.sets.filter((s) => s.sessionId === state.sessionId);
+  const valid = mine.reduce((a, s) => a + (s.validReps ?? 0), 0);
+  const counted = valid + mine.reduce((a, s) => a + (s.invalidReps ?? 0), 0);
+  const bonus = session ? trainingBonus(session.kcal, p.trainingCredit) : 0;
+  const needRating = next === 'progress' && rating === undefined;
 
   useEffect(() => {
     sounds.success();
@@ -370,6 +385,20 @@ function Summary({ state }: { state: PlayerState }) {
         />
       </div>
 
+      {(next || (item && planned > 0)) && (
+        <section class="panel stack-s" aria-live="polite">
+          <h3>{text.review.title}</h3>
+          {item && planned > 0 && <p class="small">{text.review.result(item.done.reduce((a, n) => a + n, 0), planned)}</p>}
+          {counted > 0 && <p class="small">{text.review.form(valid, counted)}</p>}
+          {next && <p class="small">{needRating ? text.review.askRpe : text.review.outlook[next]}</p>}
+          {p.foodEnabled && (
+            <p class="small muted">
+              {text.review.food(bonus, energyTargets(p).protein)} <a href={href('essen')}>{text.review.foodLink}</a>
+            </p>
+          )}
+        </section>
+      )}
+
       <section class="stack-s">
         <h3>{text.howHard}</h3>
         <div class="rpe" role="group" aria-label={text.howHard}>
@@ -383,6 +412,8 @@ function Summary({ state }: { state: PlayerState }) {
               onClick={() => {
                 setRating(n);
                 sounds.tap();
+                // Saved at once, so the review above shows what this rating changes.
+                if (session) void updateSession(session.id, { rpe: n });
               }}
             >
               {n}
@@ -593,6 +624,7 @@ function Runner({ initial }: { initial: PlayerState }) {
         <IconButton icon="close" label={common.close} onClick={() => void quit()} />
         <div class="grow center">
           <p class="item-title">{state.title}</p>
+          <SpeechChip />
           <p class="tiny muted">
             {step.phase === 'warmup' ? text.warmup : step.phase === 'stretch' ? text.stretch : step.round ? text.round(step.round, step.rounds!) : text.step(state.index + 1, state.steps.length)}
           </p>

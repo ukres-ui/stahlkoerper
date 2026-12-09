@@ -246,6 +246,24 @@ const scale = (targets: number[], factor: number) => targets.map((t) => Math.max
 const isSuccess = (h: PushHistoryItem) => h.targets.every((t, i) => (h.done[i] ?? 0) >= t);
 const isMiss = (h: PushHistoryItem) => h.targets.some((t, i) => (h.done[i] ?? 0) < t * PLAN.failShare);
 
+export type Outlook = 'progress' | 'repeatHard' | 'repeatMiss' | 'repeat' | 'reset' | 'newMax' | 'deload';
+
+/**
+ * What the planner will do with the next session of the same kind after `item`. Uses the same rules as
+ * `nextSession`, so the summary screen can tell the truth about what a result changes.
+ */
+export function outlook(history: PushHistoryItem[], item: PushHistoryItem): Outlook {
+  if (item.kind === 'test') return 'newMax';
+  if (item.deload) return 'deload';
+  if (isMiss(item)) {
+    const sameKind = history.filter((h) => h.kind === item.kind && !h.deload && h.at <= item.at);
+    const before = sameKind[sameKind.length - 2];
+    return before && isMiss(before) ? 'reset' : 'repeatMiss';
+  }
+  if (isSuccess(item)) return (item.rpe ?? 7) <= 8 ? 'progress' : 'repeatHard';
+  return 'repeat';
+}
+
 /** Spreads `total` over `count` sets as evenly as possible, larger sets first. */
 export function spread(total: number, count: number): number[] {
   const base = Math.floor(total / count);

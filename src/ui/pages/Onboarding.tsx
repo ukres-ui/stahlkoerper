@@ -5,11 +5,12 @@ import { profile } from '../../data/store';
 import { phaseFor } from '../../domain/plan';
 import { toDayKey } from '../../domain/dates';
 import { EQUIPMENT, type Equipment, type Sex, type Weekday } from '../../domain/types';
-import { common, equipment as equipmentText, onboarding as text, phaseName } from '../../i18n/de';
+import { account as accountText, common, equipment as equipmentText, onboarding as text, phaseName } from '../../i18n/de';
 import { WEEKDAYS_LONG, WEEKDAYS_SHORT } from '../../i18n/format';
 import { navigate, href } from '../../app/router';
 import { unlockAudio, sounds } from '../../services/audio';
 import { Button, Field, NumberInput, Segmented, Stepper, TextInput } from '../components/base';
+import { AccountSheet } from '../components/AccountSheet';
 import { Logo } from '../components/Logo';
 import { Icon } from '../design/icons';
 import { Embers } from '../fx/Embers';
@@ -19,6 +20,7 @@ const STEPS = ['welcome', 'max', 'body', 'days', 'equipment', 'summary'] as cons
 export function OnboardingPage() {
   const initial = profile.value;
   const [step, setStep] = useState(0);
+  const [login, setLogin] = useState(false);
   const [name, setName] = useState(initial.name);
   const [max, setMax] = useState(10);
   const [unknown, setUnknown] = useState(false);
@@ -233,6 +235,12 @@ export function OnboardingPage() {
               {text.skipAll}
             </Button>
             <p class="center small muted">
+              {accountText.haveAccount}{' '}
+              <button type="button" class="link-btn" onClick={() => setLogin(true)}>
+                {accountText.login}
+              </button>
+            </p>
+            <p class="center small muted">
               {text.imported} <a href={href('einstellungen', { import: 1 })}>{text.importLink}</a>
             </p>
           </>
@@ -250,6 +258,7 @@ export function OnboardingPage() {
           </Button>
         )}
       </footer>
+      {login && <AccountSheet initialMode="login" onClose={() => setLogin(false)} />}
     </main>
   );
 }

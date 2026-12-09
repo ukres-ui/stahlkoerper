@@ -7,15 +7,17 @@ import { parseImport, type ParsedImport, type TableName } from '../../domain/bac
 import { energyTargets } from '../../domain/nutrition';
 import { toDayKey } from '../../domain/dates';
 import { EQUIPMENT, type Equipment, type Profile } from '../../domain/types';
-import { common, equipment as equipmentText, importer, onboarding, settings as text } from '../../i18n/de';
-import { date, grams, kcal, num } from '../../i18n/format';
+import { account as accountSignal, logout, serverConfigured, syncNow, syncStatus } from '../../data/account';
+import { account as accountText, common, equipment as equipmentText, importer, onboarding, settings as text } from '../../i18n/de';
+import { date, grams, kcal, num, time } from '../../i18n/format';
 import { href, navigate, route } from '../../app/router';
 import { requestPersistence, storageInfo, textFile } from '../../services/share';
 import { sounds, unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
-import { speak, unlockSpeech } from '../../services/speech';
+import { germanVoices, speak, unlockSpeech } from '../../services/speech';
 import { Banner, Button, Field, NumberInput, Page, Section, Segmented, Stepper, Switch, TextInput } from '../components/base';
 import { confirmDialog, Sheet, toast } from '../components/overlay';
+import { AccountSheet, ServerField } from '../components/AccountSheet';
 import { saveFiles } from '../share/save';
 import { Icon, type IconName } from '../design/icons';
 
@@ -83,6 +85,56 @@ function ImportSheet({ parsed, onClose }: { parsed: ParsedImport; onClose: () =>
         </>
       )}
     </Sheet>
+  );
+}
+
+function AccountSection() {
+  const [sheet, setSheet] = useState<'login' | 'create'>();
+  const who = accountSignal.value;
+  const status = syncStatus.value;
+  const when = who?.syncedAt ? `${date(who.syncedAt)}, ${time(who.syncedAt)}` : '';
+  const statusText =
+    status === 'syncing' ? accountText.status.syncing : status === 'offline' ? accountText.status.offline : status === 'error' ? accountText.status.error : when ? accountText.status.last(when) : accountText.status.never;
+  return (
+    <Section title={accountText.title}>
+      <div class="panel stack-s">
+        {who ? (
+          <>
+            <p class="item-title">{accountText.loggedIn(who.name)}</p>
+            <p class={`small ${status === 'error' ? 'warn' : 'muted'}`} aria-live="polite">
+              {statusText}
+            </p>
+            <div class="row-s wrap">
+              <Button small icon="repeat" disabled={status === 'syncing'} onClick={() => void syncNow()}>
+                {accountText.syncNow}
+              </Button>
+              <Button
+                small
+                variant="quiet"
+                onClick={async () => {
+                  if (await confirmDialog({ title: accountText.logoutTitle, text: accountText.logoutText, confirm: accountText.logout })) void logout();
+                }}
+              >
+                {accountText.logout}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p class="small muted">{accountText.intro}</p>
+            {!serverConfigured() && <Banner tone="warn">{accountText.serverMissing}</Banner>}
+            <div class="row-s wrap">
+              <Button variant="primary" onClick={() => setSheet('login')}>
+                {accountText.login}
+              </Button>
+              <Button onClick={() => setSheet('create')}>{accountText.create}</Button>
+            </div>
+          </>
+        )}
+        {(!serverConfigured() || !who) && <ServerField />}
+      </div>
+      {sheet && <AccountSheet initialMode={sheet} onClose={() => setSheet(undefined)} />}
+    </Section>
   );
 }
 
@@ -191,6 +243,8 @@ export function SettingsPage() {
 
   return (
     <Page title={text.title} backTo="heute">
+      <AccountSection />
+
       <Section title={text.profile}>
         <div class="panel stack-s">
           <Field label={text.name}>
@@ -325,17 +379,48 @@ export function SettingsPage() {
               onChange={(soundOverMute) => save({ soundOverMute })}
             />
           )}
-          <Switch
-            label={text.speech}
-            checked={p.speech}
-            onChange={(speech) => {
-              save({ speech });
-              if (speech) {
-                unlockSpeech();
-                setTimeout(() => speak(text.speech), 80);
-              }
-            }}
-          />
+          <div class="stack-s">
+            <span>
+              {text.speech}
+              <small class="muted block">{text.speechHint}</small>
+            </span>
+            <Segmented
+              label={text.speech}
+              value={p.speechMode ?? 'tones'}
+              onChange={(speechMode) => {
+                save({ speechMode, speech: speechMode !== 'tones' });
+                if (speechMode !== 'tones') {
+                  unlockSpeech(true);
+                  setTimeout(() => speak(text.voiceSample, { force: true }), 80);
+                }
+              }}
+              options={(['tones', 'key', 'full'] as const).map((v) => ({ value: v, label: text.speechModes[v] }))}
+            />
+            {(p.speechMode ?? 'tones') !== 'tones' && (
+              <>
+                <Field label={text.voice}>
+                  <select class="input" value={p.voiceName ?? ''} onChange={(e) => save({ voiceName: e.currentTarget.value || undefined })}>
+                    <option value="">{text.voiceAuto}</option>
+                    {germanVoices().map((v) => (
+                      <option key={v.name} value={v.name}>
+                        {v.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Segmented
+                  label={text.voiceRate}
+                  value={(p.speechRate ?? 1.05) < 1 ? 'slow' : (p.speechRate ?? 1.05) > 1.12 ? 'fast' : 'normal'}
+                  onChange={(v) => save({ speechRate: v === 'slow' ? 0.92 : v === 'fast' ? 1.22 : 1.05 })}
+                  options={(['slow', 'normal', 'fast'] as const).map((v) => ({ value: v, label: text.voiceRates[v] }))}
+                />
+                <Button small icon="volume" onClick={() => setTimeout(() => speak(text.voiceSample, { force: true }), 150)}>
+                  {text.voiceTest}
+                </Button>
+                <p class="tiny muted">{text.voiceTip}</p>
+              </>
+            )}
+          </div>
           <Switch label={text.haptics} hint={text.hapticsHint} checked={p.haptics} onChange={(v) => save({ haptics: v })} />
           <Switch label={text.coach} checked={p.coach} onChange={(coach) => save({ coach })} />
           <Switch label={text.reducedMotion} checked={p.reducedMotion} onChange={(reducedMotion) => save({ reducedMotion })} />

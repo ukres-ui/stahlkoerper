@@ -14,11 +14,11 @@ export function Countdown({ from = 3, onDone, label, paused }: { from?: number; 
     if (value > 0) {
       sounds.tick();
       haptics.tap();
-      speak(String(value), { interrupt: true, rate: 1.2 });
+      speak(String(value), { interrupt: true, rate: 1.2, priority: 'count' });
     } else {
       sounds.go();
       haptics.success();
-      speak(player.go, { interrupt: true });
+      speak(player.go, { interrupt: true, priority: 'count' });
     }
     const timer = setTimeout(() => (value > 0 ? setValue(value - 1) : done.current()), value > 0 ? 1000 : 550);
     return () => clearTimeout(timer);

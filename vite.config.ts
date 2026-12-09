@@ -13,7 +13,7 @@ function cspPlugin(): Plugin {
     "script-src 'self' 'wasm-unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://images.openfoodfacts.org https://tile.openstreetmap.org",
-    "connect-src 'self' https://world.openfoodfacts.org https://tile.openstreetmap.org",
+    "connect-src 'self' https://world.openfoodfacts.org https://tile.openstreetmap.org https://*.workers.dev",
     "font-src 'self'",
     "media-src 'self' blob: mediastream:",
     "worker-src 'self' blob:",

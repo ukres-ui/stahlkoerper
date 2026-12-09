@@ -7,6 +7,7 @@ import '../ui/design/pages.css';
 import { db } from '../data/db';
 import { refresh } from '../data/store';
 import { ensureBaseRows } from '../data/repo';
+import { startAccount } from '../data/account';
 import { App } from './App';
 import { Failure } from './Failure';
 import { startEffects } from './effects';
@@ -27,6 +28,7 @@ async function boot() {
   startRouter();
   startEffects();
   render(<App />, root);
+  void startAccount().catch(() => undefined);
 }
 
 void boot();

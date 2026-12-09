@@ -289,3 +289,16 @@
   background: #121821;
   pointer-events: none;
 }
+
+/* A text button that looks like a link (login on the first screen). */
+.link-btn {
+  background: none;
+  border: 0;
+  padding: var(--sp-2) var(--sp-1);
+  color: var(--accent, var(--green));
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  min-height: 44px;
+}

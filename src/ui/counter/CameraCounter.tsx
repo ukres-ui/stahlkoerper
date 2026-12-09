@@ -20,6 +20,7 @@ import { exerciseName } from '../../i18n/exercises.de';
 import { Button, IconButton } from '../components/base';
 import { confirmDialog, toast } from '../components/overlay';
 import { Countdown } from '../components/Countdown';
+import { SpeechChip } from '../components/SpeechChip';
 import { PlateDial } from '../components/PlateDial';
 import { Icon } from '../design/icons';
 import { confetti } from '../fx/confetti';
@@ -206,7 +207,7 @@ export function CameraCounter({
                   setCount(event.validCount);
                   sounds.rep(event.validCount);
                   haptics.rep();
-                  speak(String(event.validCount), { interrupt: true, rate: 1.35 });
+                  speak(String(event.validCount), { interrupt: true, rate: 1.35, priority: 'count' });
                   if (calibration && event.validCount >= CALIBRATION_REPS) finishRef.current();
                   if (!calibration && target && event.validCount === target) {
                     sounds.success();
@@ -217,13 +218,13 @@ export function CameraCounter({
                   sounds.invalid();
                   const reason = invalidReason[event.rep.reason!];
                   setHint({ text: `${text.invalid}: ${reason}`, tone: 'bad', id: t });
-                  speak(reason, { interrupt: true });
+                  speak(reason, { interrupt: true, priority: 'count' });
                 }
               } else if (event.type === 'warning') {
                 badUntil = t + 1500;
                 haptics.warning();
                 setHint({ text: formWarning[event.warning], tone: 'warn', id: t });
-                speak(formWarning[event.warning], { interrupt: false });
+                speak(formWarning[event.warning], { interrupt: false, priority: 'count' });
               } else if (event.type === 'lost') {
                 setHint({ text: text.lost, tone: 'bad', id: t });
                 speak(text.lost);
@@ -495,6 +496,9 @@ export function CameraCounter({
             {text.viewLabel}: <b>{text.views[check.view]}</b>. {text.viewTips[check.view]}
           </p>
           <FacingChoice facing={facing} onChoose={chooseFacing} compact />
+          <div class="row-s center-row">
+            <SpeechChip />
+          </div>
           {check.seen && check.view !== 'front' && check.view !== 'back' && (
             <p class="small center muted num">
               {(Object.keys(text.joints) as (keyof typeof text.joints)[])

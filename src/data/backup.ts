@@ -118,6 +118,27 @@ export async function applyImport(parsed: ParsedImport, mode: 'merge' | 'replace
   await refresh();
 }
 
+/**
+ * Writes a merged copy after a sync: every row is put, nothing is removed, and the drafts and the account of this
+ * phone stay as they are. Counts as an import, so history that arrives from another device is not celebrated.
+ */
+export async function applyMerged(merged: Backup): Promise<void> {
+  await db.transaction('rw', db.tables, async () => {
+    for (const name of NAMES) {
+      if (name === 'profile' || name === 'plan') continue;
+      const rows = merged.tables[name] as { id: string }[];
+      if (rows.length) await db.table(name).bulkPut(rows);
+    }
+    const profile = merged.tables.profile[0];
+    if (profile) await db.profile.put({ ...defaultProfile(), ...profile, id: 'me' });
+    const plan = merged.tables.plan[0];
+    if (plan) await db.plan.put(plan);
+    await db.meta.put({ key: 'flags', value: merged.flags });
+  });
+  importGeneration.value++;
+  await refresh();
+}
+
 export async function csvFiles(): Promise<{ name: string; content: string }[]> {
   const [sets, cardio, entries, body] = await Promise.all([
     db.sets.orderBy('at').toArray(),

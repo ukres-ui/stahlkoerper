@@ -36,7 +36,7 @@ export function TapCounter({ target, onDone, onCancel }: { target?: number; onDo
     setCount(next);
     sounds.rep(next);
     haptics.rep();
-    speak(String(next), { interrupt: true, rate: 1.35 });
+    speak(String(next), { interrupt: true, rate: 1.35, priority: 'count' });
     burstAt(event.clientX, event.clientY, 12);
   };
 

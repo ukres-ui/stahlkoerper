@@ -34,7 +34,7 @@ export function TempoCounter({ target, onDone, onCancel }: { target?: number; on
         counted.current += 1;
         setCount(counted.current);
         haptics.rep();
-        speak(String(counted.current), { interrupt: true, rate: 1.3 });
+        speak(String(counted.current), { interrupt: true, rate: 1.3, priority: 'count' });
         if (target && counted.current >= target) {
           clearInterval(timer);
           onDone({ source: 'tempo', reps: counted.current, tempoMs: seconds * 1000 });

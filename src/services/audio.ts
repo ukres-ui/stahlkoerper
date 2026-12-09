@@ -3,6 +3,8 @@
 let context: AudioContext | undefined;
 let enabled = true;
 let overMute = false;
+let voiceActive = false;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function setSoundEnabled(value: boolean) {
   enabled = value;
@@ -17,13 +19,36 @@ export function setSoundOverMute(value: boolean) {
   applySession();
 }
 
+/**
+ * Tells the system how this page uses audio. 'ambient' mixes with music from other apps (Spotify, Apple Music)
+ * instead of stopping it. While the voice speaks, 'transient' asks to lower the music for a moment, not to stop it.
+ * Browsers without the AudioSession API ignore this.
+ */
 function applySession() {
   try {
     const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-    if (session) session.type = overMute ? 'playback' : 'auto';
+    if (session) session.type = voiceActive ? 'transient' : overMute ? 'playback' : 'ambient';
   } catch {
     /* not supported */
   }
+}
+
+/** Called by the speech service while a sentence is spoken. */
+export function setVoiceActive(active: boolean) {
+  if (voiceActive === active) return;
+  voiceActive = active;
+  applySession();
+}
+
+/**
+ * An audio context that keeps running holds on to the audio focus of the phone, so music of other apps
+ * does not come back. After a quiet moment the context is paused; the next sound wakes it again.
+ */
+function scheduleIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if (context?.state === 'running') void context.suspend().catch(() => {});
+  }, overMute ? 2500 : 20000);
 }
 
 /** Call from a tap handler. Safe to call often. */
@@ -64,6 +89,7 @@ function play(tones: Tone[]) {
     osc.start(start);
     osc.stop(start + tone.length + 0.02);
   }
+  scheduleIdle();
 }
 
 export const sounds = {

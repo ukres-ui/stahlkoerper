@@ -4,7 +4,7 @@ import { appData, derived, profile, refresh, storedBadges, tickDay, importGenera
 import { getMeta, setMeta, unlockBadges } from '../data/repo';
 import { db } from '../data/db';
 import { setSoundEnabled, setSoundOverMute, unlockAudio } from '../services/audio';
-import { setSpeechEnabled, unlockSpeech } from '../services/speech';
+import { setSpeechMode, setVoicePrefs, unlockSpeech } from '../services/speech';
 import { setHapticsEnabled } from '../services/haptics';
 import { requestPersistence } from '../services/share';
 import { levelOf } from '../domain/level';
@@ -24,7 +24,8 @@ function appearance() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#eef1f5' : '#0f1319');
     setSoundEnabled(p.sound);
     setSoundOverMute(p.soundOverMute === true);
-    setSpeechEnabled(p.speech);
+    setSpeechMode(p.speechMode ?? 'tones');
+    setVoicePrefs({ name: p.voiceName, rate: p.speechRate });
     setHapticsEnabled(p.haptics);
   });
 }

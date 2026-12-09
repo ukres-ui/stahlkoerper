@@ -345,6 +345,24 @@ export const player = {
   painAdvice: 'Wenn etwas sticht oder schmerzt, hör auf. Das ist kein Trainingsreiz. Lass es ärztlich ansehen.',
   newRecord: (n: number) => `Neuer Rekord: ${n}`,
   recovery: 'Erholung: Trink etwas, iss Eiweiß und schlaf genug.',
+  review: {
+    title: 'Was das ändert',
+    result: (done: number, planned: number) => `${done} von ${planned} geplanten Wiederholungen geschafft.`,
+    form: (valid: number, all: number) => `${valid} von ${all} Wiederholungen zählten sauber.`,
+    askRpe: 'Sag unten, wie anstrengend es war: Bis Stufe 8 steigert der Plan beim nächsten Mal, ab Stufe 9 bleibt die Einheit gleich.',
+    outlook: {
+      progress: 'Gut machbar. Beim nächsten Mal bekommt diese Einheit ein paar Wiederholungen oder einen Satz mehr.',
+      repeatHard: 'Alles geschafft, aber sehr hart. Beim nächsten Mal bleibt die Einheit gleich, bis sie sich leichter anfühlt.',
+      repeatMiss: 'Nicht ganz geschafft. Beim nächsten Mal gleiche Einheit mit 15 Sekunden mehr Pause.',
+      repeat: 'Fast alles geschafft. Beim nächsten Mal bleibt die Einheit gleich.',
+      reset: 'Zweimal knapp daneben. Der Plan geht einen kleinen Schritt zurück für einen neuen Anlauf. Achte auf Schlaf und Essen.',
+      newMax: 'Dein neues Maximum passt alle Pläne an.',
+      deload: 'Entlastungswoche: bewusst locker. Sie zählt nicht als Maßstab für den Plan.',
+    },
+    food: (bonus: number, protein: number) =>
+      bonus > 0 ? `Essen: Das Training erhöht dein Tagesbudget um ${bonus} kcal. Eiweiß-Ziel heute: ${protein} g.` : `Essen: Eiweiß-Ziel heute: ${protein} g.`,
+    foodLink: 'Zum Essen',
+  },
   finish: 'Fertig',
   announce: (name: string, detail: string) => `Nächste Übung: ${name}, ${detail}`,
   announceRest: (s: number) => `Pause, ${s} Sekunden`,
@@ -1114,7 +1132,18 @@ export const settings = {
   sound: 'Töne',
   soundOverMute: 'Auch bei Stummschalter',
   soundOverMuteHint: 'Aus: Deine Musik läuft weiter, bei Stummschalter bleiben die Töne still. An: immer hörbar, hält aber Musik anderer Apps an.',
-  speech: 'Sprachansagen',
+  speech: 'Sprache',
+  speechModes: { tones: 'Nur Töne', key: 'Wichtiges', full: 'Alles' },
+  speechHint:
+    'Auf dem iPhone hält jede Sprachansage die Musik anderer Apps (Spotify) an, und sie startet nicht immer von selbst wieder. Mit „Nur Töne“ läuft deine Musik ungestört weiter. „Wichtiges“ sagt nur Übungen, Pausen und Rekorde an. „Alles“ zählt auch jede Wiederholung laut.',
+  speechShort: { tones: 'Nur Töne, Musik läuft weiter', key: 'Nur Wichtiges ansagen', full: 'Alles ansagen' },
+  voice: 'Stimme',
+  voiceAuto: 'Automatisch (beste deutsche Stimme)',
+  voiceTest: 'Stimme testen',
+  voiceSample: 'Los geht es. Noch drei, zwei, eins.',
+  voiceRate: 'Tempo der Stimme',
+  voiceRates: { slow: 'Langsam', normal: 'Normal', fast: 'Schnell' },
+  voiceTip: 'Bessere Stimmen laden: iPhone Einstellungen, Bedienungshilfen, Gesprochene Inhalte, Stimmen, Deutsch, zum Beispiel „Anna (Erweitert)“.',
   haptics: 'Vibration',
   hapticsHint: 'Auf dem iPhone nur eingeschränkt möglich',
   coach: 'Motivierende Zurufe',
@@ -1250,7 +1279,7 @@ export const rules = {
 
 export const info = {
   title: 'Infos und Lizenzen',
-  about: 'Stahlkörper ist eine freie Web-App ohne Server, Konto, Werbung und Tracking. Der Quelltext steht unter der MIT-Lizenz.',
+  about: 'Stahlkörper ist eine freie Web-App ohne Werbung und Tracking. Ein Konto mit Sync-Server ist freiwillig, ohne Konto bleibt alles auf dem Gerät. Der Quelltext steht unter der MIT-Lizenz.',
   source: 'Quelltext auf GitHub',
   medicalTitle: 'Gesundheit',
   medical:
@@ -1285,9 +1314,13 @@ export const info = {
 
 export const privacy = {
   title: 'Datenschutz',
-  short: 'Alle deine Daten bleiben auf diesem Gerät.',
+  short: 'Deine Daten bleiben auf diesem Gerät, solange du kein Konto anlegst.',
   points: [
-    ['Speicher', 'Training, Essen, Körperwerte und Einstellungen liegen in der Datenbank deines Browsers. Es gibt keinen Server und kein Konto.'],
+    ['Speicher', 'Training, Essen, Körperwerte und Einstellungen liegen in der Datenbank deines Browsers. Ohne Konto gibt es keinen Server.'],
+    [
+      'Konto (freiwillig)',
+      'Name und Code werden auf dem Handy in zwei Schlüssel umgerechnet und verlassen es nie. Deine Daten werden auf dem Handy mit AES-256 verschlüsselt, bevor sie zum Sync-Server gehen. Der Server sieht eine lange Adresse, die Größe und die Zeit des Speicherns, aber keinen Inhalt. Wer deinen Namen und Code errät, kann die Daten lesen: nimm einen langen Code.',
+    ],
     ['Kamera', 'Die Bilder werden nur im Arbeitsspeicher ausgewertet. Nichts wird gespeichert oder gesendet.'],
     ['Standort', 'Wird nur während einer Aufzeichnung gelesen und bleibt auf dem Gerät.'],
     [
@@ -1385,3 +1418,53 @@ export const story = {
   share: 'Rekordbild teilen',
 };
 
+
+/** Account with name and code, kept in step with the sync server. */
+export const account = {
+  title: 'Konto',
+  intro:
+    'Mit Name und Code sind deine Daten auf jedem Gerät da und sichern sich von selbst. Alles wird auf deinem Handy verschlüsselt, bevor es das Handy verlässt: der Server sieht nur Zeichensalat.',
+  login: 'Anmelden',
+  create: 'Neues Konto',
+  haveAccount: 'Schon ein Konto?',
+  name: 'Dein Name',
+  nameHint: 'Groß und klein ist egal, aber auf jedem Gerät gleich schreiben.',
+  code: 'Dein Code',
+  codeHint: 'Zum Beispiel „Gym-App“. Je länger, desto sicherer.',
+  show: 'Anzeigen',
+  hide: 'Verstecken',
+  suggest: 'Code vorschlagen',
+  strength: ['Zu leicht zu erraten. Nimm mehr Zeichen oder mische Buchstaben und Zahlen.', 'Geht in Ordnung.', 'Stark.'],
+  lostWarning:
+    'Schreib dir Name und Code auf. Wer beides vergisst, kommt nicht mehr an die Daten: der Server kann sie nicht lesen und nicht zurücksetzen. Die Sicherungsdatei bleibt der Notfallweg.',
+  submitLogin: 'Anmelden',
+  submitCreate: 'Konto anlegen',
+  working: 'Einen Moment …',
+  errors: {
+    missing: 'Bitte Name und Code eintragen.',
+    short: 'Der Code braucht mindestens 6 Zeichen.',
+    exists: 'Dieses Konto gibt es schon. Wechsle auf „Anmelden“ oder nimm einen anderen Namen oder Code.',
+    none: 'Dazu gibt es kein Konto. Prüfe Name und Code auf Tippfehler oder lege ein neues Konto an.',
+    offline: 'Keine Verbindung. Versuch es mit Internet noch einmal.',
+    error: 'Das hat nicht geklappt. Versuch es gleich noch einmal.',
+    server: 'Der Sync-Server ist noch nicht eingerichtet. Trag unten seine Adresse ein.',
+  },
+  doneLogin: 'Angemeldet. Deine Daten sind da.',
+  doneCreate: 'Konto angelegt. Ab jetzt sichert sich alles von selbst.',
+  loggedIn: (name: string) => `Angemeldet als ${name}`,
+  status: {
+    syncing: 'Gleicht ab …',
+    offline: 'Gerade offline. Das Sichern wird nachgeholt.',
+    error: 'Das Sichern hat nicht geklappt. Es wird noch einmal versucht.',
+    never: 'Noch nicht abgeglichen',
+    last: (when: string) => `Zuletzt abgeglichen: ${when}`,
+  },
+  syncNow: 'Jetzt abgleichen',
+  logout: 'Abmelden',
+  logoutTitle: 'Abmelden?',
+  logoutText: 'Deine Daten bleiben auf diesem Gerät und im Konto. Zum Wiedereinloggen brauchst du Name und Code.',
+  server: 'Server-Adresse',
+  serverHint: 'Kommt aus der Einrichtung (Ordner „server“ im Projekt). Gilt nur für dieses Gerät.',
+  serverMissing: 'Der Sync-Server ist noch nicht eingerichtet. Bis dahin bleiben die Daten nur auf diesem Gerät (die Sicherungsdatei geht trotzdem).',
+  mergeNote: 'Hast du auf diesem Gerät schon Daten, werden sie mit denen aus dem Konto zusammengelegt. Nichts geht verloren.',
+};

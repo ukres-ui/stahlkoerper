@@ -31,3 +31,16 @@ First version, rebuilt from scratch.
   depth bar. The simulation now covers front, back, half depth, 25 repetitions in 25 seconds and 12 frames per second.
 
 Not yet done: tests on real devices and automated tests.
+
+- Voice and music: voice announcements are off by default ("Nur Töne"), so music from other apps keeps playing; the
+  modes "Wichtiges" and "Alles" speak announcements or every count. The best German voice is picked by itself (premium and
+  Siri voices first, no novelty voices), voice and speed can be chosen, numbers are spoken as words. The audio session
+  is "ambient" for tones and "transient" while speaking, the audio engine is released after idle so other apps get the
+  audio focus back. A chip in the workout and the counter switches the mode with one tap.
+- Account with name and code: the code is turned into an address and a key on the phone (PBKDF2, 310 000 rounds), the
+  data is compressed and encrypted (AES-GCM) before it is sent, the server only stores one blob per account
+  (`server/`, a Cloudflare Worker with KV). Login on a new device pulls everything, changes are saved automatically a few
+  seconds after they happen, and when the app is opened again; two devices are merged row by row, the newer row wins.
+  `npm run simulate:sync` checks keys, encryption and the merge against a fake server.
+- Workout summary: shows how many repetitions of the plan were done, how many counted cleanly, what the rating changes
+  for the next session of this kind (same rules as the planner), and what the training adds to the food budget.

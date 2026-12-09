@@ -1,0 +1,11 @@
+name = "stahlkoerper-sync"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://ukres-ui.github.io"
+
+# The id is filled in by einrichten.ps1.
+[[kv_namespaces]]
+binding = "DATA"
+id = "REPLACE_WITH_KV_ID"
