@@ -165,6 +165,7 @@ Ausgabe-Ordner `dist` und setzt die Variable `BASE_PATH` auf `/`.
   Auswahl und Kurznamen wurden für diese App erstellt, Werte gerundet.
 - Produktdaten: [Open Food Facts](https://world.openfoodfacts.org), Open Database License (ODbL).
 - Karten: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende.
+- 3D-Körper: [MakeHuman](https://github.com/makehumancommunity/makehuman) (Basismesh, Targets, Rig und Gewichte der MakeHuman Community), CC0 1.0 Universal. Verarbeitet mit `scripts/build-body.mjs`.
 - Körpererkennung: MediaPipe Pose Landmarker (Apache 2.0).
 
 Der Quelltext dieser App steht unter der [MIT-Lizenz](LICENSE). Daten und Bausteine Dritter behalten ihre eigenen Lizenzen.

@@ -76,7 +76,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,svg,png,json,txt}', 'zxing/*.wasm'],
+        globPatterns: ['**/*.{js,css,html,woff2,svg,png,json,txt,bin}', 'zxing/*.wasm'],
         // The first visit is controlled at once, so camera files get cached right away.
         clientsClaim: true,
         // The large camera binaries are cached on first use instead of precached.

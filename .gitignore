@@ -11,3 +11,4 @@ public/zxing/
 
 server/.wrangler
 server/node_modules
+.assets-src/

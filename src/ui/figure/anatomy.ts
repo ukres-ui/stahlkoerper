@@ -1,8 +1,7 @@
 /**
- * Pure body model of the 3D exercise figure: bone frames derived from the solved skeleton, smooth
- * mesh data (lofted limbs, ellipsoids), muscle shapes, joint angles, view presets and the camera
- * fit. No DOM and no three.js in here, so a plain node script can check all of it
- * (scripts/simulate-figure.ts).
+ * Pure body model of the 3D exercise figure: bone frames derived from the solved skeleton, joint
+ * angles, view presets and the camera fit. The body mesh itself comes from body.ts. No DOM and no
+ * three.js in here, so a plain node script can check all of it (scripts/simulate-figure.ts).
  *
  * Conventions: poses are in metres, x along the exercise direction, y up with the floor at y = 0,
  * z sideways (the figure's right side). Every bone frame is right handed: y runs along the bone,
@@ -136,16 +135,6 @@ function orient(f: Frame, dir: V, hint: V, fallback: V): void {
   cross(f.x, f.y, z);
 }
 
-/** Half length of a torso segment, and the neck length: the meshes are modelled at these lengths. */
-export const TORSO_HALF = 0.25;
-export const NECK_NOMINAL = 0.2;
-
-/** Y scale to apply to the mesh of a bone so it spans exactly its two joints. */
-export function boneScale(id: BoneId, f: Frame): number {
-  if (id === 'lower' || id === 'upper') return f.len / TORSO_HALF;
-  if (id === 'neck') return f.len / NECK_NOMINAL;
-  return 1;
-}
 
 /** Column major 4x4 matrix of a frame (x, y scaled by sy, z, origin). */
 export function boneMatrix(f: Frame, sy: number, out: number[]): void {
@@ -284,6 +273,9 @@ function fingerTipHeight(origin: V, plane: Plane, t: number): number {
   return dot(plane.n, origin) - plane.d + dot(plane.n, T_A) * HAND_LEN - 0.012;
 }
 
+/** Height of the wrist joint over a surface the palm rests on (the real wrist is about 5 cm thick). */
+const WRIST_LIFT = 0.03;
+
 function placeHand(h: Frame, wrist: V, fore: Frame, isRight: boolean, rig: Rig, planes: readonly Plane[]): void {
   // Free hand: fingers continue the forearm; palm towards the body, or forwards when reaching up.
   copy(FREE_FINGERS, fore.y);
@@ -316,7 +308,7 @@ function placeHand(h: Frame, wrist: V, fore: Frame, isRight: boolean, rig: Rig, 
     set(CONTACT_PALM, -plane.n[0], -plane.n[1], -plane.n[2]);
     const weight = 1 - smoothstep(0.045, 0.11, nearest);
     if (weight > 0) {
-      const shift = clamp(plane.d + 0.012 - dot(plane.n, wrist), -0.05, 0.05) * weight;
+      const shift = clamp(plane.d + WRIST_LIFT - dot(plane.n, wrist), -0.05, 0.05) * weight;
       h.o[0] += plane.n[0] * shift;
       h.o[1] += plane.n[1] * shift;
       h.o[2] += plane.n[2] * shift;
@@ -465,583 +457,6 @@ export function solveRig(pose: Pose, s: Skeleton, planes: readonly Plane[], rig:
   placeFoot(b.footL, s.footL, b.shinL, BEND_L, rig, planes);
 }
 
-/* ---------- mesh data ---------- */
-
-export interface MeshData {
-  positions: Float32Array;
-  normals: Float32Array;
-  /** Per vertex tint (rgb), multiplied with the material colour. */
-  colors: Float32Array;
-  indices: Uint16Array;
-}
-
-/** One elliptic cross section of a lofted shape, in the plane of x (sideways) and z (front/back). */
-export interface Section {
-  y: number;
-  rx: number;
-  /** Radius towards +z (front of the limb). */
-  rf: number;
-  /** Radius towards -z (back of the limb). */
-  rb: number;
-  /** Offset of the section centre. */
-  cz?: number;
-}
-
-export interface Profile {
-  y: number[];
-  rx: number[];
-  rf: number[];
-  rb: number[];
-  cz: number[];
-}
-
-const profile = (rows: readonly (readonly number[])[]): Profile => ({
-  y: rows.map((r) => r[0]!),
-  rx: rows.map((r) => r[1]!),
-  rf: rows.map((r) => r[2]!),
-  rb: rows.map((r) => r[3]!),
-  cz: rows.map((r) => r[4] ?? 0),
-});
-
-/** Cubic hermite through key values with finite difference tangents (smooth, no plateaus). */
-function hermite(ys: readonly number[], vs: readonly number[], y: number): number {
-  const n = ys.length;
-  if (y <= ys[0]!) return vs[0]!;
-  if (y >= ys[n - 1]!) return vs[n - 1]!;
-  let i = 0;
-  while (i < n - 2 && y > ys[i + 1]!) i++;
-  const y0 = ys[i]!;
-  const y1 = ys[i + 1]!;
-  const h = y1 - y0;
-  const t = (y - y0) / h;
-  const tangent = (k: number) => {
-    const a = Math.max(0, k - 1);
-    const c = Math.min(n - 1, k + 1);
-    return (vs[c]! - vs[a]!) / (ys[c]! - ys[a]!);
-  };
-  const m0 = tangent(i) * h;
-  const m1 = tangent(i + 1) * h;
-  const t2 = t * t;
-  const t3 = t2 * t;
-  return (2 * t3 - 3 * t2 + 1) * vs[i]! + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * vs[i + 1]! + (t3 - t2) * m1;
-}
-
-const SAMPLE: Section = { y: 0, rx: 0, rf: 0, rb: 0, cz: 0 };
-
-export function sampleProfile(p: Profile, y: number, out: Section = SAMPLE): Section {
-  out.y = y;
-  out.rx = Math.max(0.002, hermite(p.y, p.rx, y));
-  out.rf = Math.max(0.002, hermite(p.y, p.rf, y));
-  out.rb = Math.max(0.002, hermite(p.y, p.rb, y));
-  out.cz = hermite(p.y, p.cz, y);
-  return out;
-}
-
-/** Evenly spaced sections of a profile between two heights. */
-export function sections(p: Profile, y0: number, y1: number, count: number, shift = 0): Section[] {
-  const out: Section[] = [];
-  for (let i = 0; i < count; i++) {
-    const y = y0 + ((y1 - y0) * i) / (count - 1);
-    const s = sampleProfile(p, y, { y: 0, rx: 0, rf: 0, rb: 0, cz: 0 });
-    s.y = y - shift;
-    out.push(s);
-  }
-  return out;
-}
-
-/* Torso from the crotch (s = -0.15) over the pelvis (s = 0), waist and ribcage up to the base of the neck. */
-const TORSO = profile([
-  [-0.15, 0.03, 0.03, 0.034],
-  [-0.13, 0.08, 0.058, 0.066],
-  [-0.1, 0.13, 0.082, 0.092],
-  [-0.05, 0.16, 0.098, 0.108],
-  [0.0, 0.168, 0.104, 0.116],
-  [0.06, 0.158, 0.098, 0.102],
-  [0.12, 0.146, 0.093, 0.092],
-  [0.19, 0.136, 0.09, 0.088],
-  [0.25, 0.142, 0.094, 0.09],
-  [0.31, 0.16, 0.108, 0.092],
-  [0.37, 0.174, 0.118, 0.096],
-  [0.43, 0.178, 0.11, 0.096],
-  [0.475, 0.17, 0.092, 0.09],
-  [0.505, 0.138, 0.074, 0.08],
-  [0.53, 0.082, 0.058, 0.064],
-  [0.548, 0.054, 0.05, 0.054],
-  [0.558, 0.034, 0.034, 0.036],
-]);
-const UPPER_ARM = profile([
-  [-0.02, 0.03, 0.03, 0.03],
-  [0.0, 0.046, 0.048, 0.046],
-  [0.05, 0.05, 0.052, 0.048],
-  [0.11, 0.048, 0.054, 0.048],
-  [0.18, 0.042, 0.046, 0.044],
-  [0.25, 0.036, 0.038, 0.036],
-  [0.3, 0.033, 0.034, 0.033],
-  [0.315, 0.026, 0.026, 0.026],
-]);
-const FOREARM = profile([
-  [-0.015, 0.026, 0.026, 0.026],
-  [0.0, 0.034, 0.036, 0.034],
-  [0.06, 0.037, 0.04, 0.036],
-  [0.13, 0.034, 0.036, 0.033],
-  [0.21, 0.028, 0.029, 0.027],
-  [0.275, 0.024, 0.025, 0.023],
-  [0.295, 0.023, 0.023, 0.023],
-]);
-const THIGH = profile([
-  [-0.03, 0.07, 0.074, 0.074],
-  [0.0, 0.085, 0.088, 0.088],
-  [0.07, 0.089, 0.093, 0.093],
-  [0.15, 0.086, 0.092, 0.089],
-  [0.25, 0.076, 0.083, 0.079],
-  [0.34, 0.063, 0.069, 0.065],
-  [0.41, 0.055, 0.057, 0.056],
-  [0.43, 0.053, 0.054, 0.053],
-  [0.445, 0.04, 0.04, 0.04],
-]);
-const SHIN = profile([
-  [-0.01, 0.05, 0.052, 0.054],
-  [0.0, 0.054, 0.056, 0.058],
-  [0.06, 0.054, 0.054, 0.062],
-  [0.14, 0.051, 0.05, 0.068],
-  [0.22, 0.045, 0.044, 0.057],
-  [0.32, 0.037, 0.037, 0.04],
-  [0.4, 0.032, 0.032, 0.032],
-  [0.43, 0.03, 0.03, 0.03],
-  [0.445, 0.026, 0.026, 0.026],
-]);
-const NECK = profile([
-  [0.0, 0.054, 0.052, 0.058],
-  [0.08, 0.049, 0.047, 0.052],
-  [0.16, 0.047, 0.047, 0.047],
-  [0.2, 0.046, 0.046, 0.046],
-]);
-/* Hand: x across the palm, +z back of the hand, -z palm. */
-const HAND = profile([
-  [-0.01, 0.02, 0.012, 0.012],
-  [0.0, 0.024, 0.014, 0.013],
-  [0.03, 0.034, 0.016, 0.014],
-  [0.075, 0.038, 0.015, 0.013],
-  [0.1, 0.035, 0.013, 0.012],
-  [0.14, 0.031, 0.011, 0.01],
-  [0.168, 0.023, 0.009, 0.008],
-  [0.18, 0.012, 0.005, 0.005],
-  [0.186, 0.004, 0.002, 0.002],
-]);
-/* Shoe: heel at y < 0, toes at y > 0, +z is the top of the foot, the sole lies at z = -0.06. */
-const FOOT = profile([
-  [-0.072, 0.018, 0.02, 0.02, -0.03],
-  [-0.058, 0.032, 0.036, 0.036, -0.022],
-  [-0.027, 0.038, 0.04, 0.04, -0.02],
-  [0.0, 0.04, 0.042, 0.042, -0.018],
-  [0.046, 0.044, 0.035, 0.035, -0.025],
-  [0.101, 0.047, 0.028, 0.028, -0.032],
-  [0.147, 0.045, 0.022, 0.022, -0.038],
-  [0.179, 0.036, 0.017, 0.017, -0.043],
-  [0.195, 0.02, 0.011, 0.011, -0.049],
-  [0.202, 0.008, 0.005, 0.005, -0.055],
-]);
-
-/**
- * Loft: a smooth tube through elliptic sections (y up, sections in the x/z plane, azimuth 0 = +z).
- * Rings wrap around without a seam; normals are smoothed over the whole surface. Ends get flat caps.
- */
-export function loft(secs: readonly Section[], radial: number, tint = 1, capStart = true, capEnd = true): MeshData {
-  const n = secs.length;
-  const ring = n * radial;
-  const capVerts = (capStart ? radial + 1 : 0) + (capEnd ? radial + 1 : 0);
-  const total = ring + capVerts;
-  const positions = new Float32Array(total * 3);
-  const normals = new Float32Array(total * 3);
-  const colors = new Float32Array(total * 3).fill(tint);
-  const idx: number[] = [];
-  const at = (i: number, j: number) => i * radial + (j % radial);
-  for (let i = 0; i < n; i++) {
-    const sec = secs[i]!;
-    for (let j = 0; j < radial; j++) {
-      const phi = (j / radial) * Math.PI * 2;
-      const c = Math.cos(phi);
-      const r = c >= 0 ? sec.rf : sec.rb;
-      const k = (i * radial + j) * 3;
-      positions[k] = sec.rx * Math.sin(phi);
-      positions[k + 1] = sec.y;
-      positions[k + 2] = (sec.cz ?? 0) + r * c;
-    }
-  }
-  const addNormal = (a: number, b: number, c: number) => {
-    const ax = positions[b * 3]! - positions[a * 3]!;
-    const ay = positions[b * 3 + 1]! - positions[a * 3 + 1]!;
-    const az = positions[b * 3 + 2]! - positions[a * 3 + 2]!;
-    const bx = positions[c * 3]! - positions[a * 3]!;
-    const by = positions[c * 3 + 1]! - positions[a * 3 + 1]!;
-    const bz = positions[c * 3 + 2]! - positions[a * 3 + 2]!;
-    const nx = ay * bz - az * by;
-    const ny = az * bx - ax * bz;
-    const nz = ax * by - ay * bx;
-    for (const v of [a, b, c]) {
-      normals[v * 3] = normals[v * 3]! + nx;
-      normals[v * 3 + 1] = normals[v * 3 + 1]! + ny;
-      normals[v * 3 + 2] = normals[v * 3 + 2]! + nz;
-    }
-  };
-  for (let i = 0; i < n - 1; i++) {
-    for (let j = 0; j < radial; j++) {
-      const a = at(i, j);
-      const b = at(i, j + 1);
-      const c = at(i + 1, j);
-      const d = at(i + 1, j + 1);
-      idx.push(a, b, c, b, d, c);
-      addNormal(a, b, c);
-      addNormal(b, d, c);
-    }
-  }
-  for (let v = 0; v < ring; v++) {
-    const l = Math.hypot(normals[v * 3]!, normals[v * 3 + 1]!, normals[v * 3 + 2]!);
-    if (l > 1e-12) {
-      normals[v * 3] = normals[v * 3]! / l;
-      normals[v * 3 + 1] = normals[v * 3 + 1]! / l;
-      normals[v * 3 + 2] = normals[v * 3 + 2]! / l;
-    } else {
-      normals[v * 3 + 1] = 1;
-    }
-  }
-  let next = ring;
-  const cap = (secIndex: number, up: boolean) => {
-    const sec = secs[secIndex]!;
-    const centre = next++;
-    positions[centre * 3] = 0;
-    positions[centre * 3 + 1] = sec.y;
-    positions[centre * 3 + 2] = sec.cz ?? 0;
-    normals[centre * 3 + 1] = up ? 1 : -1;
-    const first = next;
-    for (let j = 0; j < radial; j++) {
-      const v = next++;
-      const src = at(secIndex, j);
-      positions[v * 3] = positions[src * 3]!;
-      positions[v * 3 + 1] = positions[src * 3 + 1]!;
-      positions[v * 3 + 2] = positions[src * 3 + 2]!;
-      normals[v * 3 + 1] = up ? 1 : -1;
-    }
-    for (let j = 0; j < radial; j++) {
-      const a = first + j;
-      const b = first + ((j + 1) % radial);
-      if (up) idx.push(centre, a, b);
-      else idx.push(centre, b, a);
-    }
-  };
-  if (capStart) cap(0, false);
-  if (capEnd) cap(n - 1, true);
-  return { positions, normals, colors, indices: Uint16Array.from(idx) };
-}
-
-/** Rotation matrix R = Ry * Rx * Rz (row major 3x3). */
-export function rotMatrix(rx: number, ry: number, rz: number): number[] {
-  const [cx, sx, cy, sy, cz, sz] = [Math.cos(rx), Math.sin(rx), Math.cos(ry), Math.sin(ry), Math.cos(rz), Math.sin(rz)];
-  // Rx * Rz
-  const a = [cz, -sz, 0, cx * sz, cx * cz, -sx, sx * sz, sx * cz, cx];
-  // Ry * (Rx * Rz)
-  return [
-    cy * a[0]! + sy * a[6]!,
-    cy * a[1]! + sy * a[7]!,
-    cy * a[2]! + sy * a[8]!,
-    a[3]!,
-    a[4]!,
-    a[5]!,
-    -sy * a[0]! + cy * a[6]!,
-    -sy * a[1]! + cy * a[7]!,
-    -sy * a[2]! + cy * a[8]!,
-  ];
-}
-
-/** Ellipsoid with semi axes r, rotated by the Euler angles and moved to c. Analytic normals. */
-export function ellipsoid(c: V, r: V, rot: V = [0, 0, 0], tint = 1, wSeg = 14, hSeg = 10): MeshData {
-  const cols = wSeg + 1;
-  const rows = hSeg + 1;
-  const positions = new Float32Array(cols * rows * 3);
-  const normals = new Float32Array(cols * rows * 3);
-  const colors = new Float32Array(cols * rows * 3).fill(tint);
-  const m = rotMatrix(rot[0], rot[1], rot[2]);
-  const apply = (x: number, y: number, z: number): [number, number, number] => [
-    m[0]! * x + m[1]! * y + m[2]! * z,
-    m[3]! * x + m[4]! * y + m[5]! * z,
-    m[6]! * x + m[7]! * y + m[8]! * z,
-  ];
-  for (let iy = 0; iy < rows; iy++) {
-    const theta = (iy / hSeg) * Math.PI;
-    for (let ix = 0; ix < cols; ix++) {
-      const phi = (ix / wSeg) * Math.PI * 2;
-      const ux = -Math.cos(phi) * Math.sin(theta);
-      const uy = Math.cos(theta);
-      const uz = Math.sin(phi) * Math.sin(theta);
-      const k = (iy * cols + ix) * 3;
-      const p = apply(ux * r[0], uy * r[1], uz * r[2]);
-      positions[k] = c[0] + p[0];
-      positions[k + 1] = c[1] + p[1];
-      positions[k + 2] = c[2] + p[2];
-      const n = apply(ux / r[0], uy / r[1], uz / r[2]);
-      const l = Math.hypot(n[0], n[1], n[2]) || 1;
-      normals[k] = n[0] / l;
-      normals[k + 1] = n[1] / l;
-      normals[k + 2] = n[2] / l;
-    }
-  }
-  const idx: number[] = [];
-  for (let iy = 0; iy < hSeg; iy++) {
-    for (let ix = 0; ix < wSeg; ix++) {
-      const a = iy * cols + ix + 1;
-      const b = iy * cols + ix;
-      const cc = (iy + 1) * cols + ix;
-      const d = (iy + 1) * cols + ix + 1;
-      if (iy !== 0) idx.push(a, b, d);
-      if (iy !== hSeg - 1) idx.push(b, cc, d);
-    }
-  }
-  return { positions, normals, colors, indices: Uint16Array.from(idx) };
-}
-
-export function merge(parts: readonly MeshData[]): MeshData {
-  let verts = 0;
-  let tris = 0;
-  for (const p of parts) {
-    verts += p.positions.length / 3;
-    tris += p.indices.length;
-  }
-  const positions = new Float32Array(verts * 3);
-  const normals = new Float32Array(verts * 3);
-  const colors = new Float32Array(verts * 3);
-  const indices = new Uint16Array(tris);
-  let v = 0;
-  let t = 0;
-  for (const p of parts) {
-    positions.set(p.positions, v * 3);
-    normals.set(p.normals, v * 3);
-    colors.set(p.colors, v * 3);
-    for (let i = 0; i < p.indices.length; i++) indices[t + i] = p.indices[i]! + v;
-    v += p.positions.length / 3;
-    t += p.indices.length;
-  }
-  return { positions, normals, colors, indices };
-}
-
-/* ---------- body meshes (modelled in the local frame of each bone) ---------- */
-
-const JOINT_TINT = 0.8;
-
-export interface BodyMeshes {
-  lower: MeshData;
-  upper: MeshData;
-  neck: MeshData;
-  head: MeshData;
-  upperArm: MeshData;
-  foreArm: MeshData;
-  handR: MeshData;
-  handL: MeshData;
-  thigh: MeshData;
-  shin: MeshData;
-  foot: MeshData;
-}
-
-function handMesh(right: boolean): MeshData {
-  // Right hand: the thumb sits at local -x, left hand at +x (mirror image).
-  const k = right ? -1 : 1;
-  return merge([
-    loft(sections(HAND, -0.01, 0.186, 11), 12, 1, true, true),
-    ellipsoid([k * 0.043, 0.06, -0.003], [0.013, 0.04, 0.012], [0, 0, -k * 0.5], 1, 10, 8),
-  ]);
-}
-
-export function buildBodyMeshes(): BodyMeshes {
-  const torsoRadial = 22;
-  const limbRadial = 14;
-  return {
-    lower: loft(sections(TORSO, -0.15, 0.31, 20, 0), torsoRadial, 1, true, true),
-    upper: loft(sections(TORSO, 0.19, 0.558, 18, TORSO_HALF), torsoRadial, 1, true, true),
-    neck: loft(sections(NECK, 0, 0.2, 5), limbRadial, 1, true, true),
-    head: merge([
-      ellipsoid([0, 0.005, -0.005], [0.077, 0.092, 0.092], [0, 0, 0], 1, 20, 14),
-      ellipsoid([0, -0.05, 0.026], [0.052, 0.044, 0.06], [0, 0, 0], 1, 14, 10),
-      ellipsoid([0, -0.008, 0.092], [0.012, 0.02, 0.019], [-0.35, 0, 0], 1, 10, 8),
-      ellipsoid([0, 0.026, 0.076], [0.058, 0.014, 0.022], [0, 0, 0], 1, 12, 8),
-      ellipsoid([0.076, -0.004, -0.008], [0.01, 0.026, 0.018], [0, 0, 0], 0.95, 8, 6),
-      ellipsoid([-0.076, -0.004, -0.008], [0.01, 0.026, 0.018], [0, 0, 0], 0.95, 8, 6),
-    ]),
-    upperArm: merge([
-      loft(sections(UPPER_ARM, -0.02, 0.315, 10), limbRadial, 1, true, true),
-      ellipsoid([0, 0, 0], [0.054, 0.054, 0.054], [0, 0, 0], JOINT_TINT, 14, 10),
-      ellipsoid([0, 0.3, 0], [0.039, 0.039, 0.039], [0, 0, 0], JOINT_TINT, 12, 8),
-    ]),
-    foreArm: merge([
-      loft(sections(FOREARM, -0.015, 0.295, 9), limbRadial, 1, true, true),
-      ellipsoid([0, 0.29, 0], [0.027, 0.027, 0.027], [0, 0, 0], JOINT_TINT, 10, 8),
-    ]),
-    handR: handMesh(true),
-    handL: handMesh(false),
-    thigh: merge([
-      loft(sections(THIGH, -0.03, 0.445, 12), limbRadial, 1, true, true),
-      ellipsoid([0, 0, 0], [0.082, 0.082, 0.082], [0, 0, 0], JOINT_TINT, 14, 10),
-      ellipsoid([0, 0.43, 0], [0.058, 0.058, 0.058], [0, 0, 0], JOINT_TINT, 14, 10),
-    ]),
-    shin: merge([
-      loft(sections(SHIN, -0.01, 0.445, 12), limbRadial, 1, true, true),
-      ellipsoid([0, 0.43, 0], [0.04, 0.04, 0.04], [0, 0, 0], JOINT_TINT, 12, 8),
-    ]),
-    foot: loft(sections(FOOT, -0.072, 0.202, 10), 12, 0.92, true, true),
-  };
-}
-
-/* ---------- muscles ---------- */
-
-export type PartBone = 'lower' | 'upper' | 'upperArm' | 'thigh' | 'shin';
-
-/** Which rig bones carry a part of the given kind. */
-export const PART_BONES: Record<PartBone, readonly BoneId[]> = {
-  lower: ['lower'],
-  upper: ['upper'],
-  upperArm: ['upperArmR', 'upperArmL'],
-  thigh: ['thighR', 'thighL'],
-  shin: ['shinR', 'shinL'],
-};
-
-const PART_PROFILE: Record<PartBone, Profile> = { lower: TORSO, upper: TORSO, upperArm: UPPER_ARM, thigh: THIGH, shin: SHIN };
-/** Torso heights are given along the whole spine; the upper bone starts half way up. */
-const PART_SHIFT: Record<PartBone, number> = { lower: 0, upper: TORSO_HALF, upperArm: 0, thigh: 0, shin: 0 };
-
-export interface MusclePart {
-  muscle: Muscle;
-  bone: PartBone;
-  /** Height along the profile and azimuth around it (0 front, +-pi/2 sides, pi back). */
-  s?: number;
-  az?: number;
-  /** Semi axes: across, along the bone, out of the surface. */
-  r: V;
-  /** How far the shape pokes out of the surface. */
-  bulge?: number;
-  /** Top of the shape leans away from the middle line by this angle. */
-  lean?: number;
-  /** Free placement in bone coordinates instead of s/az. */
-  c?: V;
-}
-
-const mirrorPart = (p: MusclePart): MusclePart => ({ ...p, az: -(p.az ?? 0) });
-const pair = (p: MusclePart): MusclePart[] => [p, mirrorPart(p)];
-
-export const MUSCLE_PARTS: Record<Muscle, MusclePart[]> = {
-  chest: [...pair({ muscle: 'chest', bone: 'upper', s: 0.375, az: 0.62, r: [0.074, 0.06, 0.042], bulge: 0.01 })],
-  back: [
-    ...pair({ muscle: 'back', bone: 'upper', s: 0.31, az: Math.PI - 0.95, r: [0.06, 0.12, 0.03], bulge: 0.01, lean: 0.28 }),
-    { muscle: 'back', bone: 'upper', s: 0.455, az: Math.PI, r: [0.085, 0.075, 0.026], bulge: 0.008 },
-  ],
-  shoulders: [{ muscle: 'shoulders', bone: 'upperArm', c: [0, 0.045, 0], r: [0.058, 0.072, 0.058] }],
-  triceps: [
-    { muscle: 'triceps', bone: 'upperArm', s: 0.13, az: Math.PI, r: [0.03, 0.095, 0.028], bulge: 0.009 },
-    ...pair({ muscle: 'triceps', bone: 'upperArm', s: 0.1, az: Math.PI - 0.55, r: [0.026, 0.07, 0.024], bulge: 0.008 }),
-  ],
-  biceps: [{ muscle: 'biceps', bone: 'upperArm', s: 0.12, az: 0, r: [0.03, 0.082, 0.028], bulge: 0.009 }],
-  abs: [
-    ...pair({ muscle: 'abs', bone: 'lower', s: 0.085, az: 0.24, r: [0.03, 0.03, 0.016], bulge: 0.007 }),
-    ...pair({ muscle: 'abs', bone: 'lower', s: 0.155, az: 0.24, r: [0.03, 0.03, 0.016], bulge: 0.007 }),
-    ...pair({ muscle: 'abs', bone: 'lower', s: 0.225, az: 0.24, r: [0.03, 0.03, 0.016], bulge: 0.007 }),
-  ],
-  obliques: [...pair({ muscle: 'obliques', bone: 'lower', s: 0.15, az: 1.0, r: [0.04, 0.085, 0.026], bulge: 0.008 })],
-  lowerback: [...pair({ muscle: 'lowerback', bone: 'lower', s: 0.11, az: Math.PI - 0.3, r: [0.03, 0.095, 0.024], bulge: 0.008 })],
-  glutes: [...pair({ muscle: 'glutes', bone: 'lower', s: -0.035, az: Math.PI - 0.7, r: [0.07, 0.072, 0.05], bulge: 0.014 })],
-  hipflexors: [
-    ...pair({ muscle: 'hipflexors', bone: 'lower', s: -0.045, az: 0.55, r: [0.036, 0.045, 0.026], bulge: 0.006 }),
-    { muscle: 'hipflexors', bone: 'thigh', s: 0.045, az: 0, r: [0.04, 0.055, 0.034], bulge: 0.008 },
-  ],
-  quads: [
-    { muscle: 'quads', bone: 'thigh', s: 0.22, az: 0, r: [0.044, 0.15, 0.04], bulge: 0.01 },
-    ...pair({ muscle: 'quads', bone: 'thigh', s: 0.27, az: 0.85, r: [0.04, 0.125, 0.034], bulge: 0.008 }),
-  ],
-  hamstrings: [...pair({ muscle: 'hamstrings', bone: 'thigh', s: 0.22, az: Math.PI - 0.38, r: [0.036, 0.14, 0.032], bulge: 0.009 })],
-  calves: [
-    ...pair({ muscle: 'calves', bone: 'shin', s: 0.13, az: Math.PI - 0.28, r: [0.03, 0.085, 0.03], bulge: 0.01 }),
-    { muscle: 'calves', bone: 'shin', s: 0.25, az: Math.PI, r: [0.03, 0.07, 0.022], bulge: 0.006 },
-  ],
-  cardio: [],
-};
-
-export interface PartShape {
-  c: Vec;
-  r: Vec;
-  rot: Vec;
-}
-
-/** Centre, semi axes and rotation of a muscle part in the local frame of its bone. */
-export function partShape(part: MusclePart): PartShape {
-  const r: Vec = [part.r[0], part.r[1], part.r[2]];
-  if (part.c) return { c: [part.c[0], part.c[1], part.c[2]], r, rot: [0, 0, 0] };
-  const p = PART_PROFILE[part.bone];
-  const sec = sampleProfile(p, part.s ?? 0, { y: 0, rx: 0, rf: 0, rb: 0, cz: 0 });
-  const az = part.az ?? 0;
-  const sinA = Math.sin(az);
-  const cosA = Math.cos(az);
-  const rz = cosA >= 0 ? sec.rf : sec.rb;
-  const cz = sec.cz ?? 0;
-  let nx = sinA / sec.rx;
-  let nz = cosA / rz;
-  const nl = Math.hypot(nx, nz) || 1;
-  nx /= nl;
-  nz /= nl;
-  const inset = r[2] - (part.bulge ?? 0.008);
-  const px = sec.rx * sinA - nx * inset;
-  const pz = cz + rz * cosA - nz * inset;
-  const psi = Math.atan2(nx, nz);
-  // Positive lean tilts the top of the shape away from the middle line.
-  const side = Math.abs(sinA) > 1e-3 ? Math.sign(sinA) : 0;
-  const tilt = -(part.lean ?? 0) * Math.sign(Math.cos(psi) || 1) * side;
-  return { c: [px, sec.y - PART_SHIFT[part.bone], pz], r, rot: [0, psi, tilt] };
-}
-
-export interface MuscleMesh {
-  muscle: Muscle;
-  bone: PartBone;
-  data: MeshData;
-}
-
-/** One merged mesh for every (muscle, bone kind) pair. */
-export function buildMuscleMeshes(): MuscleMesh[] {
-  const groups = new Map<string, { muscle: Muscle; bone: PartBone; parts: MeshData[] }>();
-  for (const list of Object.values(MUSCLE_PARTS)) {
-    for (const part of list) {
-      const shape = partShape(part);
-      const key = `${part.muscle}/${part.bone}`;
-      let g = groups.get(key);
-      if (!g) {
-        g = { muscle: part.muscle, bone: part.bone, parts: [] };
-        groups.set(key, g);
-      }
-      g.parts.push(ellipsoid(shape.c, shape.r, shape.rot, 1, 12, 9));
-    }
-  }
-  return [...groups.values()].map((g) => ({ muscle: g.muscle, bone: g.bone, data: merge(g.parts) }));
-}
-
-/** Centre of a part in the world: used by the checks to see on which side of the body a muscle sits. */
-export function partWorldCentre(part: MusclePart, frame: Frame, sy: number, out: Vec): Vec {
-  const c = partShape(part).c;
-  return set(
-    out,
-    frame.o[0] + frame.x[0] * c[0] + frame.y[0] * c[1] * sy + frame.z[0] * c[2],
-    frame.o[1] + frame.x[1] * c[0] + frame.y[1] * c[1] * sy + frame.z[1] * c[2],
-    frame.o[2] + frame.x[2] * c[0] + frame.y[2] * c[1] * sy + frame.z[2] * c[2],
-  );
-}
-
-/** Distance of the centre of a part from the surface of its bone profile along the surface normal (positive: outside). */
-export function partDepth(part: MusclePart): number {
-  if (part.c) return -1;
-  const shape = partShape(part);
-  const p = PART_PROFILE[part.bone];
-  const sec = sampleProfile(p, shape.c[1] + PART_SHIFT[part.bone], { y: 0, rx: 0, rf: 0, rb: 0, cz: 0 });
-  const az = part.az ?? 0;
-  const rz = Math.cos(az) >= 0 ? sec.rf : sec.rb;
-  // Inside-ness of the centre in terms of the ellipse equation: below 1 is inside.
-  const ex = shape.c[0] / sec.rx;
-  const ez = (shape.c[2] - (sec.cz ?? 0)) / rz;
-  return Math.hypot(ex, ez) - 1;
-}
-
 /* ---------- joint angles ---------- */
 
 export interface Angles {
@@ -1168,8 +583,13 @@ export interface Sphere {
   r: number;
 }
 
-/** Bounding sphere of the whole motion, all joints and the props, so no view cuts anything off. */
-export function fitSphere(motion: Motion): Sphere {
+interface FitSet {
+  pts: Vec[];
+  pad: number[];
+}
+
+/** Every joint of the whole motion and the props with a radius, so no view cuts anything off. */
+function gatherFit(motion: Motion, pads: { head: number; end: number; joint: number }): FitSet {
   const pts: Vec[] = [];
   const pad: number[] = [];
   const push = (p: V, w: number) => {
@@ -1179,8 +599,8 @@ export function fitSphere(motion: Motion): Sphere {
   const samples = Math.max(48, motion.frames.length * 8);
   for (let i = 0; i < samples; i++) {
     const s = skeleton(poseAt(motion, (i / samples) * motion.ms));
-    push(s.head, 0.14);
-    for (const [k, v] of Object.entries(s)) if (k !== 'head') push(v, k.startsWith('hand') || k.startsWith('foot') ? 0.2 : 0.1);
+    push(s.head, pads.head);
+    for (const [k, v] of Object.entries(s)) if (k !== 'head') push(v, k.startsWith('hand') || k.startsWith('foot') ? pads.end : pads.joint);
   }
   for (const prop of motion.props ?? []) {
     switch (prop.type) {
@@ -1219,6 +639,25 @@ export function fitSphere(motion: Motion): Sphere {
         break;
     }
   }
+  return { pts, pad };
+}
+
+/** Points with radius (x, y, z, r packed) that the camera has to keep in view: tighter than the sphere. */
+export function fitPoints(motion: Motion): Float32Array {
+  const { pts, pad } = gatherFit(motion, { head: 0.19, end: 0.2, joint: 0.12 });
+  const out = new Float32Array(pts.length * 4);
+  pts.forEach((p, i) => {
+    out[i * 4] = p[0];
+    out[i * 4 + 1] = p[1];
+    out[i * 4 + 2] = p[2];
+    out[i * 4 + 3] = pad[i]!;
+  });
+  return out;
+}
+
+/** Bounding sphere of the whole motion, all joints and the props, so no view cuts anything off. */
+export function fitSphere(motion: Motion): Sphere {
+  const { pts, pad } = gatherFit(motion, { head: 0.14, end: 0.2, joint: 0.1 });
   const lo: Vec = [Infinity, Infinity, Infinity];
   const hi: Vec = [-Infinity, -Infinity, -Infinity];
   pts.forEach((p, i) => {

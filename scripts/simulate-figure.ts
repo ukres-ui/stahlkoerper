@@ -1,35 +1,31 @@
 /**
  * Checks the pure parts of the 3D exercise figure over every motion and frame: skeleton, bone frames,
- * facing, muscle placement, mesh data, joint angles, view presets and the camera fit.
- * Imports only anatomy.ts, engine.ts and poses.ts (no three.js, no DOM). Run: npm run simulate:figure
+ * facing, the skinned body file (public/figure/body.bin, retargeted onto the skeleton), muscle masks,
+ * joint angles, view presets and the camera fit.
+ * Imports only anatomy.ts, body.ts, engine.ts and poses.ts (no three.js, no DOM). Run: npm run simulate:figure
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   AngleFilter,
   BONE_IDS,
-  MUSCLE_PARTS,
-  PART_BONES,
   angleKinds,
   boneMatrix,
-  boneScale,
-  buildBodyMeshes,
-  buildMuscleMeshes,
+  fitPoints,
   fitSphere,
   frontYaw,
   jointAngles,
   limbTransform,
   makeRig,
-  partDepth,
-  partShape,
-  partWorldCentre,
   solveRig,
   supportPlanes,
   viewTargets,
   wrapPi,
   type Angles,
   type BoneId,
-  type MeshData,
-  type PartBone,
 } from '../src/ui/figure/anatomy';
+import { boneScale, glowField, parseBody, restInverse, type BodyAsset } from '../src/ui/figure/body';
+import { MUSCLES, type Muscle } from '../src/domain/exercises';
 import { BONES, poseAt, skeleton, type Skeleton, type Vec } from '../src/ui/figure/engine';
 import { MOTIONS, type Motion } from '../src/ui/figure/poses';
 
@@ -59,6 +55,9 @@ const cross = (a: ArrayLike<number>, b: ArrayLike<number>): Vec => [
   a[0]! * b[1]! - a[1]! * b[0]!,
 ];
 const fmt = (v: ArrayLike<number>) => `[${Array.from(v).map((x) => x.toFixed(3)).join(', ')}]`;
+
+const bodyFile = readFileSync(resolve(process.cwd(), 'public/figure/body.bin'));
+const body: BodyAsset = parseBody(bodyFile.buffer.slice(bodyFile.byteOffset, bodyFile.byteOffset + bodyFile.byteLength) as ArrayBuffer);
 
 const ids = Object.keys(MOTIONS) as (keyof typeof MOTIONS)[];
 const rig = makeRig();
@@ -115,8 +114,11 @@ function checkFrame(id: string, motion: Motion, t: number): void {
     check('bone frames are finite, unit and orthogonal', ok, `${where} ${bone}`);
     check('bone frames are right handed', dot(cross(f.x, f.y), f.z) > 0.999999, `${where} ${bone}`);
     const m: number[] = new Array(16).fill(0);
-    boneMatrix(f, boneScale(bone, f), m);
+    const rest = body.bones.find((b) => b.id === bone)!;
+    const sy = boneScale(rest, f);
+    boneMatrix(f, sy, m);
     check('bone matrices are finite', finite(m), `${where} ${bone}`);
+    check('bones are stretched by less than 35 per cent', sy > 0.74 && sy < 1.35, `${where} ${bone}: ${sy.toFixed(2)}`);
   }
   // Frames sit on the right joints and span them with the right length.
   const joint = (bone: BoneId, from: Vec, to: Vec, want?: number) => {
@@ -177,25 +179,6 @@ function checkFrame(id: string, motion: Motion, t: number): void {
     r[k].max = Math.max(r[k].max, angles[k]);
   }
   ranges.set(id, r);
-
-  // Muscles sit on the correct side of their bone.
-  for (const list of Object.values(MUSCLE_PARTS)) {
-    for (const part of list) {
-      if (part.c || part.az === undefined) continue;
-      const cosA = Math.cos(part.az);
-      if (Math.abs(cosA) < 0.3) continue;
-      for (const bone of PART_BONES[part.bone]) {
-        const f = rig.bones[bone];
-        const sy = boneScale(bone, f);
-        const centre = partWorldCentre(part, f, sy, [0, 0, 0]);
-        const shape = partShape(part);
-        const axis: Vec = [f.o[0] + f.y[0] * shape.c[1] * sy, f.o[1] + f.y[1] * shape.c[1] * sy, f.o[2] + f.y[2] * shape.c[1] * sy];
-        const off: Vec = [centre[0] - axis[0], centre[1] - axis[1], centre[2] - axis[2]];
-        const side = dot(off, f.z);
-        check(`${part.muscle} part sits on the ${cosA > 0 ? 'front' : 'back'} of ${part.bone}`, cosA > 0 ? side > 0.005 : side < -0.005, `${where} ${bone}: ${side.toFixed(3)}`);
-      }
-    }
-  }
 }
 
 const unreachable = new Map<string, number>();
@@ -264,82 +247,217 @@ for (const [id, frac, name, test] of facing) {
   check(`facing: ${name}`, test(r), `${id}@${frac}: front ${fmt(r.front)}, heading ${fmt(r.heading)}`);
 }
 
-// Push-up: the chest muscles hang below the spine, the back muscles ride on top (also at the bottom).
-for (const frac of [0, 0.5]) {
-  const r = rigAt('pushup_std', frac);
-  for (const part of [...MUSCLE_PARTS.chest, ...MUSCLE_PARTS.back, ...MUSCLE_PARTS.abs, ...MUSCLE_PARTS.lowerback, ...MUSCLE_PARTS.glutes]) {
-    const f = r.bones[PART_BONES[part.bone][0]!];
-    const sy = boneScale(PART_BONES[part.bone][0]!, f);
-    const c = partWorldCentre(part, f, sy, [0, 0, 0]);
-    const shape = partShape(part);
-    const axisY = f.o[1] + f.y[1] * shape.c[1] * sy;
-    const front = Math.cos(part.az ?? 0) > 0;
-    check(`push-up: ${part.muscle} is ${front ? 'below' : 'above'} the spine`, front ? c[1] < axisY - 0.01 : c[1] > axisY + 0.01, `${frac}: ${(c[1] - axisY).toFixed(3)}`);
-  }
-}
-// Supine: the abs face the ceiling.
+/* ---------- 3. the body file: integrity, muscle masks, and the body posed on every motion ---------- */
+
 {
-  const r = rigAt('crunch', 0);
-  for (const part of MUSCLE_PARTS.abs) {
-    const f = r.bones.lower;
-    const c = partWorldCentre(part, f, boneScale('lower', f), [0, 0, 0]);
-    const axisY = f.o[1] + f.y[1] * partShape(part).c[1];
-    check('supine: abs face up', c[1] > axisY + 0.005, (c[1] - axisY).toFixed(3));
+  const n = body.vertices;
+  check('body: 16 bones in the order of the rig', body.bones.map((b) => b.id).join() === BONE_IDS.join(), body.bones.map((b) => b.id).join());
+  check('body: positions are finite', finite(body.position), '');
+  check('body: indices are in range and fit 16 bits', body.index.length === body.triangles * 3 && body.index.every((i) => i < n) && n < 65535, `${n} vertices`);
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let v = 0; v < n; v++) {
+    lo = Math.min(lo, body.position[v * 3 + 1]!);
+    hi = Math.max(hi, body.position[v * 3 + 1]!);
   }
-}
-
-/* ---------- 3. mesh data ---------- */
-
-function checkMesh(name: string, m: MeshData, maxExtent: number): void {
-  const n = m.positions.length / 3;
-  check(`mesh ${name}: no NaN`, finite(m.positions) && finite(m.normals) && finite(m.colors), name);
-  check(`mesh ${name}: sizes agree`, m.normals.length === m.positions.length && m.colors.length === m.positions.length && m.indices.length % 3 === 0, name);
-  check(`mesh ${name}: indices in range`, m.indices.every((i) => i < n), name);
-  check(`mesh ${name}: fits in 16 bit indices`, n < 65535, `${n}`);
-  let badNormal = 0;
-  for (let i = 0; i < n; i++) if (!near(Math.hypot(m.normals[i * 3]!, m.normals[i * 3 + 1]!, m.normals[i * 3 + 2]!), 1, 1e-3)) badNormal++;
-  check(`mesh ${name}: normals are unit`, badNormal === 0, `${badNormal} of ${n}`);
-  let wrong = 0;
-  let tris = 0;
-  for (let t = 0; t < m.indices.length; t += 3) {
-    const a = m.indices[t]!;
-    const b = m.indices[t + 1]!;
-    const c = m.indices[t + 2]!;
-    const p = (i: number): Vec => [m.positions[i * 3]!, m.positions[i * 3 + 1]!, m.positions[i * 3 + 2]!];
-    const pa = p(a);
-    const e1: Vec = [p(b)[0] - pa[0], p(b)[1] - pa[1], p(b)[2] - pa[2]];
-    const e2: Vec = [p(c)[0] - pa[0], p(c)[1] - pa[1], p(c)[2] - pa[2]];
-    const g = cross(e1, e2);
-    if (len(g) < 1e-10) continue;
-    tris++;
-    const avg: Vec = [0, 0, 0];
-    for (const i of [a, b, c]) for (let k = 0; k < 3; k++) avg[k] = avg[k]! + m.normals[i * 3 + k]!;
-    if (dot(g, avg) <= 0) wrong++;
+  check('body: stands on the floor', Math.abs(lo) < 0.02, `lowest ${lo.toFixed(3)}`);
+  check('body: is about as tall as the skeleton (1.65 to 1.85 m)', hi > 1.65 && hi < 1.85, `top ${hi.toFixed(3)}`);
+  let badWeights = 0;
+  let badIndex = 0;
+  for (let v = 0; v < n; v++) {
+    let sum = 0;
+    for (let k = 0; k < 4; k++) {
+      sum += body.skinWeight[v * 4 + k]!;
+      if (body.skinIndex[v * 4 + k]! >= BONE_IDS.length) badIndex++;
+    }
+    if (sum !== 255) badWeights++;
   }
-  check(`mesh ${name}: triangles wind outwards`, wrong <= tris * 0.01, `${wrong} of ${tris} face the wrong way`);
-  let extent = 0;
-  for (let i = 0; i < n; i++) extent = Math.max(extent, Math.hypot(m.positions[i * 3]!, m.positions[i * 3 + 1]! - 0.2, m.positions[i * 3 + 2]!));
-  check(`mesh ${name}: stays within ${maxExtent} m of its bone`, extent <= maxExtent, extent.toFixed(3));
-}
-const body = buildBodyMeshes();
-for (const [name, mesh] of Object.entries(body)) checkMesh(name, mesh, 0.55);
-for (const m of buildMuscleMeshes()) checkMesh(`muscle ${m.muscle}/${m.bone}`, m.data, 0.6);
+  check('body: skin weights add up to 1', badWeights === 0, `${badWeights} vertices`);
+  check('body: skin indices name existing bones', badIndex === 0, `${badIndex}`);
+  check('body: cloth distances are finite', finite(body.cloth), '');
+  // Share of the surface (by triangle area, not by vertex count: hands and face are dense) that is cloth.
+  let area = 0;
+  let shorts = 0;
+  let shoes = 0;
+  for (let t = 0; t < body.triangles; t++) {
+    const a = body.index[t * 3]!;
+    const b = body.index[t * 3 + 1]!;
+    const d = body.index[t * 3 + 2]!;
+    const ux = body.position[b * 3]! - body.position[a * 3]!;
+    const uy = body.position[b * 3 + 1]! - body.position[a * 3 + 1]!;
+    const uz = body.position[b * 3 + 2]! - body.position[a * 3 + 2]!;
+    const vx = body.position[d * 3]! - body.position[a * 3]!;
+    const vy = body.position[d * 3 + 1]! - body.position[a * 3 + 1]!;
+    const vz = body.position[d * 3 + 2]! - body.position[a * 3 + 2]!;
+    const tri = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+    area += tri;
+    if (body.cloth[a * 2]! + body.cloth[b * 2]! + body.cloth[d * 2]! < 0) shorts += tri;
+    if (body.cloth[a * 2 + 1]! + body.cloth[b * 2 + 1]! + body.cloth[d * 2 + 1]! < 0) shoes += tri;
+  }
+  check('body: shorts cover a sensible part of the surface (8 to 25 per cent)', shorts > area * 0.08 && shorts < area * 0.25, `${((shorts / area) * 100).toFixed(1)}%`);
+  check('body: shoes cover a small part of the surface (1.5 to 10 per cent)', shoes > area * 0.015 && shoes < area * 0.1, `${((shoes / area) * 100).toFixed(1)}%`);
+  // No skin shows between the shorts and the crotch: every vertex between the legs below the waist is covered.
+  let exposed = 0;
+  for (let v = 0; v < n; v++) {
+    const x = body.position[v * 3]!;
+    const y = body.position[v * 3 + 1]!;
+    const z = body.position[v * 3 + 2]!;
+    if (Math.abs(x) < 0.09 && y > 0.78 && y < 0.9 && z > -0.14 && z < 0.14 && body.cloth[v * 2]! > 0) exposed++;
+  }
+  check('body: the groin is covered by the shorts', exposed === 0, `${exposed} vertices`);
 
-// Every muscle of the app has a shape (cardio is shown by the whole body glowing).
-for (const [muscle, parts] of Object.entries(MUSCLE_PARTS)) {
-  check(`muscle ${muscle} has shapes`, muscle === 'cardio' || parts.length > 0, muscle);
-  for (const part of parts) {
-    const shape = partShape(part);
-    check('muscle shapes are finite and positive', finite(shape.c) && finite(shape.rot) && shape.r.every((x) => x > 0), muscle);
-    if (!part.c) {
-      const depth = partDepth(part);
-      check('muscle centres lie inside the body surface but not deep', depth < 0 && depth > -0.85, `${muscle}/${part.bone}: ${depth.toFixed(2)}`);
-      check('muscle bulge is a few millimetres', (part.bulge ?? 0.008) > 0 && (part.bulge ?? 0.008) < 0.02, muscle);
+  // Muscle masks: every muscle of the app has one, on the right region of the rest pose.
+  const centre = (muscle: Muscle) => {
+    const mask = body.masks[muscle];
+    let w = 0;
+    let sx = 0;
+    let sy = 0;
+    let sz = 0;
+    let ax = 0;
+    let left = 0;
+    let right = 0;
+    for (let i = 0; mask && i < mask.index.length; i++) {
+      const v = mask.index[i]!;
+      const g = mask.value[i]! / 255;
+      const x = body.position[v * 3]!;
+      w += g;
+      sx += g * x;
+      sy += g * body.position[v * 3 + 1]!;
+      sz += g * body.position[v * 3 + 2]!;
+      ax += g * Math.abs(x);
+      if (x >= 0) left += g;
+      else right += g;
+    }
+    return { w, x: sx / (w || 1), y: sy / (w || 1), z: sz / (w || 1), ax: ax / (w || 1), balance: left / (right || 1), count: mask?.index.length ?? 0 };
+  };
+  const c = Object.fromEntries(MUSCLES.filter((m) => m !== 'cardio').map((m) => [m, centre(m)])) as Record<Exclude<Muscle, 'cardio'>, ReturnType<typeof centre>>;
+  for (const [m, info] of Object.entries(c)) {
+    check(`mask ${m}: exists and is neither tiny nor huge`, info.count > 120 && info.count < 2400, `${info.count} vertices`);
+    check(`mask ${m}: left and right are balanced`, info.balance > 0.7 && info.balance < 1.4, info.balance.toFixed(2));
+    check(`mask ${m}: indices in range`, body.masks[m as Muscle]!.index.every((i) => i < n), '');
+  }
+  check('masks: chest above abs above hip flexors', c.chest.y > c.abs.y && c.abs.y > c.hipflexors.y, `${c.chest.y.toFixed(2)} ${c.abs.y.toFixed(2)} ${c.hipflexors.y.toFixed(2)}`);
+  check('masks: shoulders higher than chest', c.shoulders.y > c.chest.y - 0.02, `${c.shoulders.y.toFixed(2)} vs ${c.chest.y.toFixed(2)}`);
+  check('masks: chest in front of upper back', c.chest.z > c.back.z + 0.08, `${c.chest.z.toFixed(2)} vs ${c.back.z.toFixed(2)}`);
+  check('masks: abs in front of lower back', c.abs.z > c.lowerback.z + 0.08, `${c.abs.z.toFixed(2)} vs ${c.lowerback.z.toFixed(2)}`);
+  check('masks: biceps in front of triceps', c.biceps.z > c.triceps.z + 0.03, `${c.biceps.z.toFixed(2)} vs ${c.triceps.z.toFixed(2)}`);
+  check('masks: quads in front of hamstrings', c.quads.z > c.hamstrings.z + 0.06, `${c.quads.z.toFixed(2)} vs ${c.hamstrings.z.toFixed(2)}`);
+  check('masks: glutes behind the hip flexors', c.glutes.z < c.hipflexors.z - 0.08, `${c.glutes.z.toFixed(2)} vs ${c.hipflexors.z.toFixed(2)}`);
+  check('masks: calves lower than hamstrings lower than glutes', c.calves.y < c.hamstrings.y && c.hamstrings.y < c.glutes.y, `${c.calves.y.toFixed(2)} ${c.hamstrings.y.toFixed(2)} ${c.glutes.y.toFixed(2)}`);
+  check('masks: obliques sit further out than the abs', c.obliques.ax > c.abs.ax + 0.03, `${c.obliques.ax.toFixed(2)} vs ${c.abs.ax.toFixed(2)}`);
+  check('masks: upper arm muscles are outside the torso', c.biceps.ax > 0.2 && c.triceps.ax > 0.2, `${c.biceps.ax.toFixed(2)}`);
+  // The glow field of an exercise: soft, inside 0..1, and empty for no muscles.
+  const glow = glowField(body, ['chest', 'triceps']);
+  let glowMax = 0;
+  let glowOn = 0;
+  for (const g of glow) {
+    glowMax = Math.max(glowMax, g);
+    if (g > 0.05) glowOn++;
+  }
+  check('glow field: values from 0 to 1, a patch of the body', glowMax <= 1 && glowMax > 0.8 && glowOn > 150 && glowOn < n * 0.2, `${glowOn} vertices, max ${glowMax}`);
+  check('glow field: empty without muscles', glowField(body, []).every((g) => g === 0), '');
+  check('glow field: cardio alone has no patch (the whole body glows in the shader)', glowField(body, ['cardio']).every((g) => g === 0), '');
+
+  // The body posed on the skeleton, CPU skinning like the shader does it.
+  const rest = new Array<number>(16).fill(0);
+  const posed = new Float32Array(n * 3);
+  const kmat = new Float64Array(BONE_IDS.length * 12);
+  const pm = new Array<number>(16).fill(0);
+  const skinPose = (r: typeof rig) => {
+    for (let bi = 0; bi < BONE_IDS.length; bi++) {
+      const b = body.bones[bi]!;
+      boneMatrix(r.bones[b.id], boneScale(b, r.bones[b.id]), pm);
+      restInverse(b, rest);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) {
+        let acc = 0;
+        for (let k = 0; k < 4; k++) acc += pm[k * 4 + i]! * rest[k * 4 + j]!;
+        kmat[bi * 12 + i * 4 + j] = acc;
+      }
+    }
+    for (let v = 0; v < n; v++) {
+      const x = body.position[v * 3]!;
+      const y = body.position[v * 3 + 1]!;
+      const z = body.position[v * 3 + 2]!;
+      let px = 0;
+      let py = 0;
+      let pz = 0;
+      for (let k = 0; k < 4; k++) {
+        const w = body.skinWeight[v * 4 + k]! / 255;
+        if (!w) continue;
+        const o = body.skinIndex[v * 4 + k]! * 12;
+        px += w * (kmat[o]! * x + kmat[o + 1]! * y + kmat[o + 2]! * z + kmat[o + 3]!);
+        py += w * (kmat[o + 4]! * x + kmat[o + 5]! * y + kmat[o + 6]! * z + kmat[o + 7]!);
+        pz += w * (kmat[o + 8]! * x + kmat[o + 9]! * y + kmat[o + 10]! * z + kmat[o + 11]!);
+      }
+      posed[v * 3] = px;
+      posed[v * 3 + 1] = py;
+      posed[v * 3 + 2] = pz;
+    }
+  };
+  // Edges of the mesh (each once), to find places where the skin tears or folds over itself.
+  const edgeSet = new Set<number>();
+  for (let t = 0; t < body.triangles; t++) {
+    const a = body.index[t * 3]!;
+    const b = body.index[t * 3 + 1]!;
+    const d = body.index[t * 3 + 2]!;
+    for (const [u, w] of [[a, b], [b, d], [d, a]] as const) edgeSet.add(Math.min(u, w) * 65536 + Math.max(u, w));
+  }
+  const edges = [...edgeSet];
+  const restLen = new Float32Array(edges.length);
+  edges.forEach((e, i) => {
+    const u = Math.floor(e / 65536);
+    const w = e % 65536;
+    restLen[i] = Math.hypot(body.position[u * 3]! - body.position[w * 3]!, body.position[u * 3 + 1]! - body.position[w * 3 + 1]!, body.position[u * 3 + 2]! - body.position[w * 3 + 2]!);
+  });
+  const stretch = { worst: 0, where: '' };
+  let longest = { len: 0, where: '' };
+  let floor = { lowest: Infinity, where: "" };
+  const sunk = new Map<string, [number, number]>();
+  for (const id of ids) {
+    const motion = MOTIONS[id];
+    const pl = supportPlanes(motion);
+    const times = motion.frames.map((_, i) => (i / motion.frames.length) * motion.ms);
+    for (let i = 0; i < 5; i++) times.push(((i + 0.5) / 5) * motion.ms);
+    for (const t of times) {
+      const pose = poseAt(motion, t);
+      solveRig(pose, skeleton(pose), pl, rig);
+      skinPose(rig);
+      const where = `${id} @${t.toFixed(0)}ms`;
+      check('posed body has no NaN', finite(posed), where);
+      let low = Infinity;
+      for (let v = 0; v < n; v++) low = Math.min(low, posed[v * 3 + 1]!);
+      if (low < floor.lowest) floor = { lowest: low, where };
+      if (low < (sunk.get(id)?.[0] ?? 0)) sunk.set(id, [low, t]);
+      // Skinning blends can pull a short edge a long way at the crotch seam; what must never happen is a torn skin.
+      let worst = 0;
+      let longestHere = 0; // longest edge that was stretched to more than twice its length
+      for (let i = 0; i < edges.length; i++) {
+        const u = Math.floor(edges[i]! / 65536);
+        const w = edges[i]! % 65536;
+        const d = Math.hypot(posed[u * 3]! - posed[w * 3]!, posed[u * 3 + 1]! - posed[w * 3 + 1]!, posed[u * 3 + 2]! - posed[w * 3 + 2]!);
+        worst = Math.max(worst, d / Math.max(restLen[i]!, 0.004));
+        if (d > 2 * restLen[i]!) longestHere = Math.max(longestHere, d);
+      }
+      if (worst > stretch.worst) stretch.worst = worst;
+      if (longestHere > longest.len) longest = { len: longestHere, where };
+      check('posed body: no stretched edge of the skin is longer than 9 cm', longestHere < 0.09, `${where}: ${(longestHere * 100).toFixed(1)} cm`);
     }
   }
+  // Knees may dip a little while a leg swings through the floor between two key poses (mountain climbers, burpee).
+  check('posed body: nothing sinks more than 6.5 cm below the floor', floor.lowest > -0.065, `${floor.where}: ${floor.lowest.toFixed(3)}`);
+  const deep = [...sunk].filter(([, v]) => v[0] < -0.02).sort((a, b) => a[1][0] - b[1][0]);
+  if (deep.length) console.log(`Motions where something dips more than 2 cm below the floor: ${deep.map(([k, v]) => `${k} ${(v[0] * 100).toFixed(1)} cm @${v[1].toFixed(0)}ms`).join(', ')}`);
+  console.log(`Posed body: lowest point ${floor.lowest.toFixed(3)} m (${floor.where}), longest stretched skin edge ${(longest.len * 100).toFixed(1)} cm (${longest.where}), most stretched edge x${stretch.worst.toFixed(1)}`);
+  // Standing, the soles touch the floor.
+  {
+    const pose = poseAt(MOTIONS.squat, 0);
+    solveRig(pose, skeleton(pose), supportPlanes(MOTIONS.squat), rig);
+    skinPose(rig);
+    let low = Infinity;
+    for (let v = 0; v < n; v++) low = Math.min(low, posed[v * 3 + 1]!);
+    check('standing: the soles are on the floor (within 1.5 cm)', Math.abs(low) < 0.015, low.toFixed(3));
+  }
 }
-const partBones = new Set<PartBone>(Object.values(MUSCLE_PARTS).flatMap((l) => l.map((p) => p.bone)));
-check('every muscle bone kind exists in the rig', [...partBones].every((b) => PART_BONES[b].every((id) => BONE_IDS.includes(id))), '');
 
 /* ---------- 4. limb transform from two points ---------- */
 
@@ -420,6 +538,10 @@ for (const id of ids) {
     for (const j of Object.values(s)) if (dist(j, sphere.c) > sphere.r) outside++;
   }
   check('fit sphere holds every joint of the whole motion', outside === 0, `${id}: ${outside} joints outside`);
+}
+for (const id of ids) {
+  const pts = fitPoints(MOTIONS[id]);
+  check('fit points: finite, with a positive radius', finite(pts) && pts.length % 4 === 0 && pts.length >= 64, id);
 }
 check('front view of a push-up looks along -x from +x', near(frontYaw(MOTIONS.pushup_std), Math.PI / 2, 1e-6), String(frontYaw(MOTIONS.pushup_std)));
 check('front view of a standing figure comes from +x', near(frontYaw(MOTIONS.squat), Math.PI / 2, 0.2), String(frontYaw(MOTIONS.squat)));

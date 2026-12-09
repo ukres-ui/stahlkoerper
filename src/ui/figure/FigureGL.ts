@@ -2,50 +2,55 @@
  * Real 3D renderer of the exercise figure (three.js). Loaded on demand as its own chunk by
  * Figure.tsx; until it is ready, or when WebGL is missing, the flat canvas drawing keeps running.
  *
- * Everything that decides how the body looks or moves lives in anatomy.ts (pure, checked by
- * scripts/simulate-figure.ts). This file only turns that data into three.js objects.
+ * The body is a skinned mannequin (public/figure/body.bin, built by scripts/build-body.mjs from the
+ * CC0 MakeHuman base mesh). Every frame the 16 bones of the app's own skeleton (anatomy.ts solveRig)
+ * are placed on the joints the pose engine solved, so feet and hands stay where the engine puts them.
  */
 import {
   ACESFilmicToneMapping,
-  BoxGeometry,
+  Bone,
   BufferAttribute,
+  BoxGeometry,
   BufferGeometry,
+  CanvasTexture,
   CircleGeometry,
   Color,
   CylinderGeometry,
   DirectionalLight,
-  Float32BufferAttribute,
   Group,
   HemisphereLight,
-  LineBasicMaterial,
-  LineSegments,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
   PCFShadowMap,
   PerspectiveCamera,
+  PMREMGenerator,
   RingGeometry,
   Scene,
   ShadowMaterial,
+  Skeleton,
+  SkinnedMesh,
   SphereGeometry,
   SRGBColorSpace,
   TorusGeometry,
+  Vector3,
   WebGLRenderer,
+  type IUniform,
   type Material,
+  type Texture,
+  type WebGLProgramParametersWithUniforms,
 } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Muscle } from '../../domain/exercises';
-import type { Skeleton, Vec } from './engine';
+import type { Skeleton as PoseSkeleton, Vec } from './engine';
 import type { Motion, Pose, V } from './poses';
 import {
-  BONE_IDS,
-  PART_BONES,
   PITCH_MAX,
   PITCH_MIN,
   boneMatrix,
-  boneScale,
-  buildBodyMeshes,
-  buildMuscleMeshes,
+  fitPoints,
   fitSphere,
   limbTransform,
   makeRig,
@@ -53,10 +58,10 @@ import {
   supportPlanes,
   type BoneId,
   type Frame,
-  type MeshData,
   type Rig,
   type Sphere,
 } from './anatomy';
+import { boneScale, glowField, parseBody, restInverse, type BodyAsset } from './body';
 
 export interface GLView {
   yaw: number;
@@ -75,10 +80,39 @@ export interface FigureGL {
   /** CSS size of the canvas in pixels. */
   resize(width: number, height: number): void;
   /** `pulse` is 0..1 and drives the glow of the working muscles. */
-  render(pose: Pose, s: Skeleton, timeMs: number, view: GLView, pulse: number): void;
+  render(pose: Pose, s: PoseSkeleton, timeMs: number, view: GLView, pulse: number): void;
   /** Re-read the theme colours (CSS variables, light or dark). */
   setPalette(): void;
   dispose(): void;
+}
+
+/* ---------- the body file ---------- */
+
+let bodyUrl: string | null = null;
+let bodyPromise: Promise<BodyAsset> | null = null;
+
+/** Where to fetch body.bin from. The app uses the Vite base path; a plain HTML preview page can override it. */
+export function setBodyUrl(url: string | null): void {
+  bodyUrl = url;
+  bodyPromise = null;
+}
+
+/** Fetches and parses the body once; every figure on the page shares it. */
+export function loadBody(): Promise<BodyAsset> {
+  if (!bodyPromise) {
+    const url = bodyUrl ?? `${import.meta.env.BASE_URL}figure/body.bin`;
+    bodyPromise = fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(`body.bin: HTTP ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then(parseBody)
+      .catch((error) => {
+        bodyPromise = null;
+        throw error;
+      });
+  }
+  return bodyPromise;
 }
 
 /* ---------- theme colours ---------- */
@@ -98,32 +132,105 @@ export interface FigureScene {
   scene: Scene;
   fit: Sphere;
   light: DirectionalLight;
+  /** Lights that follow the camera (rim and fill), so the body reads from every side. */
+  aimLights(right: Vector3, up: Vector3, forward: Vector3): void;
   /** Poses the rig and moves the props. No allocation. */
-  update(pose: Pose, s: Skeleton, timeMs: number, pulse: number): void;
+  update(pose: Pose, s: PoseSkeleton, timeMs: number, pulse: number): void;
   setPalette(): void;
+  setEnvironment(texture: Texture | null): void;
   dispose(): void;
 }
 
 interface DynamicContext {
-  s: Skeleton;
+  s: PoseSkeleton;
   rig: Rig;
   timeMs: number;
 }
 
-function toGeometry(data: MeshData, withColors: boolean): BufferGeometry {
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(data.positions, 3));
-  g.setAttribute('normal', new BufferAttribute(data.normals, 3));
-  if (withColors) g.setAttribute('color', new BufferAttribute(data.colors, 3));
-  g.setIndex(new BufferAttribute(data.indices, 1));
-  g.computeBoundingSphere();
-  return g;
+/** Shader uniforms of the body: palette, glow pulse. */
+interface BodyUniforms {
+  [name: string]: IUniform;
+  uSkin: IUniform<Color>;
+  uShorts: IUniform<Color>;
+  uTrim: IUniform<Color>;
+  uShoes: IUniform<Color>;
+  uSole: IUniform<Color>;
+  uAccent: IUniform<Color>;
+  uPulse: IUniform<number>;
+  uCardio: IUniform<number>;
 }
 
-/** Builds the whole scene graph (no renderer, no DOM needed), so it can be checked in plain node. */
-export function buildFigureScene(motion: Motion, muscles: readonly Muscle[]): FigureScene {
+/**
+ * Body material: a normal physical material plus (1) the cavity term that shades valleys and ridges
+ * of the muscles, (2) shorts and shoes drawn from signed distances, (3) the glow of working muscles.
+ */
+function patchBodyMaterial(material: MeshStandardMaterial, u: BodyUniforms): void {
+  material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
+    Object.assign(shader.uniforms, u);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aGlow;\nattribute vec3 aGar;\nvarying float vGlow;\nvarying vec3 vGar;\nvarying float vRestY;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;\nvGar = aGar;\nvRestY = position.y;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying float vGlow;
+varying vec3 vGar;
+varying float vRestY;
+uniform vec3 uSkin;
+uniform vec3 uShorts;
+uniform vec3 uTrim;
+uniform vec3 uShoes;
+uniform vec3 uSole;
+uniform vec3 uAccent;
+uniform float uPulse;
+uniform float uCardio;`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+float stShorts = 1.0 - smoothstep(-0.0011, 0.0011, vGar.x);
+float stShoes = 1.0 - smoothstep(-0.0011, 0.0011, vGar.y);
+float stTrim = smoothstep(-0.0325, -0.0305, vGar.x) - smoothstep(-0.0225, -0.0205, vGar.x);
+float stSole = 1.0 - smoothstep(0.016, 0.021, vRestY);
+vec3 stBase = mix(uSkin, mix(uShorts, uTrim, clamp(stTrim, 0.0, 1.0)), stShorts);
+stBase = mix(stBase, mix(uShoes, uSole, stSole), stShoes);
+// Valleys darker, ridges lighter (0.5 is flat): this is what makes the muscles read.
+stBase *= 0.62 + 0.76 * clamp(vGar.z, 0.0, 1.0);
+diffuseColor.rgb = mix(stBase, uAccent, vGlow * mix(0.3, 0.12, stShorts));`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+totalEmissiveRadiance += uAccent * (vGlow * (0.12 + 0.42 * uPulse) + uCardio * (0.05 + 0.09 * uPulse) * (1.0 - 0.7 * max(stShorts, stShoes)));`,
+      );
+  };
+  material.customProgramCacheKey = () => 'stahl-body-v2';
+}
+
+/** Soft round patch for the floor: opaque in the middle, nothing at the edge. */
+function radialTexture(): CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.55, 'rgba(255,255,255,0.55)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+}
+
+/** Builds the whole scene graph (no renderer needed), so it can be checked in plain node. */
+export function buildFigureScene(motion: Motion, muscles: readonly Muscle[], body: BodyAsset): FigureScene {
   const geometries = new Set<BufferGeometry>();
   const materials = new Set<Material>();
+  const textures = new Set<Texture>();
   const track = <T extends BufferGeometry | Material>(x: T): T => {
     if ((x as BufferGeometry).isBufferGeometry) geometries.add(x as BufferGeometry);
     else materials.add(x as Material);
@@ -138,27 +245,36 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[]): Fi
   const cardio = working.has('cardio');
 
   /* Materials. */
-  const bodyMat = track(new MeshStandardMaterial({ roughness: 0.62, metalness: 0.02, vertexColors: true }));
-  const idleMat = track(new MeshStandardMaterial({ roughness: 0.5, metalness: 0.04, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
-  const workMat = track(new MeshStandardMaterial({ roughness: 0.42, metalness: 0.05, emissiveIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  const uniforms: BodyUniforms = {
+    uSkin: { value: new Color() },
+    uShorts: { value: new Color() },
+    uTrim: { value: new Color() },
+    uShoes: { value: new Color() },
+    uSole: { value: new Color() },
+    uAccent: { value: new Color() },
+    uPulse: { value: 0 },
+    uCardio: { value: cardio ? 1 : 0 },
+  };
+  const bodyMat = track(new MeshStandardMaterial({ roughness: 0.6, metalness: 0.0 }));
+  patchBodyMaterial(bodyMat, uniforms);
   const propMat = track(new MeshStandardMaterial({ roughness: 0.55, metalness: 0.35 }));
   const darkMat = track(new MeshStandardMaterial({ roughness: 0.5, metalness: 0.5, color: 0x2a2f38 }));
   const glassMat = track(new MeshStandardMaterial({ roughness: 0.8, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false }));
-  const discMat = track(new MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false }));
-  const ringMat = track(new MeshBasicMaterial({ transparent: true, opacity: 0.7, depthWrite: false }));
-  const gridMat = track(new LineBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false }));
+  const patch = radialTexture();
+  textures.add(patch);
+  const discMat = track(new MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, map: patch }));
+  const ringMats = [0.34, 0.2, 0.1].map(() => track(new MeshBasicMaterial({ transparent: true, depthWrite: false })));
   const shadowMat = track(new ShadowMaterial({ opacity: 0.38, depthWrite: false }));
 
-  /* Lights: soft sky light from above and one key light with a soft shadow on the floor. */
-  const hemi = new HemisphereLight(0xffffff, 0x445066, 1.9);
+  /* Lights: soft sky light, one key light with the shadow (fixed in the world), rim and fill that follow the camera. */
+  const hemi = new HemisphereLight(0xffffff, 0x445066, 1.0);
   scene.add(hemi);
-  const keyLight = new DirectionalLight(0xffffff, 2.8);
+  const keyLight = new DirectionalLight(0xffffff, 2.6);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
   keyLight.shadow.bias = -0.0004;
-  keyLight.shadow.normalBias = 0.014;
+  keyLight.shadow.normalBias = 0.012;
   keyLight.shadow.radius = 3;
-  // The key light stays in the world (from the upper front right of the default view), so the shadow does not move when you orbit.
   const reach = Math.max(fit.r, 0.8) * 1.2;
   const lightAz = ((motion.yaw ?? 20) * Math.PI) / 180 + 0.45;
   const lightEl = 0.95;
@@ -179,9 +295,15 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[]): Fi
   keyLight.target.position.set(fit.c[0], fit.c[1], fit.c[2]);
   scene.add(keyLight.target);
   scene.add(keyLight);
+  const rimLight = new DirectionalLight(0xbfd6ff, 1.5);
+  const fillLight = new DirectionalLight(0xfff0e0, 0.55);
+  for (const l of [rimLight, fillLight]) {
+    l.target.position.set(fit.c[0], fit.c[1], fit.c[2]);
+    scene.add(l.target, l);
+  }
 
-  /* Floor: shadow only, with a faint plate, ring and polar grid. */
-  const floorR = Math.max(fit.r, 0.9) * 1.1;
+  /* Floor: shadow only, with a soft round patch and a few fading rings. The patch stays inside the picture. */
+  const floorR = Math.max(fit.r, 0.9) * 0.95;
   const floor = new Group();
   floor.position.set(fit.c[0], 0, fit.c[2]);
   const disc = new Mesh(track(new CircleGeometry(floorR, 72)), discMat);
@@ -192,85 +314,55 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[]): Fi
   shadowFloor.position.y = 0.002;
   shadowFloor.receiveShadow = true;
   shadowFloor.renderOrder = -1;
-  const ring = new Mesh(track(new RingGeometry(floorR - 0.012, floorR, 96)), ringMat);
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.001;
-  ring.renderOrder = -3;
-  const gridPos: number[] = [];
-  for (let k = 1; k <= 3; k++) {
-    const r = (floorR * k) / 4;
-    for (let i = 0; i < 72; i++) {
-      const a = (i / 72) * TAU;
-      const b = ((i + 1) / 72) * TAU;
-      gridPos.push(Math.cos(a) * r, 0, Math.sin(a) * r, Math.cos(b) * r, 0, Math.sin(b) * r);
-    }
-  }
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU;
-    gridPos.push(Math.cos(a) * floorR * 0.25, 0, Math.sin(a) * floorR * 0.25, Math.cos(a) * floorR * 0.75, 0, Math.sin(a) * floorR * 0.75);
-  }
-  const gridGeo = track(new BufferGeometry());
-  gridGeo.setAttribute('position', new Float32BufferAttribute(gridPos, 3));
-  const grid = new LineSegments(gridGeo, gridMat);
-  grid.position.y = 0.001;
-  grid.renderOrder = -2;
-  floor.add(disc, grid, ring, shadowFloor);
+  floor.add(disc, shadowFloor);
+  [0.34, 0.6, 0.86].forEach((f, i) => {
+    const ring = new Mesh(track(new RingGeometry(floorR * f - 0.006, floorR * f, 96)), ringMats[i]!);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.001;
+    ring.renderOrder = -3;
+    ring.frustumCulled = false;
+    floor.add(ring);
+  });
   scene.add(floor);
-  for (const m of [disc, shadowFloor, ring, grid]) m.frustumCulled = false;
+  for (const m of [disc, shadowFloor]) m.frustumCulled = false;
 
-  /* Bones: one object per bone, posed every frame; the meshes hang on them with a fixed offset. */
+  /* Body: one skinned mesh, 16 bones posed every frame. */
   const rigGroup = new Group();
   scene.add(rigGroup);
   const bones = {} as Record<BoneId, Object3D>;
-  for (const id of BONE_IDS) {
-    const o = new Object3D();
-    o.matrixAutoUpdate = false;
-    rigGroup.add(o);
-    bones[id] = o;
+  const boneList: Bone[] = [];
+  const inverses: Matrix4[] = [];
+  const scratch: number[] = new Array(16).fill(0);
+  for (const b of body.bones) {
+    const bone = new Bone();
+    bone.matrixAutoUpdate = false;
+    rigGroup.add(bone);
+    bones[b.id] = bone;
+    boneList.push(bone);
+    restInverse(b, scratch);
+    inverses.push(new Matrix4().set(...(scratch as [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number])));
   }
-  const hang = (id: BoneId, geo: BufferGeometry, mat: Material, cast: boolean): Mesh => {
-    const mesh = new Mesh(geo, mat);
-    mesh.castShadow = cast;
-    mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
-    mesh.matrixAutoUpdate = false;
-    bones[id].add(mesh);
-    return mesh;
-  };
-
-  const parts = buildBodyMeshes();
-  const g = {
-    lower: track(toGeometry(parts.lower, true)),
-    upper: track(toGeometry(parts.upper, true)),
-    neck: track(toGeometry(parts.neck, true)),
-    head: track(toGeometry(parts.head, true)),
-    upperArm: track(toGeometry(parts.upperArm, true)),
-    foreArm: track(toGeometry(parts.foreArm, true)),
-    handR: track(toGeometry(parts.handR, true)),
-    handL: track(toGeometry(parts.handL, true)),
-    thigh: track(toGeometry(parts.thigh, true)),
-    shin: track(toGeometry(parts.shin, true)),
-    foot: track(toGeometry(parts.foot, true)),
-  };
-  hang('lower', g.lower, bodyMat, true);
-  hang('upper', g.upper, bodyMat, true);
-  hang('neck', g.neck, bodyMat, true);
-  hang('head', g.head, bodyMat, true);
-  for (const s of ['R', 'L'] as const) {
-    hang(`upperArm${s}`, g.upperArm, bodyMat, true);
-    hang(`foreArm${s}`, g.foreArm, bodyMat, true);
-    hang(`hand${s}`, s === 'R' ? g.handR : g.handL, bodyMat, true);
-    hang(`thigh${s}`, g.thigh, bodyMat, true);
-    hang(`shin${s}`, g.shin, bodyMat, true);
-    hang(`foot${s}`, g.foot, bodyMat, true);
+  const geo = track(new BufferGeometry());
+  geo.setAttribute('position', new BufferAttribute(body.position, 3));
+  geo.setAttribute('skinIndex', new BufferAttribute(body.skinIndex, 4));
+  geo.setAttribute('skinWeight', new BufferAttribute(body.skinWeight, 4, true));
+  const gar = new Float32Array(body.vertices * 3);
+  for (let v = 0; v < body.vertices; v++) {
+    gar[v * 3] = body.cloth[v * 2]!;
+    gar[v * 3 + 1] = body.cloth[v * 2 + 1]!;
+    gar[v * 3 + 2] = body.cavity[v]! / 255;
   }
-
-  /* Muscles: slightly bigger shapes on the bones. Working ones glow in the accent colour. */
-  for (const m of buildMuscleMeshes()) {
-    const geo = track(toGeometry(m.data, false));
-    const mat = working.has(m.muscle) ? workMat : idleMat;
-    for (const id of PART_BONES[m.bone]) hang(id, geo, mat, false);
-  }
+  geo.setAttribute('aGar', new BufferAttribute(gar, 3));
+  geo.setAttribute('aGlow', new BufferAttribute(glowField(body, muscles), 1));
+  geo.setIndex(new BufferAttribute(body.index, 1));
+  geo.computeVertexNormals();
+  const mesh = new SkinnedMesh(geo, bodyMat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  mesh.bind(new Skeleton(boneList, inverses), new Matrix4());
+  scene.add(mesh);
+  const boneInfo = body.bones;
 
   /* Props. */
   const propsGroup = new Group();
@@ -314,11 +406,11 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[]): Fi
     return mesh;
   };
   /** A grip across the palm (along the local x of a hand bone). */
-  const grip = (hand: BoneId, length: number, y = 0.055) => {
+  const grip = (hand: BoneId, length: number, y = PALM_AT) => {
     const mesh = new Mesh(unitCyl, darkMat);
     mesh.scale.set(0.013, length, 0.013);
     mesh.rotation.z = Math.PI / 2;
-    mesh.position.set(length / 2, y, -0.015);
+    mesh.position.set(length / 2, y, -PALM_DEPTH);
     mesh.updateMatrix();
     mesh.matrixAutoUpdate = false;
     mesh.castShadow = true;
@@ -359,7 +451,7 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[]): Fi
             const head = new Mesh(unitCyl, darkMat);
             head.scale.set(0.05, 0.04, 0.05);
             head.rotation.z = Math.PI / 2;
-            head.position.set(x + 0.02, 0.055, -0.015);
+            head.position.set(x + 0.02, PALM_AT, -PALM_DEPTH);
             head.updateMatrix();
             head.matrixAutoUpdate = false;
             head.castShadow = true;
@@ -505,61 +597,86 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[]): Fi
 
   /* Colours from the theme. */
   const colors = {
-    body: new Color(),
-    idle: new Color(),
+    skin: new Color(),
+    shorts: new Color(),
+    trim: new Color(),
+    shoes: new Color(),
+    sole: new Color(),
     work: new Color(),
-    steel: new Color(),
   };
   const setPalette = () => {
     const light = isLight();
-    colors.body.set(light ? '#8794a8' : '#b9c4d3');
-    colors.steel.set(css('--steel', light ? '#1e6fb8' : '#74b4ec'));
-    colors.idle.copy(colors.body).lerp(colors.steel, light ? 0.16 : 0.2).multiplyScalar(light ? 0.95 : 0.9);
+    const steel = new Color(css('--steel', light ? '#1e6fb8' : '#74b4ec'));
+    colors.skin.set(light ? '#8996ab' : '#a9b5c7');
+    colors.shorts.set(css('--steel-dim', '#3b5f80')).multiplyScalar(light ? 0.82 : 0.9);
+    colors.trim.copy(colors.shorts).lerp(steel, 0.55);
+    colors.shoes.set(light ? '#2a3342' : '#232b38');
+    colors.sole.set(light ? '#eef1f6' : '#dfe5ee');
     colors.work.set(css('--accent', '#ff6b3d'));
-    bodyMat.color.copy(colors.body);
-    idleMat.color.copy(colors.idle);
-    workMat.color.copy(colors.work);
-    workMat.emissive.copy(colors.work);
+    uniforms.uSkin.value.copy(colors.skin);
+    uniforms.uShorts.value.copy(colors.shorts);
+    uniforms.uTrim.value.copy(colors.trim);
+    uniforms.uShoes.value.copy(colors.shoes);
+    uniforms.uSole.value.copy(colors.sole);
+    uniforms.uAccent.value.copy(colors.work);
     propMat.color.set(css('--steel-dim', '#3b5f80'));
     glassMat.color.set(css('--steel-dim', '#3b5f80'));
     discMat.color.set(css('--line', '#2d3745'));
-    ringMat.color.set(css('--line-strong', '#3d4a5c'));
-    gridMat.color.set(css('--line-strong', '#3d4a5c'));
+    discMat.opacity = light ? 0.7 : 0.6;
+    ringMats.forEach((m, i) => {
+      m.color.set(css('--line-strong', '#3d4a5c'));
+      m.opacity = [0.7, 0.45, 0.25][i]!;
+    });
     shadowMat.opacity = light ? 0.3 : 0.5;
     hemi.color.set(light ? '#ffffff' : '#dfe9ff');
     hemi.groundColor.set(light ? '#9aa6b8' : '#3b4658');
+    hemi.intensity = light ? 0.9 : 0.7;
     keyLight.color.set(light ? '#fff6ec' : '#ffeedd');
+    rimLight.color.set(light ? '#dbe8ff' : '#bcd4ff');
+    rimLight.intensity = light ? 1.0 : 1.6;
   };
   setPalette();
 
-  const ctx: DynamicContext = { s: null as unknown as Skeleton, rig, timeMs: 0 };
+  const ctx: DynamicContext = { s: null as unknown as PoseSkeleton, rig, timeMs: 0 };
+  const lightDirScratch = new Vector3();
 
   return {
     scene,
     fit,
     light: keyLight,
     setPalette,
+    setEnvironment(texture) {
+      scene.environment = texture;
+      scene.environmentIntensity = 0.38;
+    },
+    aimLights(right, up, forward) {
+      // Rim: behind the figure, up and to the right of the camera. Fill: at the camera, low and to the left.
+      lightDirScratch.copy(forward).multiplyScalar(0.9).addScaledVector(right, 0.8).addScaledVector(up, 0.6).multiplyScalar(lightDist);
+      rimLight.position.set(fit.c[0] + lightDirScratch.x, fit.c[1] + lightDirScratch.y, fit.c[2] + lightDirScratch.z);
+      lightDirScratch.copy(forward).multiplyScalar(-0.8).addScaledVector(right, -0.9).addScaledVector(up, -0.1).multiplyScalar(lightDist);
+      fillLight.position.set(fit.c[0] + lightDirScratch.x, fit.c[1] + lightDirScratch.y, fit.c[2] + lightDirScratch.z);
+    },
     update(pose, s, timeMs, pulse) {
       solveRig(pose, s, planes, rig);
-      for (const id of BONE_IDS) {
-        const f = rig.bones[id];
-        const bone = bones[id];
-        boneMatrix(f, boneScale(id, f), bone.matrix.elements);
+      for (const b of boneInfo) {
+        const f = rig.bones[b.id];
+        const bone = bones[b.id];
+        boneMatrix(f, boneScale(b, f), bone.matrix.elements);
         bone.matrixWorldNeedsUpdate = true;
       }
       ctx.s = s;
       ctx.timeMs = timeMs;
       for (const fn of dynamics) fn(ctx);
-      workMat.emissiveIntensity = 0.22 + 0.55 * pulse;
-      if (cardio) {
-        bodyMat.emissive.copy(colors.work).multiplyScalar(0.07 + 0.1 * pulse);
-      }
+      uniforms.uPulse.value = pulse;
     },
     dispose() {
       for (const gm of geometries) gm.dispose();
       for (const m of materials) m.dispose();
+      for (const t of textures) t.dispose();
+      mesh.skeleton.dispose();
       geometries.clear();
       materials.clear();
+      textures.clear();
     },
   };
 }
@@ -570,11 +687,13 @@ function set3(o: Vec, x: number, y: number, z: number): void {
   o[2] = z;
 }
 
-/** The middle of the palm, where a grip sits: out = hand origin + fingers * 0.055 + palm direction * 0.015. */
+/** The middle of the palm, where a grip sits: out = wrist + fingers * PALM_AT + palm direction * PALM_DEPTH. */
+const PALM_AT = 0.085;
+const PALM_DEPTH = 0.022;
 function handPoint(f: Frame, out: Vec): void {
-  out[0] = f.o[0] + f.y[0] * 0.055 - f.z[0] * 0.015;
-  out[1] = f.o[1] + f.y[1] * 0.055 - f.z[1] * 0.015;
-  out[2] = f.o[2] + f.y[2] * 0.055 - f.z[2] * 0.015;
+  out[0] = f.o[0] + f.y[0] * PALM_AT - f.z[0] * PALM_DEPTH;
+  out[1] = f.o[1] + f.y[1] * PALM_AT - f.z[1] * PALM_DEPTH;
+  out[2] = f.o[2] + f.y[2] * PALM_AT - f.z[2] * PALM_DEPTH;
 }
 
 /* ---------- renderer ---------- */
@@ -595,14 +714,65 @@ export function supported(): boolean {
   return probed;
 }
 
+/** Share of the picture height kept free at the top, where the angle pills sit. */
+const TOP_INSET = 0.09;
+
+/** Smallest camera distance that keeps every point (with its radius) inside the picture, and where to aim. */
+const FIT_RIGHT = new Vector3();
+const FIT_UP = new Vector3();
+const FIT_FWD = new Vector3();
+function fitCamera(points: Float32Array, c: Vec, yaw: number, pitch: number, tanV: number, tanH: number, out: { dist: number; shiftRight: number; shiftUp: number }): void {
+  // The camera looks from the direction (yaw, pitch) at c.
+  const cp = Math.cos(pitch);
+  FIT_FWD.set(-Math.sin(yaw) * cp, -Math.sin(pitch), -Math.cos(yaw) * cp);
+  FIT_RIGHT.set(Math.cos(yaw), 0, -Math.sin(yaw));
+  FIT_UP.crossVectors(FIT_RIGHT, FIT_FWD).negate();
+  let a0 = Infinity;
+  let a1 = -Infinity;
+  let b0 = Infinity;
+  let b1 = -Infinity;
+  const n = points.length / 4;
+  // First pass: where the figure is on the screen sideways and up, to centre it.
+  for (let i = 0; i < n; i++) {
+    const dx = points[i * 4]! - c[0];
+    const dy = points[i * 4 + 1]! - c[1];
+    const dz = points[i * 4 + 2]! - c[2];
+    const r = points[i * 4 + 3]!;
+    const a = dx * FIT_RIGHT.x + dy * FIT_RIGHT.y + dz * FIT_RIGHT.z;
+    const b = dx * FIT_UP.x + dy * FIT_UP.y + dz * FIT_UP.z;
+    if (a - r < a0) a0 = a - r;
+    if (a + r > a1) a1 = a + r;
+    if (b - r < b0) b0 = b - r;
+    if (b + r > b1) b1 = b + r;
+  }
+  const sa = (a0 + a1) / 2;
+  const sb = (b0 + b1) / 2;
+  let dist = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = points[i * 4]! - c[0];
+    const dy = points[i * 4 + 1]! - c[1];
+    const dz = points[i * 4 + 2]! - c[2];
+    const r = points[i * 4 + 3]!;
+    const a = dx * FIT_RIGHT.x + dy * FIT_RIGHT.y + dz * FIT_RIGHT.z - sa;
+    const b = dx * FIT_UP.x + dy * FIT_UP.y + dz * FIT_UP.z - sb;
+    const depth = dx * FIT_FWD.x + dy * FIT_FWD.y + dz * FIT_FWD.z;
+    dist = Math.max(dist, (Math.abs(a) + r) / tanH - depth, (Math.abs(b) + r) / tanV - depth);
+  }
+  out.dist = dist;
+  out.shiftRight = sa;
+  out.shiftUp = sb;
+}
+
 export async function createFigureGL(motion: Motion, muscles: readonly Muscle[], hooks: FigureGLHooks): Promise<FigureGL> {
+  const body = await loadBody();
   const canvas = document.createElement('canvas');
   canvas.className = 'figure';
   canvas.setAttribute('aria-hidden', 'true');
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, failIfMajorPerformanceCaveat: true });
   let disposed = false;
   let lost = false;
-  const model = buildFigureScene(motion, muscles);
+  const model = buildFigureScene(motion, muscles, body);
+  let environment: Texture | null = null;
   try {
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = ACESFilmicToneMapping;
@@ -611,6 +781,13 @@ export async function createFigureGL(motion: Motion, muscles: readonly Muscle[],
     renderer.shadowMap.type = PCFShadowMap;
     renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    // A soft studio environment gives the matte body a gentle ambient light and sheen.
+    const pmrem = new PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    environment = pmrem.fromScene(room, 0.04).texture;
+    model.setEnvironment(environment);
+    room.dispose();
+    pmrem.dispose();
   } catch (error) {
     model.dispose();
     renderer.dispose();
@@ -619,10 +796,16 @@ export async function createFigureGL(motion: Motion, muscles: readonly Muscle[],
 
   const camera = new PerspectiveCamera(VFOV, 1.5, 0.1, 40);
   const fit = model.fit;
-  const halfV = (VFOV * Math.PI) / 360;
+  const points = fitPoints(motion);
+  const tanV = Math.tan((VFOV * Math.PI) / 360);
   let aspect = 1.5;
   let width = 0;
   let height = 0;
+  const framing = { dist: 3, shiftRight: 0, shiftUp: 0 };
+  const lookAt = new Vector3();
+  const right = new Vector3();
+  const up = new Vector3();
+  const forward = new Vector3();
 
   const onLost = (e: Event) => {
     e.preventDefault();
@@ -663,16 +846,21 @@ export async function createFigureGL(motion: Motion, muscles: readonly Muscle[],
     render(pose, s, timeMs, view, pulse) {
       if (disposed || lost || width === 0) return;
       model.update(pose, s, timeMs, pulse);
-      // The camera orbits the middle of the bounding sphere of the whole motion.
-      const halfH = Math.atan(Math.tan(halfV) * aspect);
-      const dist = ((fit.r * 1.06) / Math.sin(Math.min(halfV, halfH))) * view.zoom;
+      // The camera orbits the middle of the figure's whole motion and keeps all of it in the picture.
       const pitch = Math.min(PITCH_MAX, Math.max(PITCH_MIN, view.pitch));
+      fitCamera(points, fit.c, view.yaw, pitch, tanV * (1 - TOP_INSET), tanV * aspect, framing);
+      const dist = framing.dist * 1.03 * view.zoom;
       const cp = Math.cos(pitch);
-      camera.position.set(fit.c[0] + Math.sin(view.yaw) * cp * dist, fit.c[1] + Math.sin(pitch) * dist, fit.c[2] + Math.cos(view.yaw) * cp * dist);
+      forward.set(-Math.sin(view.yaw) * cp, -Math.sin(pitch), -Math.cos(view.yaw) * cp);
+      right.set(Math.cos(view.yaw), 0, -Math.sin(view.yaw));
+      up.crossVectors(right, forward).negate();
+      lookAt.set(fit.c[0], fit.c[1], fit.c[2]).addScaledVector(right, framing.shiftRight).addScaledVector(up, framing.shiftUp + TOP_INSET * tanV * dist);
+      camera.position.copy(lookAt).addScaledVector(forward, -dist);
       camera.near = Math.max(0.05, dist - fit.r * 1.6);
       camera.far = dist + fit.r * 3;
       camera.updateProjectionMatrix();
-      camera.lookAt(fit.c[0], fit.c[1], fit.c[2]);
+      camera.lookAt(lookAt);
+      model.aimLights(right, up, forward);
       renderer.render(model.scene, camera);
     },
     dispose() {
@@ -681,6 +869,7 @@ export async function createFigureGL(motion: Motion, muscles: readonly Muscle[],
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);
       model.dispose();
+      environment?.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

@@ -18,6 +18,7 @@
     "simulate:sync": "esbuild scripts/simulate-sync.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-sync.mjs && node .sim/simulate-sync.mjs",
     "simulate:voice": "esbuild scripts/simulate-voice.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-voice.mjs && node .sim/simulate-voice.mjs",
     "simulate:report": "esbuild scripts/simulate-report.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-report.mjs && node .sim/simulate-report.mjs",
+    "build:body": "node scripts/build-body.mjs",
     "simulate:figure": "esbuild scripts/simulate-figure.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-figure.mjs && node .sim/simulate-figure.mjs",
     "simulate:shop": "esbuild scripts/simulate-shop.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-shop.mjs && node .sim/simulate-shop.mjs"
   },
