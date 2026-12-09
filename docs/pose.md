@@ -1,7 +1,8 @@
 # Camera push-up counter
 
-Files: `services/pose.ts` (MediaPipe), `domain/pose-geometry.ts` (angles), `domain/rep-counter.ts` (state machine),
-`ui/counter/CameraCounter.tsx` (screen).
+Files: `services/pose.ts` (MediaPipe), `domain/pose-geometry.ts` (angles, view detection), `domain/pose-track.ts`
+(follows the person over time, picks the signal), `domain/rep-counter.ts` (state machine),
+`ui/counter/CameraCounter.tsx` (screen), `ui/counter/draw.ts` (skeleton drawing and smoothing).
 
 MediaPipe Pose Landmarker (full model, more reliable for a person lying sideways than lite) runs in the browser. Model and WebAssembly files are served by the app itself.
 Only the 33 joint points are used; images are never stored or sent.
@@ -19,6 +20,22 @@ Only the 33 joint points are used; images are never stored or sent.
 The side facing the camera is chosen automatically and only changes after one stable second. Elbow and body angle are
 smoothed with a One-Euro filter.
 
+## Two signals: elbow and height
+
+The counter works on one number, an "elbow angle". `PoseTracker` (pose-track.ts) decides where it comes from:
+
+- **arm** (side view, arm seen): the real elbow angle.
+- **height** (front or back view, or the arm is hidden): how far the shoulders drop below their highest point of the
+  last 8 s, or the head when the shoulders are hidden. The drop is estimated in metres from the size of the
+  shoulders (0.40 m), upper arm (0.30 m) or torso (0.50 m) in the picture and converted into an equivalent angle:
+  `160 - drop / 0.15 m * 70`, so a drop of 15 cm equals an elbow of 90 degrees, 10 cm about 113 degrees.
+  This is why a person whose body disappears behind the head at the bottom (phone on the floor in front) still counts.
+
+The view (side, front, back) comes from the distance of the two shoulders compared to the torso, and from the face
+(visible = front). It is voted over about one second and an unclear frame never replaces the last clear view. Switching
+the signal carries the difference over and fades it out within half a second, and a hand that is lost for one frame
+does not switch it at all.
+
 ## State machine
 
 `idle` -> `ready` (plank held for 1.5 s) -> `up` -> `descending` -> `bottom` -> `ascending` -> `up`
@@ -27,21 +44,22 @@ smoothed with a One-Euro filter.
 
 | Rule | Value |
 |---|---|
-| arms straight (top) | elbow above 155 degrees |
-| movement starts | elbow below 140 degrees |
-| counts as an attempt | deepest point below 135 degrees |
-| full depth | elbow at most 100 degrees |
+| arms straight (top) | configured 155 degrees, adapted to the plank (at least 136) |
+| movement starts | elbow below top - 22 degrees (and at least 10 above the depth) |
+| repetition is over | elbow above top - 14 degrees |
+| counts as an attempt | deepest point below 138 degrees |
+| full depth | elbow at most 115 degrees (loose 125, strict 100 in the settings) |
 | body line | at least 160 degrees |
 | out of position | body axis steeper than 35 degrees |
-| repetition time | 0.6 s to 8 s |
-| confirmation | 2 frames |
+| repetition time | 0.45 s to 8 s (a hint to slow down below 0.6 s) |
+| confirmation | 2 frames, 1 frame when the phone delivers less than about 20 frames per second |
 | set ends | 6 s without a repetition, or 2 s out of position |
 | out of sight | the arm (shoulder, elbow, wrist) unseen for 1.5 s |
 | out of position | for 0.5 s before an attempt is dropped |
 | same warning | at most every 4 s |
 
 Depth and top angle can be changed in the settings or set by calibration (at least 3 repetitions):
-`up = median(top) - 8` (145 to 165), `depth = median(bottom) + 10` (90 to 110).
+`up = median(top) - 8` (145 to 165), `depth = median(bottom) + 10` (100 to 128). The stored depth of older versions (100) is raised to 115 once.
 
 An attempt that is not deep enough, not extended, too slow or with a broken body line is shown as invalid with a
 reason. Only valid repetitions count for records. The user can correct the number after the set; the camera count is
@@ -72,7 +90,9 @@ The scenarios are assumptions about the pose model, not recordings, so they find
 accuracy.
 
 The top angle adapts: while the plank is held, the median elbow angle sets "arms straight" for this set (never above
-the configured value, at least 138 degrees). The plank itself needs an elbow of at least `upAngle - 15`.
+the configured value, at least 136 degrees). The plank itself needs an elbow of at least `upAngle - 22`.
+Scenarios cover side, front and back views, half depth, 25 repetitions in 25 seconds, 12 frames per second, a head that
+is the only visible body part and 25 random runs per case.
 
 ## Not verified
 

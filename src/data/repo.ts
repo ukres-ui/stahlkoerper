@@ -65,9 +65,15 @@ export async function savePlan(patch: Partial<PlanState>): Promise<void> {
 }
 
 export async function ensureBaseRows(): Promise<void> {
-  await db.transaction('rw', db.profile, db.plan, async () => {
+  await db.transaction('rw', db.profile, db.plan, db.meta, async () => {
     if (!(await db.profile.get('me'))) await db.profile.put(appData.value.profile);
     if (!(await db.plan.get('plan'))) await db.plan.put(appData.value.plan);
+    // The camera counter got more tolerant: the old, strict default depth would keep counting too little.
+    if (!(await db.meta.get('counterV2'))) {
+      const stored = await db.profile.get('me');
+      if (stored && stored.depthAngle < 115) await db.profile.put({ ...stored, depthAngle: 115, updatedAt: Date.now() });
+      await db.meta.put({ key: 'counterV2', value: true });
+    }
   });
 }
 

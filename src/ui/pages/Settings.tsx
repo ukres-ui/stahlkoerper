@@ -21,6 +21,9 @@ import { Icon, type IconName } from '../design/icons';
 
 const save = (patch: Partial<Profile>) => void saveProfile(patch);
 
+/** Elbow angle that has to be reached for a repetition to count. */
+const DEPTH_MODES = { relaxed: 125, normal: 115, strict: 100 } as const;
+
 async function exportBackup() {
   const backup = await createBackup();
   const file = textFile(`stahlkoerper-backup-${toDayKey(Date.now())}.json`, JSON.stringify(backup), 'application/json');
@@ -343,12 +346,17 @@ export function SettingsPage() {
       <Section title={text.camera}>
         <div class="panel stack-s">
           <Switch label={text.autoEnd} hint={text.autoEndHint} checked={p.autoEndSet} onChange={(autoEndSet) => save({ autoEndSet })} />
-          <div class="row between">
+          <div class="stack-s">
             <span>
               {text.depth}
               <small class="muted block">{text.depthHint(p.depthAngle)}</small>
             </span>
-            <Stepper value={p.depthAngle} min={80} max={120} step={5} label={text.depth} onChange={(depthAngle) => save({ depthAngle })} />
+            <Segmented
+              label={text.depth}
+              value={p.depthAngle >= 120 ? 'relaxed' : p.depthAngle >= 108 ? 'normal' : 'strict'}
+              onChange={(mode) => save({ depthAngle: DEPTH_MODES[mode] })}
+              options={(['relaxed', 'normal', 'strict'] as const).map((v) => ({ value: v, label: text.depthModes[v] }))}
+            />
           </div>
           <Button block icon="target" href={href('zaehler', { calibrate: 1 })}>
             {text.calibrate}

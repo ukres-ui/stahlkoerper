@@ -17,8 +17,9 @@ const root = document.getElementById('app')!;
 async function boot() {
   try {
     await db.open();
-    await refresh();
+    // First the base rows and migrations, then the screens read the result.
     await ensureBaseRows();
+    await refresh();
   } catch (error) {
     render(<Failure error={error} database />, root);
     return;

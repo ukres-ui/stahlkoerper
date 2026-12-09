@@ -30,7 +30,7 @@ export function defaultProfile(now = Date.now()): Profile {
     offLookup: true,
     reminderTime: '18:00',
     autoEndSet: true,
-    depthAngle: 100,
+    depthAngle: 115,
     upAngle: 155,
     units: 'metric',
   };

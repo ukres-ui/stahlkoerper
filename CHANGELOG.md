@@ -24,4 +24,10 @@ First version, rebuilt from scratch.
   screen shows which joints are seen and asks for the phone to be held sideways; the top angle adapts to the plank;
   `npm run simulate` runs synthetic push-ups through the counter
 
+- Camera counter, second round: counts when the head and shoulders drop (works from the front and back, and when the
+  arm is hidden at the bottom), accepts half depth (default elbow 115 degrees, loose/normal/strict in the settings),
+  counts fast repetitions (quick confirmation, tolerant top), shows the detected view and lets you pick the front or
+  back camera with a reason for each; the skeleton shows face, hands and feet, is smoothed, fades lost joints and has a
+  depth bar. The simulation now covers front, back, half depth, 25 repetitions in 25 seconds and 12 frames per second.
+
 Not yet done: tests on real devices and automated tests.

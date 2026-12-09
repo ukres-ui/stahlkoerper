@@ -4,13 +4,13 @@
  * The scenarios are assumptions about what the pose model delivers, not recordings. They catch logic errors,
  * they do not prove accuracy on a real phone.
  */
-import { measure, SideSelector, checkSetup } from '../src/domain/pose-geometry';
+import { checkSetup } from '../src/domain/pose-geometry';
+import { PoseTracker } from '../src/domain/pose-track';
 import { RepCounter } from '../src/domain/rep-counter';
 
 /* eslint-disable */
 export interface Mods {
-  measure: any;
-  SideSelector: any;
+  PoseTracker: any;
   checkSetup: any;
   RepCounter: any;
 }
@@ -47,6 +47,13 @@ interface Scenario {
   hBot?: number;
   standing?: boolean;
   handLowDips?: boolean;
+  /** Camera position: from the side (default), in front of the person or behind. */
+  view?: 'side' | 'front' | 'back';
+  fps?: number;
+  /** From the front: at the bottom of every repetition only the head stays visible. */
+  headOnlyLow?: boolean;
+  /** From the front: the shoulders are never seen, only the head. */
+  headOnly?: boolean;
   seed?: number;
 }
 
@@ -72,7 +79,7 @@ function elbowPoint(S: [number, number], W: [number, number]): [number, number] 
 function runScenario(m: Mods, s: Scenario) {
   const w = s.w ?? 640;
   const h = s.h ?? 480;
-  const fps = 30;
+  const fps = s.fps ?? 30;
   const rand = rng(s.seed ?? 7);
   const gauss = () => {
     let u = 0;
@@ -102,7 +109,7 @@ function runScenario(m: Mods, s: Scenario) {
   const inRange = (t: number, r?: [number, number][]) => !!r?.some(([a, b]) => t - countdownEnd >= a && t - countdownEnd <= b);
 
   const counter = new m.RepCounter();
-  const side = new m.SideSelector();
+  const tracker = new m.PoseTracker();
   const events: any[] = [];
   let began = false;
   let readyAt: number | undefined;
@@ -112,7 +119,7 @@ function runScenario(m: Mods, s: Scenario) {
   for (let i = 0; i * (1000 / fps) <= total * 1000; i++) {
     const tMs = i * (1000 / fps) + 5000; // start offset like performance.now()
     const t = i / fps;
-    if (t > setupEnd && t < countdownEnd) continue; // countdown: the camera keeps running but the counter is not fed
+    const countdown = t > setupEnd && t < countdownEnd; // the camera keeps running but the counter is not fed
     if (!began && t >= countdownEnd) {
       counter.begin(tMs);
       began = true;
@@ -179,10 +186,41 @@ function runScenario(m: Mods, s: Scenario) {
     far(26, K, feetCut ? 0.05 : 0.35);
     far(28, A, feetCut ? 0.05 : 0.3);
 
+    if (s.view === 'front' || s.view === 'back') {
+      // Camera at floor level in front of (or behind) the person. x is sideways, y the height above the floor.
+      const dir = s.view === 'front' ? 1 : -1;
+      const cx = w / 2;
+      const fx = (xm: number) => cx + scale * xm;
+      const frac = Math.max(0, Math.min(1, (hTop - heightAt(t)) / (hTop - hBot)));
+      const low = !!s.headOnlyLow && frac > 0.6;
+      const fput = (idx: number, xm: number, ym: number, v: number) => {
+        lm[idx] = { x: (fx(xm) + gauss() * noise) / w, y: (yFloor - scale * ym + gauss() * noise) / h, visibility: Math.max(0, Math.min(1, v)) };
+      };
+      const hs = heightAt(t);
+      const bodyV = (v: number) => (low || s.headOnly ? 0.1 : vis(v));
+      const faceV = (v: number) => (s.view === 'back' ? 0.15 : vis(v));
+      fput(0, 0, hs + 0.12, faceV(0.95));
+      fput(2, -0.03 * dir, hs + 0.14, faceV(0.9));
+      fput(5, 0.03 * dir, hs + 0.14, faceV(0.9));
+      fput(7, -0.075 * dir, hs + 0.12, vis(0.7));
+      fput(8, 0.075 * dir, hs + 0.12, vis(0.7));
+      fput(11, 0.2 * dir, hs, bodyV(0.9));
+      fput(12, -0.2 * dir, hs, bodyV(0.9));
+      for (const [idx, sign] of [[13, 1], [14, -1]] as const) fput(idx, sign * dir * (0.22 + 0.15 * frac), (hs + 0.03) / 2, bodyV(0.85));
+      for (const [idx, sign] of [[15, 1], [16, -1]] as const) fput(idx, sign * dir * 0.22, 0.03, bodyV(0.8));
+      const hipY = (hs - 0.06) * 0.62 + 0.06;
+      fput(23, 0.12 * dir, hipY, vis(0.5));
+      fput(24, -0.12 * dir, hipY, vis(0.5));
+      fput(25, 0.1 * dir, (hs - 0.06) * 0.32 + 0.06, vis(0.4));
+      fput(26, -0.1 * dir, (hs - 0.06) * 0.32 + 0.06, vis(0.4));
+      fput(27, 0.1 * dir, 0.06, vis(0.3));
+      fput(28, -0.1 * dir, 0.06, vis(0.3));
+    }
+
     const nobody = inRange(t, s.nobody);
     const landmarks = nobody ? undefined : lm;
-    const picked = landmarks ? side.pick(landmarks, tMs) : 'left';
-    const meas = landmarks ? m.measure(landmarks, w, h, picked) : undefined;
+    const meas = tracker.process(landmarks, w, h, tMs);
+    if (countdown) continue;
 
     if (!began) {
       setup = m.checkSetup(meas);
@@ -191,6 +229,9 @@ function runScenario(m: Mods, s: Scenario) {
         if (e.type === 'ready' && readyAt === undefined) readyAt = +t.toFixed(1);
       }
       continue;
+    }
+    if (process.env.TRACE_SCENARIO && s.name.startsWith(process.env.TRACE_SCENARIO + ' ') && i % 3 === 0) {
+      console.log(`${(t - countdownEnd).toFixed(2)} ${meas ? `${meas.source} ${meas.view} elbow ${meas.elbow.toFixed(0)} drop ${meas.dropCm}cm vis ${meas.visibility.toFixed(2)}` : 'nothing'} state ${counter.state}`);
     }
     for (const e of counter.update(tMs, meas)) {
       events.push({ t: +(t - countdownEnd).toFixed(1), type: e.type, reason: e.rep?.reason, w: e.warning, cause: e.cause });
@@ -226,12 +267,18 @@ const SCENARIOS: Scenario[] = [
   { name: '4 quer, Füße abgeschnitten', expect: '10', ...REAL, feet: 'cut', x0: -40 },
   { name: '5 HOCHKANT 480x640, Füße abgeschnitten', expect: '10', ...REAL, w: 480, h: 640, scale: 290, feet: 'cut', x0: -20 },
   { name: '6 Arm 1 s unsichtbar mitten im Satz', expect: '9-10', ...REAL, armGone: [[11.2, 12.2]] },
-  { name: '7 Arm 2,5 s weg (echte Pause)', expect: '8-9, lost+found', ...REAL, armGone: [[10, 12.5]] },
+  { name: '7 Arm 2,5 s weg, Kopf bleibt sichtbar', expect: '10 (Kopfhöhe zählt weiter)', ...REAL, armGone: [[10, 12.5]] },
+  { name: '7b niemand erkannt für 2,5 s (echte Pause)', expect: '8-9, lost+found', ...REAL, nobody: [[10, 12.5]] },
   { name: '8 kurzes Wackeln aus der Position (0,3 s)', expect: '10', ...REAL, wobble: [10.3, 10.6] },
   { name: '9 Hüfte hängt durch (20 cm)', expect: '0 gültig (hipLow)', ...REAL, sag: 0.2 },
   { name: '10 Hüfte hängt durch, Füße abgeschnitten', expect: '10 (Körper nicht beurteilbar)', ...REAL, sag: 0.2, feet: 'cut', x0: -40 },
-  { name: '11 zu flach (Ellbogen ~125 Grad)', expect: '0 gültig (tooShallow)', ...REAL, hBot: 0.5 },
+  { name: '11 zu flach (Ellbogen ~125 Grad)', expect: '0 gültig (tooShallow)', ...REAL, hBot: 0.53 },
+  { name: '11b halb runter (Ellbogen ~107 Grad)', expect: '10', ...REAL, hBot: 0.49 },
+  { name: '11c halb runter, schnell 25 à 1,0 s', expect: '25', ...REAL, hBot: 0.49, reps: 25, repS: 1.0 },
   { name: '12 schnell: 20 Stück à 1,6 s', expect: '20', ...REAL, reps: 20, repS: 1.6 },
+  { name: '12b sehr schnell: 25 à 1,0 s', expect: '25', ...REAL, reps: 25, repS: 1.0 },
+  { name: '12c sehr schnell, Handy langsam (12 fps)', expect: '25', ...REAL, reps: 25, repS: 1.0, fps: 12 },
+  { name: '12d schnell, Arme oben nicht ganz gestreckt', expect: '25', ...REAL, reps: 25, repS: 1.0, hTop: 0.575 },
   { name: '13 langsam: 8 Stück à 4 s', expect: '8', ...REAL, reps: 8, repS: 4 },
   { name: '14 Mensch steht, Arme beugen (kein Liegestütz)', expect: '0', ...REAL, standing: true },
   { name: '15 Rauschen stark (6 px)', expect: '10', ...REAL, noisePx: 6 },
@@ -241,6 +288,14 @@ const SCENARIOS: Scenario[] = [
   { name: '20 Arme oben nur ~142 Grad', expect: '10', ...REAL, hTop: 0.566 },
   { name: '21 Arme oben ~142 Grad, Füße abgeschnitten', expect: '10', ...REAL, hTop: 0.566, feet: 'cut', x0: -40 },
   { name: '16 weiter weg (Körper nur 40 % der Breite)', expect: '10', ...REAL, scale: 180, x0: 200 },
+  { name: '22 VON VORNE, alles sichtbar', expect: '10', ...REAL, view: 'front', scale: 330 },
+  { name: '23 von vorne, unten nur Kopf sichtbar', expect: '10', ...REAL, view: 'front', headOnlyLow: true, scale: 330 },
+  { name: '24 von vorne, nur Kopf (nie Schultern)', expect: '10', ...REAL, view: 'front', headOnly: true, scale: 330 },
+  { name: '25 von vorne, schnell 25 à 1,0 s', expect: '25', ...REAL, view: 'front', reps: 25, repS: 1.0, scale: 330 },
+  { name: '26 von vorne, halb runter', expect: '10', ...REAL, view: 'front', hBot: 0.49, scale: 330 },
+  { name: '27 von vorne, zu flach (nur ~6 cm)', expect: '0', ...REAL, view: 'front', hBot: 0.55, scale: 330 },
+  { name: '28 VON HINTEN, unten nur Kopf (Haare)', expect: '10', ...REAL, view: 'back', headOnlyLow: true, scale: 330 },
+  { name: '29 von vorne, Rauschen 6 px', expect: '10', ...REAL, view: 'front', noisePx: 6, scale: 330 },
 ];
 
 export function runAll(m: Mods, label: string) {
@@ -261,9 +316,12 @@ export function sweep(m: Mods, label: string) {
     { name: 'hochkant, Füße abgeschnitten', expect: '10', ...REAL, noisePx: 4, dips: 0.08, w: 480, h: 640, scale: 290, feet: 'cut', x0: -20 },
     { name: 'Hand unten oft weg + Rauschen 5px', expect: '10', ...REAL, noisePx: 5, dips: 0.1, handLowDips: true },
     { name: 'nach links, Rauschen 5px', expect: '10', ...REAL, noisePx: 5, dips: 0.1, facing: -1 },
+    { name: 'halb runter, schnell (25 à 1,0 s)', expect: '25', ...REAL, noisePx: 4, hBot: 0.49, reps: 25, repS: 1.0 },
+    { name: 'von vorne, unten nur Kopf', expect: '10', ...REAL, noisePx: 4, dips: 0.08, view: 'front', headOnlyLow: true, scale: 330 },
+    { name: 'von hinten, schnell (25 à 1,0 s)', expect: '25', ...REAL, noisePx: 4, view: 'back', reps: 25, repS: 1.0, scale: 330 },
   ];
   console.log(`
---- 25 Zufallsläufe je Fall: ${label} (erwartet 10 gültig) ---`);
+--- 25 Zufallsläufe je Fall: ${label} (erwartet die Zahl je Fall) ---`);
   for (const b of base) {
     const counts: number[] = [];
     let invalid = 0;
@@ -274,11 +332,12 @@ export function sweep(m: Mods, label: string) {
       invalid += r.invalid;
       lost += r.lost;
     }
-    const exact = counts.filter((c) => c === 10).length;
-    console.log(`${b.name.padEnd(40)} genau 10: ${String(exact).padStart(2)}/25  min ${Math.min(...counts)}  max ${Math.max(...counts)}  Ø ${(counts.reduce((a, c) => a + c, 0) / counts.length).toFixed(1)}  ungültig gesamt ${invalid}  lost gesamt ${lost}`);
+    const want = Number(b.expect);
+    const exact = counts.filter((c) => c === want).length;
+    console.log(`${b.name.padEnd(40)} genau ${want}: ${String(exact).padStart(2)}/25  min ${Math.min(...counts)}  max ${Math.max(...counts)}  Ø ${(counts.reduce((a, c) => a + c, 0) / counts.length).toFixed(1)}  ungültig gesamt ${invalid}  lost gesamt ${lost}`);
   }
 }
 
-const mods: Mods = { measure, SideSelector, checkSetup, RepCounter };
+const mods: Mods = { PoseTracker, checkSetup, RepCounter };
 runAll(mods, 'aktueller Stand');
 sweep(mods, 'aktueller Stand');

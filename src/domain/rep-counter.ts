@@ -15,6 +15,8 @@ export interface CounterConfig {
   pikeLimit: number;
   trunkMax: number;
   minRepMs: number;
+  /** A repetition shorter than this only gets a hint to slow down. */
+  tooFastMs: number;
   maxRepMs: number;
   confirmFrames: number;
   idleEndMs: number;
@@ -30,12 +32,13 @@ export interface CounterConfig {
 
 export const DEFAULT_COUNTER: CounterConfig = {
   upAngle: 155,
-  depthAngle: 100,
-  attemptAngle: 135,
+  depthAngle: 115,
+  attemptAngle: 138,
   bodyMin: 160,
   pikeLimit: 165,
   trunkMax: 35,
-  minRepMs: 600,
+  minRepMs: 450,
+  tooFastMs: 600,
   maxRepMs: 8000,
   confirmFrames: 2,
   idleEndMs: 6000,
@@ -143,7 +146,7 @@ export class RepCounter {
   config: CounterConfig;
   state: CounterState = 'idle';
   readonly reps: Rep[] = [];
-  private readonly elbow = new OneEuro();
+  private readonly elbow = new OneEuro(2.2, 0.04);
   private readonly body = new OneEuro(1.2, 0.01);
   private attempt?: Attempt;
   private below = 0;
@@ -162,6 +165,9 @@ export class RepCounter {
   private outSince?: number;
   private lost = false;
   private lastWarning = -Infinity;
+  private lastUpdate = 0;
+  /** Frames needed to confirm a movement: one when the phone delivers few frames, otherwise two. */
+  private need = 2;
   /** Last filtered values for the display. */
   current?: { elbow: number; body: number };
 
@@ -203,6 +209,9 @@ export class RepCounter {
   update(t: number, m: Measurement | undefined): CounterEvent[] {
     const events: CounterEvent[] = [];
     if (this.state === 'done') return events;
+    // A slow phone delivers few frames, and a quick repetition must not fall between them.
+    this.need = this.lastUpdate && t - this.lastUpdate > 45 ? 1 : this.config.confirmFrames;
+    this.lastUpdate = t;
 
     if (!m || m.visibility < SEEN) {
       // A few bad frames are normal: only a longer gap counts as out of sight.
@@ -256,7 +265,7 @@ export class RepCounter {
   }
 
   private arm(t: number, elbow: number, bodyAngle: number, inPosition: boolean, events: CounterEvent[]) {
-    const plank = inPosition && elbow >= this.config.upAngle - 15 && bodyAngle >= this.config.bodyMin - 2;
+    const plank = inPosition && elbow >= this.config.upAngle - 22 && bodyAngle >= this.config.bodyMin - 2;
     if (!plank) {
       this.plankSince = undefined;
       this.plankElbows = [];
@@ -268,7 +277,7 @@ export class RepCounter {
       this.state = 'ready';
       // Whoever holds the plank with arms that look a little bent in the picture is not punished for it:
       // the straight arm of this person sets the top of every repetition.
-      this.adaptedUp = clamp(median(this.plankElbows) - 8, 138, this.config.upAngle);
+      this.adaptedUp = clamp(median(this.plankElbows) - 8, 136, this.config.upAngle);
       events.push({ type: 'ready' });
     }
   }
@@ -289,8 +298,10 @@ export class RepCounter {
   private step(t: number, elbow: number, bodyAngle: number, hipOffset: number, known: boolean, events: CounterEvent[]) {
     const cfg = this.config;
     const up = this.upAngle;
-    const start = up - 15;
-    const atTop = elbow > up;
+    // Hysteresis: a repetition starts well below the top and is over again a little before the arms are fully straight.
+    const start = Math.max(up - 22, cfg.depthAngle + 10);
+    const topLevel = Math.max(up - 14, start + 8);
+    const atTop = elbow > topLevel;
     this.above = atTop ? this.above + 1 : 0;
 
     if (this.state === 'up') {
@@ -301,7 +312,7 @@ export class RepCounter {
         this.lastTopTime = t;
       }
       this.below = elbow < start ? this.below + 1 : 0;
-      if (this.below >= cfg.confirmFrames) {
+      if (this.below >= this.need) {
         this.beginAttempt(this.lastTopTime, elbow, this.lastTopAngle, bodyAngle, hipOffset, known);
         events.push({ type: 'repStarted' });
       }
@@ -319,10 +330,11 @@ export class RepCounter {
     }
     a.min = Math.min(a.min, elbow);
 
-    this.bottomFrames = elbow <= cfg.depthAngle ? this.bottomFrames + 1 : 0;
-    if (this.bottomFrames >= cfg.confirmFrames) a.reachedBottom = true;
+    // One bad frame at the bottom does not undo the frames before it.
+    this.bottomFrames = elbow <= cfg.depthAngle ? this.bottomFrames + 1 : elbow > cfg.depthAngle + 8 ? 0 : this.bottomFrames;
+    if (this.bottomFrames >= this.need) a.reachedBottom = true;
 
-    if (this.above >= cfg.confirmFrames) {
+    if (this.above >= this.need) {
       this.complete(t, elbow, events);
       return;
     }
@@ -341,7 +353,7 @@ export class RepCounter {
     } else {
       a.peak = Math.max(a.peak, elbow);
       if (elbow < a.peak - 20) {
-        if (a.peak >= cfg.attemptAngle) {
+        if (a.peak >= topLevel - 12) {
           // Went down again without straightening the arms.
           this.finish(t, a, a.peak, 'notExtended', events);
           this.warn(t, 'extendArms', events);
@@ -401,7 +413,7 @@ export class RepCounter {
     this.lastActivity = t;
     events.push({ type: 'repCompleted', rep, validCount: this.validCount });
     if (a.min > cfg.depthAngle + 10 && !forced) this.warn(t, 'goLower', events);
-    else if (duration < 1000) this.warn(t, 'tooFast', events);
+    else if (duration < cfg.tooFastMs) this.warn(t, 'tooFast', events);
   }
 
   private checkSetEnd(t: number, outOfPosition: boolean, events: CounterEvent[]) {
@@ -452,6 +464,6 @@ export function calibrate(reps: { minElbow: number; topElbow: number }[]): { upA
   if (reps.length < 3) return undefined;
   return {
     upAngle: Math.round(clamp(median(reps.map((r) => r.topElbow)) - 8, 145, 165)),
-    depthAngle: Math.round(clamp(median(reps.map((r) => r.minElbow)) + 10, 90, 110)),
+    depthAngle: Math.round(clamp(median(reps.map((r) => r.minElbow)) + 10, 100, 128)),
   };
 }

@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { profile } from '../../data/store';
 import { getMeta, saveProfile, setMeta } from '../../data/repo';
 import { calibrate, DEFAULT_COUNTER, RepCounter, summarize, type SetSummary } from '../../domain/rep-counter';
-import { checkSetup, measure, SideSelector, type SetupCheck } from '../../domain/pose-geometry';
+import { checkSetup, type SetupCheck, type Source, type View } from '../../domain/pose-geometry';
+import { PoseTracker } from '../../domain/pose-track';
 import { common, counter as text, formWarning, invalidReason } from '../../i18n/de';
 import { attach, CameraFailure, closeCamera, frameLoop, openCamera, type CameraError, type Facing } from '../../services/camera';
 import { createRecorder, loadPoseDetector, type PoseDetector } from '../../services/pose';
@@ -22,7 +23,7 @@ import { Countdown } from '../components/Countdown';
 import { PlateDial } from '../components/PlateDial';
 import { Icon } from '../design/icons';
 import { confetti } from '../fx/confetti';
-import { drawPose } from './draw';
+import { drawPose, PoseSmoother } from './draw';
 import { SetReview } from './SetReview';
 import type { CountResult } from './types';
 import { saveFiles } from '../share/save';
@@ -61,7 +62,9 @@ export function CameraCounter({
   /** Raised to open the camera again. */
   const [restart, setRestart] = useState(0);
   const rebuilds = useRef(0);
-  const [check, setCheck] = useState<SetupCheck>({ visible: false, distance: 'tooFar', horizontal: false, ready: false });
+  const [check, setCheck] = useState<SetupCheck>({ visible: false, distance: 'tooFar', horizontal: false, ready: false, view: 'unknown', source: 'arm' });
+  /** What the count follows right now, shown while counting. */
+  const [info, setInfo] = useState<{ view: View; source: Source }>({ view: 'unknown', source: 'arm' });
   const [count, setCount] = useState(0);
   const [invalid, setInvalid] = useState(0);
   const [hint, setHint] = useState<{ text: string; tone: 'warn' | 'bad'; id: number }>();
@@ -91,8 +94,11 @@ export function CameraCounter({
   });
 
   useEffect(() => {
-    void getMeta<boolean>('cameraIntroSeen')
-      .then((seen) => setStage(seen ? 'loading' : 'intro'))
+    void Promise.all([getMeta<boolean>('cameraIntroSeen'), getMeta<Facing>('cameraFacing')])
+      .then(([seen, stored]) => {
+        if (stored === 'user' || stored === 'environment') setFacing(stored);
+        setStage(seen ? 'loading' : 'intro');
+      })
       .catch(() => setStage('intro'));
     return keepScreenOn();
   }, []);
@@ -119,7 +125,8 @@ export function CameraCounter({
     let cancelled = false;
     let stop: (() => void) | undefined;
     let detector: PoseDetector | undefined;
-    const selector = new SideSelector();
+    const tracker = new PoseTracker();
+    const smoother = new PoseSmoother();
     let lastCheck = 0;
     let lastCheckKey = '';
     let slow = 0;
@@ -186,8 +193,7 @@ export function CameraCounter({
             recorder.current ??= createRecorder(el.videoWidth, el.videoHeight);
             recorder.current.add(t, landmarks);
           }
-          const side = landmarks ? selector.pick(landmarks, t) : 'left';
-          const m = landmarks ? measure(landmarks, el.videoWidth, el.videoHeight, side) : undefined;
+          const m = tracker.process(landmarks, el.videoWidth, el.videoHeight, t);
           const current = stageRef.current;
 
           if (current === 'setup' || current === 'counting') {
@@ -230,10 +236,11 @@ export function CameraCounter({
           }
 
           if (canvas.current) {
-            drawPose(canvas.current, el, landmarks, m, {
+            drawPose(canvas.current, el, smoother.smooth(landmarks, el.videoWidth, el.videoHeight, t), m, {
               depthAngle: c.config.depthAngle,
               badBody: t < badUntil,
               flash: Math.max(0, 1 - (t - flashAt) / 500),
+              bar: current === 'counting',
             });
           }
 
@@ -241,13 +248,14 @@ export function CameraCounter({
             lastCheck = t;
             if (stageRef.current === 'setup') {
               const next = checkSetup(m);
-              const key = `${next.visible}${next.distance}${next.horizontal}${next.seen ? Object.values(next.seen).join('') : ''}`;
+              const key = `${next.visible}${next.distance}${next.horizontal}${next.view}${next.source}${next.seen ? Object.values(next.seen).join('') : ''}`;
               if (key !== lastCheckKey) {
                 lastCheckKey = key;
                 setCheck(next);
               }
             }
-            if (c.current) setAngles(text.angles(Math.round(c.current.elbow), Math.round(c.current.body)));
+            if (m) setInfo((old) => (old.view === m.view && old.source === m.source ? old : { view: m.view, source: m.source }));
+            if (c.current) setAngles(m?.source === 'height' ? text.heightInfo(m.dropCm) : text.angles(Math.round(c.current.elbow), Math.round(c.current.body)));
           }
         });
       } catch (e) {
@@ -306,6 +314,11 @@ export function CameraCounter({
     onCancel();
   };
 
+  const chooseFacing = (next: Facing) => {
+    setFacing(next);
+    void setMeta('cameraFacing', next);
+  };
+
   if (stage === 'checking') return <main class="fullscreen camera" />;
 
   if (stage === 'intro') {
@@ -325,8 +338,14 @@ export function CameraCounter({
         </ul>
         <div class="panel">
           <h3>{text.placeTitle}</h3>
-          <PlacementArt />
           <p>{text.placeText}</p>
+          <h4>{text.placeSide.title}</h4>
+          <PlacementArt kind="side" />
+          <p class="small">{text.placeSide.text}</p>
+          <h4>{text.placeFront.title}</h4>
+          <PlacementArt kind="front" />
+          <p class="small">{text.placeFront.text}</p>
+          <FacingChoice facing={facing} onChoose={chooseFacing} />
           <ul class="bullets muted small">
             {text.placeTips.map((p) => (
               <li key={p}>{p}</li>
@@ -451,7 +470,7 @@ export function CameraCounter({
         <p class="grow center item-title">
           {calibration ? text.calibrateTitle : record ? text.recordTitle : stage === 'setup' ? text.checkTitle : exerciseName(exerciseId)}
         </p>
-        <IconButton icon="switchCamera" label={text.switchCamera} onClick={() => setFacing(mirrored ? 'environment' : 'user')} filled />
+        <IconButton icon="switchCamera" label={text.switchCamera} onClick={() => chooseFacing(mirrored ? 'environment' : 'user')} filled />
       </header>
 
       {stage === 'loading' && (
@@ -467,14 +486,16 @@ export function CameraCounter({
             <Check ok={check.visible} label={text.checkVisible} tip={text.checkVisibleTip} />
             <Check
               ok={check.visible && check.distance === 'ok'}
-              label={text.checkDistance}
-              tip={
-                check.distance === 'tooFar' ? text.checkTooFar : portrait ? text.checkTurn : text.checkTooClose
-              }
+              label={check.view === 'front' || check.view === 'back' ? text.checkDistanceFaced : text.checkDistance}
+              tip={check.distance === 'tooFar' ? text.checkTooFar : portrait ? text.checkTurn : text.checkTooClose}
             />
             <Check ok={check.horizontal} label={text.checkHorizontal} tip={text.checkHorizontalTip} />
           </ul>
-          {check.seen && (
+          <p class="small center">
+            {text.viewLabel}: <b>{text.views[check.view]}</b>. {text.viewTips[check.view]}
+          </p>
+          <FacingChoice facing={facing} onChoose={chooseFacing} compact />
+          {check.seen && check.view !== 'front' && check.view !== 'back' && (
             <p class="small center muted num">
               {(Object.keys(text.joints) as (keyof typeof text.joints)[])
                 .map((j) => `${check.seen![j] ? '✓' : '✗'} ${text.joints[j]}`)
@@ -538,7 +559,7 @@ export function CameraCounter({
               </p>
             ) : null}
             <p class="tiny center muted">
-              {angles}
+              {text.views[info.view]}, {info.source === 'height' ? text.sourceHeight : text.sourceArm}. {angles}
               {invalid ? `  ${invalid} ${text.invalid}` : ''}
             </p>
             <Button variant="primary" big block icon="stop" onClick={finish}>
@@ -548,6 +569,26 @@ export function CameraCounter({
         </>
       )}
     </main>
+  );
+}
+
+/** Front camera or back camera, with a short reason for each. */
+function FacingChoice({ facing, onChoose, compact }: { facing: Facing; onChoose: (next: Facing) => void; compact?: boolean }) {
+  return (
+    <div class="stack-s">
+      {!compact && <h4>{text.cameraLabel}</h4>}
+      <div class="row-s wrap center-row" role="group" aria-label={text.cameraLabel}>
+        <button type="button" class="chip" aria-pressed={facing === 'user'} onClick={() => onChoose('user')}>
+          <Icon name="camera" size={16} />
+          {text.front}
+        </button>
+        <button type="button" class="chip" aria-pressed={facing === 'environment'} onClick={() => onChoose('environment')}>
+          <Icon name="camera" size={16} />
+          {text.backCam}
+        </button>
+      </div>
+      <p class="tiny center muted">{facing === 'user' ? text.cameraHintUser : text.cameraHintEnv}</p>
+    </div>
   );
 }
 
@@ -566,7 +607,27 @@ function Check({ ok, label, tip }: { ok: boolean; label: string; tip: string }) 
 }
 
 /** Where to put the phone: beside the body, whole body in the picture. */
-function PlacementArt() {
+function PlacementArt({ kind }: { kind: 'side' | 'front' }) {
+  if (kind === 'front') {
+    return (
+      <svg class="placement" viewBox="0 0 320 130" aria-hidden="true">
+        <path class="placement-cone" d="M258 100 L196 18 L12 18 L12 112 Z" />
+        <line x1="8" y1="112" x2="312" y2="112" class="placement-floor" />
+        <g class="placement-phone">
+          <rect x="258" y="90" width="44" height="22" rx="5" />
+          <circle cx="294" cy="96" r="2.5" />
+        </g>
+        <g class="placement-body">
+          <circle cx="150" cy="55" r="11" />
+          <path d="M136 66 L84 80 L26 104" />
+          <path d="M138 68 L132 90 L136 110" />
+        </g>
+        <text x="160" y="127" text-anchor="middle">
+          {text.placeDistance}
+        </text>
+      </svg>
+    );
+  }
   return (
     <svg class="placement" viewBox="0 0 320 130" aria-hidden="true">
       <path class="placement-cone" d="M62 100 L124 18 L308 18 L308 112 Z" />
