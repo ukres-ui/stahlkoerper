@@ -2,7 +2,7 @@
  * Push-up counting state machine (chapter 6.4 and 6.5). Pure: feed it timed measurements,
  * read events. See docs/pose.md for the thresholds.
  */
-import type { Measurement } from './pose-geometry';
+import { SEEN, type Measurement } from './pose-geometry';
 import { clamp, mean, median } from './util';
 
 export interface CounterConfig {
@@ -20,7 +20,10 @@ export interface CounterConfig {
   idleEndMs: number;
   leaveEndMs: number;
   warnEveryMs: number;
-  maxMissingFrames: number;
+  /** How long the person may be out of sight before the set counts as interrupted. */
+  lostAfterMs: number;
+  /** How long the body may leave the push-up position before an attempt is dropped. */
+  outOfPositionMs: number;
   readyHoldMs: number;
   autoEnd: boolean;
 }
@@ -38,7 +41,8 @@ export const DEFAULT_COUNTER: CounterConfig = {
   idleEndMs: 6000,
   leaveEndMs: 2000,
   warnEveryMs: 4000,
-  maxMissingFrames: 5,
+  lostAfterMs: 1500,
+  outOfPositionMs: 500,
   readyHoldMs: 1500,
   autoEnd: true,
 };
@@ -53,7 +57,8 @@ export interface Rep {
   reason?: InvalidReason;
   minElbow: number;
   topElbow: number;
-  bodyAngle: number;
+  /** Undefined when the body line could not be seen. */
+  bodyAngle?: number;
   quality: number;
   durationMs: number;
   /** Milliseconds since the set started. */
@@ -119,11 +124,13 @@ interface Attempt {
   peak: number;
 }
 
-export function repQuality(minElbow: number, topElbow: number, bodyAngle: number, durationMs: number, typicalMs?: number): number {
+export function repQuality(minElbow: number, topElbow: number, bodyAngle: number | undefined, durationMs: number, typicalMs?: number): number {
   const depth =
     minElbow <= 85 ? 35 : minElbow <= 100 ? 35 - ((minElbow - 85) / 15) * 7 : Math.max(0, 28 - ((minElbow - 100) / 35) * 28);
   const extension = clamp(15 + ((topElbow - 155) / 10) * 5, 0, 20);
-  const body = bodyAngle >= 175 ? 30 : bodyAngle >= 160 ? 20 + ((bodyAngle - 160) / 15) * 10 : Math.max(0, 20 - (160 - bodyAngle));
+  // Without a view of the body line the points are neither earned nor lost.
+  const body =
+    bodyAngle === undefined ? 24 : bodyAngle >= 175 ? 30 : bodyAngle >= 160 ? 20 + ((bodyAngle - 160) / 15) * 10 : Math.max(0, 20 - (160 - bodyAngle));
   const tempo = typicalMs
     ? 15 * Math.max(0, 1 - (Math.abs(durationMs - typicalMs) / typicalMs) * 1.5)
     : durationMs >= 1200 && durationMs <= 4500
@@ -148,7 +155,8 @@ export class RepCounter {
   private lastActivity = 0;
   private plankSince?: number;
   private leftSince?: number;
-  private missing = 0;
+  private missingSince?: number;
+  private outSince?: number;
   private lost = false;
   private lastWarning = -Infinity;
   /** Last filtered values for the display. */
@@ -188,9 +196,10 @@ export class RepCounter {
     const events: CounterEvent[] = [];
     if (this.state === 'done') return events;
 
-    if (!m || m.visibility < 0.4) {
-      this.missing++;
-      if (this.missing > this.config.maxMissingFrames && !this.lost) {
+    if (!m || m.visibility < SEEN) {
+      // A few bad frames are normal: only a longer gap counts as out of sight.
+      this.missingSince ??= t;
+      if (t - this.missingSince >= this.config.lostAfterMs && !this.lost) {
         this.lost = true;
         this.attempt = undefined;
         this.plankSince = undefined;
@@ -203,7 +212,7 @@ export class RepCounter {
       return events;
     }
 
-    this.missing = 0;
+    this.missingSince = undefined;
     if (this.lost) {
       this.lost = false;
       events.push({ type: 'found' });
@@ -220,15 +229,19 @@ export class RepCounter {
     }
 
     if (!inPosition) {
+      // A moment of wobble or a quick adjustment must not throw the repetition away.
+      this.outSince ??= t;
+      if (t - this.outSince < this.config.outOfPositionMs) return events;
       this.attempt = undefined;
       this.state = 'up';
       this.checkSetEnd(t, true, events);
       return events;
     }
+    this.outSince = undefined;
     this.leftSince = undefined;
 
     this.watchForm(t, m, bodyAngle, events);
-    this.step(t, elbow, bodyAngle, m.hipOffset, events);
+    this.step(t, elbow, bodyAngle, m.hipOffset, m.bodyKnown, events);
     this.checkSetEnd(t, false, events);
     return events;
   }
@@ -253,12 +266,13 @@ export class RepCounter {
   }
 
   private watchForm(t: number, m: Measurement, bodyAngle: number, events: CounterEvent[]) {
+    if (!m.bodyKnown) return;
     if (bodyAngle < this.config.bodyMin && m.hipOffset > 0) this.warn(t, 'hipLow', events);
     else if (bodyAngle < this.config.pikeLimit && m.hipOffset < 0) this.warn(t, 'hipHigh', events);
     else if (m.headDrop > 0.35) this.warn(t, 'headDown', events);
   }
 
-  private step(t: number, elbow: number, bodyAngle: number, hipOffset: number, events: CounterEvent[]) {
+  private step(t: number, elbow: number, bodyAngle: number, hipOffset: number, known: boolean, events: CounterEvent[]) {
     const cfg = this.config;
     const start = cfg.upAngle - 15;
     const atTop = elbow > cfg.upAngle;
@@ -273,7 +287,7 @@ export class RepCounter {
       }
       this.below = elbow < start ? this.below + 1 : 0;
       if (this.below >= cfg.confirmFrames) {
-        this.beginAttempt(this.lastTopTime, elbow, this.lastTopAngle, bodyAngle, hipOffset);
+        this.beginAttempt(this.lastTopTime, elbow, this.lastTopAngle, bodyAngle, hipOffset, known);
         events.push({ type: 'repStarted' });
       }
       return;
@@ -284,8 +298,10 @@ export class RepCounter {
       this.state = 'up';
       return;
     }
-    a.bodies.push(bodyAngle);
-    a.offsets.push(hipOffset);
+    if (known) {
+      a.bodies.push(bodyAngle);
+      a.offsets.push(hipOffset);
+    }
     a.min = Math.min(a.min, elbow);
 
     this.bottomFrames = elbow <= cfg.depthAngle ? this.bottomFrames + 1 : 0;
@@ -314,7 +330,7 @@ export class RepCounter {
           // Went down again without straightening the arms.
           this.finish(t, a, a.peak, 'notExtended', events);
           this.warn(t, 'extendArms', events);
-          this.beginAttempt(t, elbow, a.peak, bodyAngle, hipOffset);
+          this.beginAttempt(t, elbow, a.peak, bodyAngle, hipOffset, known);
           events.push({ type: 'repStarted' });
         } else {
           this.state = 'descending';
@@ -323,8 +339,8 @@ export class RepCounter {
     }
   }
 
-  private beginAttempt(start: number, elbow: number, top: number, bodyAngle: number, hipOffset: number) {
-    this.attempt = { start, min: elbow, top, bodies: [bodyAngle], offsets: [hipOffset], reachedBottom: false, peak: elbow };
+  private beginAttempt(start: number, elbow: number, top: number, bodyAngle: number, hipOffset: number, known: boolean) {
+    this.attempt = { start, min: elbow, top, bodies: known ? [bodyAngle] : [], offsets: known ? [hipOffset] : [], reachedBottom: false, peak: elbow };
     this.state = 'descending';
     this.below = 0;
     this.above = 0;
@@ -346,12 +362,13 @@ export class RepCounter {
   private finish(t: number, a: Attempt, top: number, forced: InvalidReason | undefined, events: CounterEvent[]) {
     const cfg = this.config;
     const duration = t - a.start;
-    const bodyAngle = mean(a.bodies);
-    const offset = mean(a.offsets);
+    // Judged only when the body line was seen for a few frames.
+    const bodyAngle = a.bodies.length >= 3 ? mean(a.bodies) : undefined;
+    const offset = a.offsets.length ? mean(a.offsets) : 0;
     let reason = forced;
     if (!reason) {
       if (!a.reachedBottom) reason = 'tooShallow';
-      else if (bodyAngle < cfg.bodyMin) reason = offset >= 0 ? 'hipLow' : 'hipHigh';
+      else if (bodyAngle !== undefined && bodyAngle < cfg.bodyMin) reason = offset >= 0 ? 'hipLow' : 'hipHigh';
       else if (duration > cfg.maxRepMs) reason = 'tooSlow';
     }
     const typical = median(this.reps.filter((r) => r.valid).map((r) => r.durationMs));
@@ -360,7 +377,7 @@ export class RepCounter {
       reason,
       minElbow: Math.round(a.min),
       topElbow: Math.round(top),
-      bodyAngle: Math.round(bodyAngle),
+      bodyAngle: bodyAngle === undefined ? undefined : Math.round(bodyAngle),
       quality: repQuality(a.min, top, bodyAngle, duration, typical || undefined),
       durationMs: Math.round(duration),
       atMs: Math.round(t - this.startedAt),
@@ -407,7 +424,9 @@ export function summarize(reps: Rep[]): SetSummary {
     invalid: reps.length - valid.length,
     quality: valid.length ? Math.round(mean(valid.map((r) => r.quality))) : 0,
     minElbow: reps.length ? Math.min(...reps.map((r) => r.minElbow)) : undefined,
-    bodyScore: valid.length ? Math.round(mean(valid.map((r) => r.bodyAngle))) : undefined,
+    bodyScore: valid.some((r) => r.bodyAngle !== undefined)
+      ? Math.round(mean(valid.flatMap((r) => (r.bodyAngle === undefined ? [] : [r.bodyAngle]))))
+      : undefined,
     repTimes: valid.map((r) => r.atMs),
     commonReason,
   };

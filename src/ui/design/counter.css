@@ -49,7 +49,8 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* The whole picture, so you see what the detection sees. */
+  object-fit: contain;
 }
 .camera-view.mirrored video,
 .camera-view.mirrored canvas {

@@ -10,22 +10,31 @@ export interface Landmark {
 export interface Measurement {
   /** Elbow angle in degrees, 180 is a straight arm. */
   elbow: number;
-  /** Interior angle at the hip, 180 is a straight body. */
+  /** Interior angle at the hip, 180 is a straight body. Only meaningful when `bodyKnown`. */
   body: number;
-  /** Distance of the hip from the shoulder-ankle line in torso lengths; positive means sagging. */
+  /** Distance of the hip from the shoulder-foot line in torso lengths; positive means sagging. */
   hipOffset: number;
   /** Angle of the body axis against the horizontal in degrees. */
   trunk: number;
   /** How far the nose hangs below the body line, in torso lengths. */
   headDrop: number;
-  /** Lowest visibility of the points needed for counting. */
+  /** Lowest visibility of shoulder, elbow and wrist: the arm decides whether counting is possible. */
   visibility: number;
   side: Side;
-  /** Nose to ankle distance as a share of the image width. */
+  /** Nose to foot distance as a share of the image width (estimated when the feet are hidden). */
   length: number;
-  /** All needed points are inside the picture. */
+  /** Shoulder, arm and hip are inside the picture. */
   inFrame: boolean;
+  /** Hip and a foot or knee are seen, so the body line can be judged. Otherwise only the arms count. */
+  bodyKnown: boolean;
+  /** The ankle lies inside the picture. */
+  feetInFrame: boolean;
+  /** Which of the joints on the near side are currently seen. */
+  seen: Record<'shoulder' | 'elbow' | 'wrist' | 'hip' | 'foot', boolean>;
 }
+
+/** A joint counts as seen from this visibility on. BlazePose reports low values for a person lying sideways. */
+export const SEEN = 0.3;
 
 export type Side = 'left' | 'right';
 
@@ -98,7 +107,8 @@ const lineY = (a: P, b: P, x: number) => (Math.abs(b.x - a.x) < 1e-3 ? a.y : a.y
 
 /**
  * Landmarks are normalized (0..1). Angles are computed in pixel coordinates because the
- * normalized axes have different scales.
+ * normalized axes have different scales. Only the arm is required: the body line is judged
+ * when hip and a foot or knee are seen, so cut-off feet do not stop the counting.
  */
 export function measure(lm: Landmark[], width: number, height: number, side: Side): Measurement | undefined {
   const ids = LM[side];
@@ -113,40 +123,59 @@ export function measure(lm: Landmark[], width: number, height: number, side: Sid
   const knee = at(ids.knee);
   const ankle = at(ids.ankle);
   const nose = at(LM.nose);
-  if (!shoulder || !elbow || !wrist || !hip || !knee || !ankle || !nose) return undefined;
+  if (!shoulder || !elbow || !wrist || !hip) return undefined;
 
-  const visibility = Math.min(shoulder.v, elbow.v, wrist.v, hip.v, knee.v);
-  const foot = ankle.v >= 0.5 ? ankle : knee;
+  const visibility = Math.min(shoulder.v, elbow.v, wrist.v);
+  const foot = ankle && ankle.v >= SEEN ? ankle : knee && knee.v >= SEEN ? knee : undefined;
+  const bodyKnown = hip.v >= SEEN && !!foot;
   const torso = Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y) || 1;
-  const trunk = (Math.atan2(Math.abs(foot.y - shoulder.y), Math.abs(foot.x - shoulder.x)) * 180) / Math.PI;
-  const inside = [shoulder, elbow, wrist, hip, ankle, nose].every(
-    (p) => p.x >= -0.02 * width && p.x <= 1.02 * width && p.y >= -0.02 * height && p.y <= 1.02 * height,
-  );
+  // Direction of the body: towards the feet, or towards the hip when they are hidden.
+  const end = foot ?? hip;
+  const trunk = (Math.atan2(Math.abs(end.y - shoulder.y), Math.abs(end.x - shoulder.x)) * 180) / Math.PI;
+  const inside = (p: { x: number; y: number }) => p.x >= -0.02 * width && p.x <= 1.02 * width && p.y >= -0.02 * height && p.y <= 1.02 * height;
+
+  // Length of the whole body in the picture, estimated from the hip when the feet cannot be used.
+  const head = nose ?? shoulder;
+  const far = ankle && ankle.v >= 0.1 ? ankle : undefined;
+  const length = far ? Math.hypot(head.x - far.x, head.y - far.y) / width : Math.hypot(head.x - hip.x, head.y - hip.y) / 0.45 / width;
 
   return {
     elbow: angleAt(shoulder, elbow, wrist),
-    body: angleAt(shoulder, hip, foot),
-    hipOffset: (hip.y - lineY(shoulder, foot, hip.x)) / torso,
+    body: bodyKnown ? angleAt(shoulder, hip, foot!) : 180,
+    hipOffset: bodyKnown ? (hip.y - lineY(shoulder, foot!, hip.x)) / torso : 0,
     trunk,
-    headDrop: (nose.y - lineY(hip, shoulder, nose.x)) / torso,
+    headDrop: bodyKnown && nose && nose.v >= SEEN ? (nose.y - lineY(hip, shoulder, nose.x)) / torso : 0,
     visibility,
     side,
-    length: Math.hypot(nose.x - ankle.x, nose.y - ankle.y) / width,
-    inFrame: inside && ankle.v >= 0.5,
+    length,
+    inFrame: [shoulder, elbow, wrist, hip].every(inside),
+    bodyKnown,
+    feetInFrame: !!ankle && inside(ankle),
+    seen: {
+      shoulder: shoulder.v >= SEEN,
+      elbow: elbow.v >= SEEN,
+      wrist: wrist.v >= SEEN,
+      hip: hip.v >= SEEN,
+      foot: !!foot,
+    },
   };
 }
 
 export interface SetupCheck {
+  /** Arm and torso are seen. */
   visible: boolean;
+  /** The whole body fits in the picture. */
   distance: 'ok' | 'tooClose' | 'tooFar';
   horizontal: boolean;
   ready: boolean;
+  seen?: Measurement['seen'];
 }
 
 export function checkSetup(m: Measurement | undefined): SetupCheck {
   if (!m) return { visible: false, distance: 'tooFar', horizontal: false, ready: false };
-  const visible = m.visibility >= 0.5 && m.inFrame;
-  const distance = m.length > 0.92 ? 'tooClose' : m.length < 0.4 ? 'tooFar' : 'ok';
+  const visible = m.visibility >= SEEN && m.inFrame;
+  // Cut-off feet mean the body does not fit: too close, or the phone is held upright.
+  const distance = m.length > 0.95 || !m.feetInFrame ? 'tooClose' : m.length < 0.35 ? 'tooFar' : 'ok';
   const horizontal = m.trunk < 35;
-  return { visible, distance, horizontal, ready: visible && distance === 'ok' && horizontal };
+  return { visible, distance, horizontal, ready: visible && distance === 'ok' && horizontal, seen: m.seen };
 }

@@ -22,12 +22,13 @@ async function create(): Promise<PoseDetector> {
   const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
   const fileset = await FilesetResolver.forVisionTasks(`${base}mediapipe/wasm`);
   const options = (delegate: 'GPU' | 'CPU') => ({
-    baseOptions: { modelAssetPath: `${base}models/pose_landmarker_lite.task`, delegate },
+    baseOptions: { modelAssetPath: `${base}models/pose_landmarker_full.task`, delegate },
     runningMode: 'VIDEO' as const,
     numPoses: 1,
-    minPoseDetectionConfidence: 0.5,
-    minPosePresenceConfidence: 0.5,
-    minTrackingConfidence: 0.5,
+    // A person lying sideways is an unusual pose: accept weaker detections instead of dropping them.
+    minPoseDetectionConfidence: 0.35,
+    minPosePresenceConfidence: 0.35,
+    minTrackingConfidence: 0.35,
   });
   let delegate: 'GPU' | 'CPU' = 'GPU';
   let landmarker;

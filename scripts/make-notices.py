@@ -21,7 +21,7 @@ PACKAGES = [
 
 HEADER = """Third-party software, fonts, model and data shipped with Stahlkoerper
 
-MediaPipe Tasks Vision (WebAssembly files) and the Pose Landmarker lite model are by Google LLC and are
+MediaPipe Tasks Vision (WebAssembly files) and the Pose Landmarker full model are by Google LLC and are
 licensed under the Apache License 2.0, reproduced below in the Dexie section.
 The barcode reader contains ZXing C++ (https://github.com/zxing-cpp/zxing-cpp), Apache License 2.0.
 Built-in food values: Max Rubner-Institut, Bundeslebensmittelschluessel (BLS) 4.0, CC BY 4.0,

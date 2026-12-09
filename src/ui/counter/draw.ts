@@ -1,4 +1,4 @@
-/** Skeleton overlay on top of the camera picture (object-fit: cover). */
+/** Skeleton overlay on top of the camera picture (object-fit: contain). */
 import { LM, SKELETON, type Landmark, type Measurement } from '../../domain/pose-geometry';
 
 export function drawPose(
@@ -18,7 +18,8 @@ export function drawPose(
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, cw, ch);
   if (!landmarks || !video.videoWidth) return;
-  const scale = Math.max(cw / video.videoWidth, ch / video.videoHeight);
+  // The picture is shown whole, so the skeleton matches exactly what the camera sees.
+  const scale = Math.min(cw / video.videoWidth, ch / video.videoHeight);
   const ox = (cw - video.videoWidth * scale) / 2;
   const oy = (ch - video.videoHeight * scale) / 2;
   const point = (i: number) => {

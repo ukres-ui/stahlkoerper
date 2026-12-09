@@ -241,7 +241,7 @@ export function CameraCounter({
             lastCheck = t;
             if (stageRef.current === 'setup') {
               const next = checkSetup(m);
-              const key = `${next.visible}${next.distance}${next.horizontal}`;
+              const key = `${next.visible}${next.distance}${next.horizontal}${next.seen ? Object.values(next.seen).join('') : ''}`;
               if (key !== lastCheckKey) {
                 lastCheckKey = key;
                 setCheck(next);
@@ -434,6 +434,8 @@ export function CameraCounter({
   }
 
   const goal = calibration ? CALIBRATION_REPS : (target ?? 100);
+  /** An upright phone sees only a narrow slice, so the whole body rarely fits. */
+  const portrait = (video.current?.videoHeight ?? 0) > (video.current?.videoWidth ?? 0);
   const diff = count - ghostCount;
   const mirrored = facing === 'user';
 
@@ -466,10 +468,19 @@ export function CameraCounter({
             <Check
               ok={check.visible && check.distance === 'ok'}
               label={text.checkDistance}
-              tip={check.distance === 'tooClose' ? text.checkTooClose : text.checkTooFar}
+              tip={
+                check.distance === 'tooFar' ? text.checkTooFar : portrait ? text.checkTurn : text.checkTooClose
+              }
             />
             <Check ok={check.horizontal} label={text.checkHorizontal} tip={text.checkHorizontalTip} />
           </ul>
+          {check.seen && (
+            <p class="small center muted num">
+              {(Object.keys(text.joints) as (keyof typeof text.joints)[])
+                .map((j) => `${check.seen![j] ? '✓' : '✗'} ${text.joints[j]}`)
+                .join('   ')}
+            </p>
+          )}
           <p class="small center">{calibration ? text.calibrateText : check.ready ? text.readyText : text.position}</p>
           <div class="row-s wrap center-row">
             <Button small variant="primary" onClick={() => setStage('countdown')}>
@@ -558,11 +569,11 @@ function Check({ ok, label, tip }: { ok: boolean; label: string; tip: string }) 
 function PlacementArt() {
   return (
     <svg class="placement" viewBox="0 0 320 130" aria-hidden="true">
-      <path class="placement-cone" d="M44 98 L116 18 L308 18 L308 112 Z" />
+      <path class="placement-cone" d="M62 100 L124 18 L308 18 L308 112 Z" />
       <line x1="8" y1="112" x2="312" y2="112" class="placement-floor" />
       <g class="placement-phone">
-        <rect x="26" y="72" width="22" height="40" rx="5" />
-        <circle cx="37" cy="80" r="2.5" />
+        <rect x="18" y="90" width="44" height="22" rx="5" />
+        <circle cx="26" cy="96" r="2.5" />
       </g>
       <g class="placement-body">
         <circle cx="272" cy="55" r="11" />

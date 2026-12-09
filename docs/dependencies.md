@@ -21,7 +21,7 @@ typescript-eslint, prettier, @resvg/resvg-js (icons).
 
 ## Model file
 
-`public/models/pose_landmarker_lite.task`: MediaPipe Pose Landmarker (lite) by Google, Apache-2.0.
+`public/models/pose_landmarker_full.task`: MediaPipe Pose Landmarker (full) by Google, Apache-2.0.
 
 ## Data
 

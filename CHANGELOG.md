@@ -19,4 +19,8 @@ First version, rebuilt from scratch.
 - Camera and barcode files are cached from the first visit, interval timers survive a restart,
   the camera counter recovers after an interruption
 
+- Camera counter: more accurate "full" pose model, only the arm is required for counting (cut-off feet or an
+  unseen hip no longer stop it), short dropouts are bridged for 1.5 s, the camera picture is shown whole, the setup
+  screen shows which joints are seen and asks for the phone to be held sideways
+
 Not yet done: tests on real devices and automated tests.

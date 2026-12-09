@@ -3,7 +3,7 @@
 Files: `services/pose.ts` (MediaPipe), `domain/pose-geometry.ts` (angles), `domain/rep-counter.ts` (state machine),
 `ui/counter/CameraCounter.tsx` (screen).
 
-MediaPipe Pose Landmarker (lite model) runs in the browser. Model and WebAssembly files are served by the app itself.
+MediaPipe Pose Landmarker (full model, more reliable for a person lying sideways than lite) runs in the browser. Model and WebAssembly files are served by the app itself.
 Only the 33 joint points are used; images are never stored or sent.
 
 ## Measurements per frame
@@ -11,7 +11,7 @@ Only the 33 joint points are used; images are never stored or sent.
 | Value | Meaning |
 |---|---|
 | elbow | angle shoulder, elbow, wrist. 180 = straight arm |
-| body | angle shoulder, hip, ankle (knee if the ankle is hidden). 180 = straight |
+| body | angle shoulder, hip, ankle (knee if the ankle is hidden). 180 = straight. Unknown when hip or feet are not seen |
 | hipOffset | distance of the hip from the shoulder-foot line in torso lengths, positive = sagging |
 | trunk | angle of the body axis against the floor |
 | headDrop | how far the nose hangs below the body line |
@@ -36,6 +36,8 @@ smoothed with a One-Euro filter.
 | repetition time | 0.6 s to 8 s |
 | confirmation | 2 frames |
 | set ends | 6 s without a repetition, or 2 s out of position |
+| out of sight | the arm (shoulder, elbow, wrist) unseen for 1.5 s |
+| out of position | for 0.5 s before an attempt is dropped |
 | same warning | at most every 4 s |
 
 Depth and top angle can be changed in the settings or set by calibration (at least 3 repetitions):
@@ -51,7 +53,11 @@ Depth up to 35, extension up to 20, body line up to 30, even tempo up to 15.
 
 ## Setup check
 
-Whole body visible, nose-to-ankle between 40 % and 92 % of the picture width, body roughly horizontal.
+Arm and torso seen, body length (nose to ankle) between 35 % and 95 % of the picture width with the feet inside the
+picture, body roughly horizontal. Only the arm is needed for counting: when hip or feet are not seen, the body line
+is not judged (no form warnings, no "hip too low") instead of stopping the count. The setup screen lists which joints
+are currently seen. The camera picture is shown whole (no cropping) so it matches what the detection sees. Holding
+the phone upright shows a narrow slice: landscape fits a lying body much better.
 
 ## Recording for diagnosis
 

@@ -60,12 +60,13 @@ Je nach iOS-Version heißen die Menüpunkte leicht anders.
 
 ## 4. Kamera-Zähler richtig aufstellen
 
-1. Handy **seitlich** zu dir, etwa **1,5 bis 2 m** entfernt, ungefähr auf Bodenhöhe, an eine Wand oder Flasche gelehnt.
-2. Dein ganzer Körper muss im Bild sein, von Kopf bis Fuß.
+1. Handy **quer** (nicht hochkant!) **seitlich** zu dir, etwa **2 m** entfernt, ungefähr auf Bodenhöhe, an eine Wand oder Flasche gelehnt.
+2. Möglichst der ganze Körper im Bild. Wichtig sind vor allem **Arm und Schulter**, die Füße sind nicht Pflicht.
+   Die Seite mit dem freien Arm zeigt zur Kamera.
 3. Gutes Licht von vorn oder oben, kein Fenster direkt hinter dir.
 4. In die obere Liegestütz-Position gehen und kurz halten. Die App meldet, wenn sie bereit ist.
 
-Beim ersten Mal lädt die App das Erkennungsmodell (ein paar Megabyte, am besten im WLAN). Danach geht es auch ohne
+Beim ersten Mal lädt die App das Erkennungsmodell (etwa 25 Megabyte, am besten im WLAN). Danach geht es auch ohne
 Internet. Die Kamerabilder werden nie gespeichert oder verschickt.
 
 ## 5. Backup und Updates
@@ -82,7 +83,7 @@ Internet. Die Kamerabilder werden nie gespeichert oder verschickt.
 | Weiße oder leere Seite | App ganz schließen (im App-Umschalter nach oben wischen) und neu öffnen. Hilft das nicht, die Adresse in Safari öffnen und neu laden. |
 | Alte Version, obwohl es eine neue gibt | App schließen und zweimal neu öffnen, oder die Update-Meldung antippen. |
 | Kamera bleibt schwarz | Berechtigung prüfen (Punkt 2), andere Kamera-Apps schließen, App neu öffnen. |
-| Zähler zählt nicht | Aufstellung prüfen (Punkt 4). Unter Einstellungen die Kamera **kalibrieren**. |
+| Zähler zählt nicht oder „sieht mich nicht“ | Handy **quer** stellen und etwas weiter weg (Punkt 4). Der Aufstell-Bildschirm zeigt, welche Gelenke erkannt werden. Unter Einstellungen die Kamera **kalibrieren**. |
 | GPS ungenau | Unter freiem Himmel starten, kurz warten bis „bereit“, „Genauer Standort“ an. |
 | Lauf stoppt in der Hosentasche | Eine Web-App bekommt bei gesperrtem Bildschirm keinen Standort. Lass den Bildschirm an, die App hält ihn selbst wach. |
 | Kein Ton | Stummschalter am iPhone ausschalten und einmal irgendwo tippen. Oder in den Einstellungen „Auch bei Stummschalter“ anschalten (dann pausiert aber die Musik anderer Apps). |
