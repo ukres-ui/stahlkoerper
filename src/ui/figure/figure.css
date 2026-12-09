@@ -1,0 +1,114 @@
+/* The animated exercise figure: stage (3D or flat canvas), live joint angles, muscle legend, view and speed controls. */
+.figure-box {
+  width: 100%;
+  margin-inline: auto;
+}
+.center-body .figure-box,
+.player-figure .figure-box {
+  max-width: 420px;
+}
+
+/* The stage keeps the height prop; both canvases fill it. */
+.figure-view {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--r-control);
+}
+.figure-view .figure,
+.figure-gl,
+.figure-gl .figure {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.figure-gl {
+  pointer-events: none;
+}
+.figure-gl .figure {
+  pointer-events: auto;
+}
+
+/* Live joint angles over the picture. They only show, they never take touches. */
+.figure-hud {
+  position: absolute;
+  inset-block-start: var(--sp-2);
+  inset-inline-start: var(--sp-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  max-width: calc(100% - 2 * var(--sp-2));
+  pointer-events: none;
+}
+.figure-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-deep) 80%, transparent);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.figure-pill b {
+  min-width: 3.4ch;
+  color: var(--text);
+  font-weight: 600;
+  text-align: end;
+}
+
+/* Which muscles are working. */
+.figure-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px var(--sp-3);
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.figure-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.figure-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.figure-dot.idle {
+  background: color-mix(in srgb, var(--steel) 40%, var(--muted));
+  box-shadow: none;
+}
+
+/* View, speed and play. Every target is at least 44 px. */
+.figure-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-1) var(--sp-3);
+  margin-top: var(--sp-2);
+}
+.figure-group {
+  display: flex;
+  gap: var(--sp-1);
+}
+.figure-chip {
+  justify-content: center;
+  min-width: 44px;
+  padding-inline: var(--sp-3);
+}
+.figure-play {
+  padding-inline: 0;
+  width: 44px;
+}

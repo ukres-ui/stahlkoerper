@@ -1,5 +1,6 @@
 /** Small global UI state that does not belong into the database. */
 import { signal } from '@preact/signals';
+import type { TierId } from '../domain/shop';
 
 /** True while a workout, count or recording runs: no celebrations, no update prompt. */
 export const busy = signal(false);
@@ -9,7 +10,8 @@ export const secondTab = signal(false);
 export type Celebration =
   | { type: 'record'; value: number; previous: number; camera: boolean }
   | { type: 'level'; level: number }
-  | { type: 'badges'; ids: string[] };
+  | { type: 'badges'; ids: string[] }
+  | { type: 'streak'; days: number; bonus: number; tier: TierId };
 
 export const celebrations = signal<Celebration[]>([]);
 

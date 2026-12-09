@@ -167,7 +167,7 @@ function TimedStep({ step, paused, onDone }: { step: WorkoutStep; paused: boolea
     (s) => {
       if (s <= 3 && s > 0) {
         sounds.tick();
-        speak(String(s), { interrupt: true, rate: 1.2, priority: 'count' });
+        speak(String(s), { interrupt: true, rate: 1.2, priority: 'count', context: 'countdown' });
       }
       if (total >= 30 && s === Math.round(total / 2)) speak(text.halfway, { priority: 'count' });
       if (profile.value.coach && total >= 30 && s === 10) {

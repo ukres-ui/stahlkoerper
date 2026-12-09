@@ -66,6 +66,8 @@ export interface Profile {
   foodEnabled: boolean;
   microSets: boolean;
   sound: boolean;
+  /** What was bought with Funken and what is equipped. Purchases only ever get added, so devices can merge them. */
+  shop?: ShopState;
   /** Audible despite the mute switch, at the price of pausing other music. */
   soundOverMute?: boolean;
   speech: boolean;
@@ -73,6 +75,8 @@ export interface Profile {
   speechMode?: 'tones' | 'key' | 'full';
   voiceName?: string;
   speechRate?: number;
+  /** Play the own recorded voice (clips) instead of the system voice. Unset: on as soon as one clip exists. */
+  voicePack?: boolean;
   haptics: boolean;
   coach: boolean;
   theme: Theme;
@@ -292,4 +296,18 @@ export interface AppData {
   water: WaterLog[];
   checkins: Checkin[];
   flags: UsageFlags;
+}
+
+export type ShopSlot = 'accent' | 'flame' | 'confetti' | 'title' | 'sound';
+
+/** One purchase. The balance is always computed: earned Funken minus the prices of all entries. */
+export interface ShopEntry {
+  id: string;
+  day: DayKey;
+  at: number;
+}
+
+export interface ShopState {
+  log: ShopEntry[];
+  equipped: Partial<Record<ShopSlot, string>>;
 }

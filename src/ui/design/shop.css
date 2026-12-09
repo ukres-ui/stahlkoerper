@@ -1,0 +1,308 @@
+/* The Schmiede (shop), the looks it sells, and the Funken bar on the home screen. */
+
+/* ---- Colours of the app. Dark and light are set apart so they beat the theme tokens. ---- */
+:root[data-accent='steel'][data-theme='dark'] { --accent: #5aa9ee; --accent-hot: #8cc4f5; --accent-deep: #2d78c0; --on-accent: #07121d; }
+:root[data-accent='steel'][data-theme='light'] { --accent: #1e6fb8; --accent-hot: #1a5f9f; --accent-deep: #144d82; --on-accent: #ffffff; }
+:root[data-accent='mint'][data-theme='dark'] { --accent: #3fd9a4; --accent-hot: #7aeac3; --accent-deep: #1f9f74; --on-accent: #06150f; }
+:root[data-accent='mint'][data-theme='light'] { --accent: #0f8a62; --accent-hot: #0c7552; --accent-deep: #095c40; --on-accent: #ffffff; }
+:root[data-accent='violet'][data-theme='dark'] { --accent: #a98bff; --accent-hot: #c7b3ff; --accent-deep: #7a55e0; --on-accent: #100a1f; }
+:root[data-accent='violet'][data-theme='light'] { --accent: #6d3fe0; --accent-hot: #5b30c4; --accent-deep: #4724a0; --on-accent: #ffffff; }
+:root[data-accent='rose'][data-theme='dark'] { --accent: #ff6fa5; --accent-hot: #ff9cc2; --accent-deep: #d93a79; --on-accent: #1f0a13; }
+:root[data-accent='rose'][data-theme='light'] { --accent: #c2285f; --accent-hot: #a8204f; --accent-deep: #8a1941; --on-accent: #ffffff; }
+:root[data-accent='gold'][data-theme='dark'] { --accent: #f2c14e; --accent-hot: #ffd981; --accent-deep: #c99a1f; --on-accent: #1a1304; }
+:root[data-accent='gold'][data-theme='light'] { --accent: #8a5d00; --accent-hot: #7a5200; --accent-deep: #664300; --on-accent: #ffffff; }
+
+/* ---- Colour of the streak flame ---- */
+:root[data-flame='blue'][data-theme='dark'] { --flame: #4aa8ff; }
+:root[data-flame='green'][data-theme='dark'] { --flame: #4fe08a; }
+:root[data-flame='violet'][data-theme='dark'] { --flame: #b48cff; }
+:root[data-flame='white'][data-theme='dark'] { --flame: #f4f8ff; }
+:root[data-flame='blue'][data-theme='light'] { --flame: #1e6fb8; }
+:root[data-flame='green'][data-theme='light'] { --flame: #12805a; }
+:root[data-flame='violet'][data-theme='light'] { --flame: #6d3fe0; }
+:root[data-flame='white'][data-theme='light'] { --flame: #3d4a5c; }
+:root[data-flame] .streak.lit,
+:root[data-flame] .flame {
+  color: var(--flame);
+}
+:root[data-flame] .streak.lit {
+  background: color-mix(in srgb, var(--flame) 16%, var(--surface));
+}
+:root[data-flame] .flame {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--flame) 60%, transparent));
+}
+
+/* ---- Home: Funken bar and title ---- */
+.funken-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+.funken-bar:active {
+  transform: scale(0.985);
+  border-color: var(--accent);
+}
+.funken-bar .bolt {
+  color: var(--accent);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent));
+}
+.funken-bar strong {
+  font-family: var(--font-display);
+  font-size: var(--fs-l);
+}
+.funken-bar .tier {
+  margin-left: auto;
+  text-align: right;
+  line-height: 1.25;
+}
+.title-chip {
+  display: inline-block;
+  margin-left: var(--sp-2);
+  padding: 1px 10px;
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: var(--accent-hot);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+/* ---- Shop page ---- */
+.shop-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  text-align: center;
+  padding: var(--sp-5) var(--sp-4);
+}
+.shop-hero > :not(.shop-glow) {
+  position: relative;
+}
+.shop-glow {
+  position: absolute;
+  left: 50%;
+  bottom: -70%;
+  width: 140%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 38%, transparent), transparent 62%);
+  animation: forge-breath 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes forge-breath {
+  0%, 100% { opacity: 0.55; transform: translateX(-50%) scale(0.96); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.04); }
+}
+.shop-balance {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-3xl);
+  font-weight: 800;
+  line-height: 1;
+}
+.shop-balance svg {
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 60%, transparent));
+}
+
+.tier-card,
+.week-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.tier-name {
+  font-size: var(--fs-xl);
+  line-height: 1.1;
+}
+.tier-mult {
+  padding: 4px 12px;
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  color: var(--accent-hot);
+  font-weight: 700;
+  font-size: var(--fs-s);
+  white-space: nowrap;
+}
+.ladder {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: end;
+  gap: var(--sp-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ladder li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--line-strong);
+}
+.ladder li.done {
+  color: var(--accent-deep);
+}
+.ladder li.now {
+  color: var(--accent);
+}
+.ladder li span {
+  color: var(--muted);
+}
+.week-dots {
+  display: flex;
+  gap: var(--sp-2);
+}
+.week-dots i {
+  flex: 1;
+  height: 10px;
+  border-radius: var(--r-chip);
+  background: var(--raised);
+  transition: background 0.3s var(--ease);
+}
+.week-dots i.on {
+  background: var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.shop-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  border: 1.5px solid color-mix(in srgb, var(--line) 70%, transparent);
+  transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+.shop-card.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+.shop-card.owned {
+  border-color: var(--line-strong);
+}
+.shop-preview {
+  display: grid;
+  place-items: center;
+  min-height: 54px;
+  border-radius: var(--r-control);
+  background: var(--raised);
+}
+.shop-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.shop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: auto;
+}
+.shop-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-hot);
+  font-weight: 700;
+  font-size: var(--fs-s);
+}
+.price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.18), 0 0 14px color-mix(in srgb, currentColor 30%, transparent);
+}
+.title-pill {
+  padding: 4px 12px;
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: var(--accent-hot);
+  font-weight: 700;
+  font-size: var(--fs-s);
+}
+.shop-missing {
+  margin-top: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-glow {
+    animation: none;
+  }
+}
+:root[data-motion='reduced'] .shop-glow {
+  animation: none;
+}
+
+/* ---- Small movements ---- */
+/* The streak chip hops when the streak grows. */
+.streak.bump {
+  animation: chip-hop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes chip-hop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.22) translateY(-3px); }
+  100% { transform: scale(1); }
+}
+/* The bolt in the Funken bar flashes when the balance changes. */
+.funken-bar .zap {
+  animation: bolt-zap 0.8s var(--ease-out, ease-out);
+}
+@keyframes bolt-zap {
+  0% { transform: scale(0.6) rotate(-14deg); opacity: 0.4; }
+  50% { transform: scale(1.35) rotate(6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+/* A bought card is stamped. */
+.shop-card.just {
+  animation: card-stamp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border-color: var(--accent);
+}
+@keyframes card-stamp {
+  0% { transform: scale(1.06); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+  100% { transform: scale(1); box-shadow: 0 0 0 18px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+.shop-balance {
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+/* The icon of the active tab hops once when the tab is chosen. */
+.tabbar a[aria-current='page'] svg {
+  animation: tab-hop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes tab-hop {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-5px) scale(1.18); }
+  100% { transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .streak.bump, .funken-bar .zap, .shop-card.just, .tabbar a[aria-current='page'] svg { animation: none; }
+}

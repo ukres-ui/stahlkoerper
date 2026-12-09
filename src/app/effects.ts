@@ -5,11 +5,18 @@ import { getMeta, setMeta, unlockBadges } from '../data/repo';
 import { db } from '../data/db';
 import { setSoundEnabled, setSoundOverMute, unlockAudio } from '../services/audio';
 import { setSpeechMode, setVoicePrefs, unlockSpeech } from '../services/speech';
+import { clipKeys, loadVoicePack, setVoicePackEnabled } from '../services/voicepack';
 import { setHapticsEnabled } from '../services/haptics';
 import { requestPersistence } from '../services/share';
 import { levelOf } from '../domain/level';
+import { MILESTONE_BONUS, equippedId } from '../domain/shop';
+import { setSoundPack } from '../services/audio';
 import type { Derived } from '../domain/derived';
-import { celebrate, online, secondTab } from './state';
+import { shop as shopText } from '../i18n/shop.de';
+import { sounds } from '../services/audio';
+import { toast } from '../ui/components/overlay';
+import { burstAt } from '../ui/fx/sparks';
+import { busy, celebrate, online, secondTab } from './state';
 
 function appearance() {
   const query = matchMedia('(prefers-color-scheme: light)');
@@ -26,7 +33,17 @@ function appearance() {
     setSoundOverMute(p.soundOverMute === true);
     setSpeechMode(p.speechMode ?? 'tones');
     setVoicePrefs({ name: p.voiceName, rate: p.speechRate });
+    // Own voice: on as soon as one clip exists, unless the user switched it off.
+    setVoicePackEnabled(p.voicePack ?? clipKeys.value.size > 0);
     setHapticsEnabled(p.haptics);
+    // Looks bought in the Schmiede.
+    const look = (slot: 'accent' | 'flame' | 'confetti' | 'sound') => equippedId(p.shop, slot).replace(`${slot}-`, '');
+    for (const slot of ['accent', 'flame', 'confetti'] as const) {
+      const value = look(slot);
+      if (value === 'default') delete root.dataset[slot];
+      else root.dataset[slot] = value;
+    }
+    setSoundPack(look('sound'));
   });
 }
 
@@ -34,6 +51,7 @@ function appearance() {
 async function achievements() {
   let seenRecord = await getMeta<number>('seenRecord');
   let seenLevel = await getMeta<number>('seenLevel');
+  let seenStreak = await getMeta<number>('seenStreak');
   const pending = new Set<string>();
   let silentBadges = false;
 
@@ -45,6 +63,7 @@ async function achievements() {
       generation = importGeneration.peek();
       seenRecord = undefined;
       seenLevel = undefined;
+      seenStreak = undefined;
       silentBadges = true;
     }
     if (seenRecord !== d.stats.record) {
@@ -67,6 +86,18 @@ async function achievements() {
       void setMeta('seenLevel', level);
     }
 
+    // Streak milestones pay a one-time bonus of Funken (computed), the moment is shown once.
+    if (seenStreak !== d.streak.longest) {
+      const before = seenStreak;
+      if (before !== undefined && d.streak.longest > before) {
+        const reached = MILESTONE_BONUS.filter(([days]) => days > before && days <= d.streak.longest);
+        const last = reached[reached.length - 1];
+        if (last) celebrate({ type: 'streak', days: last[0], bonus: reached.reduce((sum, [, b]) => sum + b, 0), tier: d.funken.tier.id });
+      }
+      seenStreak = d.streak.longest;
+      void setMeta('seenStreak', seenStreak);
+    }
+
     const quiet = silentBadges;
     silentBadges = false;
     const stored = new Set(storedBadges.peek().map((b) => b.badgeId));
@@ -82,6 +113,40 @@ async function achievements() {
   effect(() => {
     const d = derived.value;
     untracked(() => check(d));
+  });
+}
+
+/** Shows "+N Funken" once a workout or set is saved, never for data that was only loaded or synced. */
+function funkenToast() {
+  let shown: number | undefined;
+  let generation = importGeneration.peek();
+  let pending = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  effect(() => {
+    const earned = derived.value.funken.earned;
+    const idle = !busy.value;
+    untracked(() => {
+      if (generation !== importGeneration.peek()) {
+        generation = importGeneration.peek();
+        shown = undefined;
+      }
+      if (shown === undefined || earned < shown) {
+        shown = earned;
+        return;
+      }
+      // While a workout runs, the gain waits and is added up with the end of it.
+      if (!idle || earned === shown) return;
+      pending += earned - shown;
+      shown = earned;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const gained = pending;
+        pending = 0;
+        toast(shopText.gained(gained));
+        sounds.tick();
+        burstAt(window.innerWidth / 2, window.innerHeight - 140, 12);
+      }, 700);
+    });
   });
 }
 
@@ -122,7 +187,9 @@ export function takeOver() {
 
 export function startEffects() {
   appearance();
+  void loadVoicePack();
   void achievements();
+  funkenToast();
   clock();
   connection();
   singleTab();

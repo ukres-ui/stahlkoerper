@@ -63,7 +63,8 @@ export async function applyImport(parsed: ParsedImport, mode: 'merge' | 'replace
   const hasOwn =
     [sets, sessions, cardio, food, checkins, ownBody, water, foods.value, templates.value, presets.value].some((rows) => rows.length > 0);
   await db.transaction('rw', db.tables, async () => {
-    if (mode === 'replace') await Promise.all(db.tables.map((t) => t.clear()));
+    // The recorded voice clips (meta rows "voice:...") are not part of a backup, so they must survive a replace.
+    if (mode === 'replace') await Promise.all(db.tables.map((t) => (t.name === 'meta' ? t.filter((m: { key: string }) => !m.key.startsWith('voice:')).delete() : t.clear())));
     for (const name of NAMES) {
       if (name === 'profile' || name === 'plan') continue;
       const rows = tables[name] as { id: string }[];

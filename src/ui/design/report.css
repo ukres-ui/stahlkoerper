@@ -1,0 +1,305 @@
+/* Week, month and year reports (ReportSheet, ReportChart, Home banners). Colours come from the theme tokens only. */
+
+.rep-nav {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.rep-step:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+.rep-period {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  min-width: 0;
+}
+.rep-period b {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  line-height: 1.1;
+}
+.rep-now {
+  margin-top: 2px;
+  padding: 1px 10px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.rep-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.rep-label {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+/* Hero number */
+.rep-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--sp-5) var(--sp-4);
+  text-align: center;
+  border-top: 3px solid var(--accent);
+}
+.rep-hero-value {
+  font-family: var(--font-display);
+  font-size: var(--fs-3xl);
+  line-height: 1;
+  font-weight: 700;
+}
+.rep-hero-label {
+  font-size: var(--fs-m);
+  font-weight: 600;
+}
+.rep-hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+/* Metric tiles */
+.rep-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.rep-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--sp-3) var(--sp-4);
+  min-width: 0;
+}
+.rep-value {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.rep-tile-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--sp-2);
+  min-height: 22px;
+}
+
+/* Change chip: arrow icon and sign, so direction never depends on colour alone. */
+.rep-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 8px 1px 5px;
+  border-radius: var(--r-chip);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: var(--raised);
+  color: var(--muted);
+}
+.rep-delta.up {
+  background: color-mix(in srgb, var(--green) 16%, var(--surface));
+  color: var(--green);
+}
+.rep-delta.down {
+  color: var(--text);
+}
+.rep-delta svg {
+  flex: none;
+}
+
+/* Chart */
+.rep-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.rep-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+}
+.rep-readout {
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+.rep-plot {
+  border-radius: var(--r-control);
+}
+.rep-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+  --series: var(--accent);
+}
+.rep-grid line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.rep-grid text,
+.rep-x {
+  fill: var(--muted);
+  font-family: var(--font-body);
+  font-size: 10px;
+}
+.rep-x.now {
+  fill: var(--text);
+  font-weight: 700;
+}
+.rep-bar .fill {
+  fill: var(--series);
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+.rep-chart.seen .rep-bar .fill {
+  opacity: 1;
+  animation: grow-y var(--t-slow) var(--ease-out) var(--d, 0ms) backwards;
+}
+.rep-bar.on .fill {
+  filter: brightness(1.3);
+}
+.rep-bar .zero {
+  fill: var(--line-strong);
+}
+.rep-best {
+  fill: var(--text);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0;
+}
+.rep-chart.seen .rep-best {
+  opacity: 1;
+  animation: fade-in var(--t-base) var(--ease) var(--d, 0ms) backwards;
+}
+
+/* Sentences */
+.rep-highlights {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rep-hl {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-control);
+  border-left: 4px solid var(--steel);
+  background: var(--raised);
+  font-size: var(--fs-s);
+}
+.rep-hl svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--steel);
+}
+.rep-hl.good {
+  border-left-color: var(--green);
+}
+.rep-hl.good svg {
+  color: var(--green);
+}
+.rep-hl.hint {
+  border-left-color: var(--yellow);
+}
+.rep-hl.hint svg {
+  color: var(--yellow);
+}
+
+/* Detail blocks */
+.rep-block h3 {
+  margin-bottom: var(--sp-2);
+}
+.rep-block dl {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.rep-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--line);
+}
+.rep-row:first-child {
+  border-top: 0;
+}
+.rep-row dt {
+  color: var(--muted);
+  font-size: var(--fs-s);
+}
+.rep-row dd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 0;
+  text-align: right;
+}
+.rep-row-main {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* Home banner */
+.rep-banner {
+  align-items: center;
+}
+
+/* One staggered entrance: hero, tiles, chart and sentences rise in one after the other. */
+.rep-hero,
+.rep-tile,
+.rep-chart-wrap,
+.rep-hl {
+  animation: rise-in var(--t-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rep-hero,
+  .rep-tile,
+  .rep-chart-wrap,
+  .rep-hl,
+  .rep-chart.seen .rep-bar .fill,
+  .rep-chart.seen .rep-best {
+    animation: none !important;
+  }
+}
+:root[data-motion='reduced'] .rep-hero,
+:root[data-motion='reduced'] .rep-tile,
+:root[data-motion='reduced'] .rep-chart-wrap,
+:root[data-motion='reduced'] .rep-hl,
+:root[data-motion='reduced'] .rep-chart.seen .rep-bar .fill,
+:root[data-motion='reduced'] .rep-chart.seen .rep-best {
+  animation: none !important;
+}

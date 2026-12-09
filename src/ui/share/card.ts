@@ -106,3 +106,20 @@ export async function shareWeekCard(week: { pushups: number; days: number; minut
   footer(ctx);
   await send(canvas, 'stahlkoerper-woche.png');
 }
+
+/** The same picture for a week, a month or a year: a title, the period, the record ring and three figures. */
+export async function shareReportCard(card: { title: string; range: string; record: number; cells: [string, string][] }) {
+  const { canvas, ctx } = await canvasWithFonts();
+  write(ctx, card.title, W / 2, 160, 100, '#eef2f7');
+  write(ctx, card.range, W / 2, 225, 44, '#9eabbc', BODY, 500);
+  ring(ctx, W / 2, 560, 240, card.record / 100);
+  write(ctx, num(card.record), W / 2, 635, 210, '#ffffff');
+  write(ctx, progress.record, W / 2, 700, 36, '#9eabbc', BODY, 500);
+  card.cells.slice(0, 3).forEach(([value, label], i) => {
+    const x = (W / 3) * i + W / 6;
+    write(ctx, value, x, 1020, value.length > 5 ? 100 : 130, '#ff6b3d');
+    write(ctx, label, x, 1080, 36, '#9eabbc', BODY, 500);
+  });
+  footer(ctx);
+  await send(canvas, 'stahlkoerper-bericht.png');
+}

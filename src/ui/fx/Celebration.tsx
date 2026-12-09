@@ -6,6 +6,8 @@ import { derived } from '../../data/store';
 import { badgeById, badgeXp } from '../../domain/badges';
 import { rankIndex } from '../../domain/level';
 import { badge as badgeText, celebrate as text, progress, ranks } from '../../i18n/de';
+import { shop } from '../../i18n/shop.de';
+import { href } from '../../app/router';
 import { num } from '../../i18n/format';
 import { sounds } from '../../services/audio';
 import { haptics } from '../../services/haptics';
@@ -72,6 +74,25 @@ function BadgeMoment({ ids }: { ids: string[] }) {
   );
 }
 
+function StreakMoment({ item }: { item: Extract<Celebration, { type: 'streak' }> }) {
+  return (
+    <>
+      <p class="celebrate-kicker">{shop.celebrate.title(item.days)}</p>
+      <div class="celebrate-number shake">
+        <CountUp value={item.days} duration={800} />
+      </div>
+      <p>{shop.celebrate.tier(shop.tiers[item.tier])}</p>
+      <p class="accent">{shop.celebrate.bonus(item.bonus)}</p>
+      <p class="muted small">{shop.celebrate.mult}</p>
+      <Button variant="ghost" icon="bolt" href={href('schmiede')} onClick={nextCelebration}>
+        {shop.celebrate.go}
+      </Button>
+    </>
+  );
+}
+
+const labelOf = (item: Celebration) => (item.type === 'streak' ? shop.celebrate.title(item.days) : text[item.type === 'badges' ? 'badge' : item.type]);
+
 function Card({ item }: { item: Celebration }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -86,6 +107,10 @@ function Card({ item }: { item: Celebration }) {
       haptics.success();
       confetti({ count: 90, origin: 'center' });
       speak(`${text.level}. ${text.levelLine(ranks[rankIndex(item.level)]!)}`);
+    } else if (item.type === 'streak') {
+      sounds.record();
+      haptics.record();
+      confetti({ count: 120, durationMs: 2600 });
     } else {
       sounds.badge();
       haptics.success();
@@ -93,13 +118,14 @@ function Card({ item }: { item: Celebration }) {
     }
   }, [item]);
   return (
-    <div class="celebrate" role="dialog" aria-modal="true" aria-label={text[item.type === 'badges' ? 'badge' : item.type]} ref={ref}>
+    <div class="celebrate" role="dialog" aria-modal="true" aria-label={labelOf(item)} ref={ref}>
       <div class="rays" aria-hidden="true" />
       <div class="celebrate-body">
-        <Icon name={item.type === 'record' ? 'trophy' : item.type === 'level' ? 'bolt' : 'medal'} size={40} class="accent impact" />
+        <Icon name={item.type === 'record' ? 'trophy' : item.type === 'level' ? 'bolt' : item.type === 'streak' ? 'flame' : 'medal'} size={40} class="accent impact" />
         {item.type === 'record' && <RecordMoment item={item} />}
         {item.type === 'level' && <LevelMoment level={item.level} />}
         {item.type === 'badges' && <BadgeMoment ids={item.ids} />}
+        {item.type === 'streak' && <StreakMoment item={item} />}
         <Button variant="primary" big block onClick={nextCelebration}>
           {text.continue}
         </Button>

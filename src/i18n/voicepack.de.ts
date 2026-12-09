@@ -1,0 +1,146 @@
+/** German texts of the own voice pack (settings section, recording wizard, phrase list). */
+import type { PhraseGroup, Tone } from '../domain/voice-phrases';
+
+export const voicepack = {
+  title: 'Eigene Stimme',
+  intro:
+    'Nimm die Ansagen in deiner eigenen Stimme auf. Die App spielt sie wie Töne ab: Deine Musik läuft einfach weiter, auch auf dem iPhone. Wo es keine Aufnahme gibt, bleibt alles wie bisher.',
+  progress: (done: number, total: number) => `${done} von ${total} aufgenommen`,
+  quickProgress: (done: number, total: number) => `Schnellset: ${done} von ${total}`,
+  use: 'Eigene Stimme benutzen',
+  useHint: 'Aus: Die App bleibt bei Tönen und der normalen Sprachausgabe. Deine Aufnahmen bleiben gespeichert.',
+  soundOff: 'Die Töne sind ausgeschaltet. Dann bleibt auch die eigene Stimme stumm.',
+  start: 'Jetzt aufnehmen',
+  manage: 'Aufnehmen und verwalten',
+  probe: 'Probe: 3, 2, 1, Los',
+  local:
+    'Die Aufnahmen bleiben nur auf diesem Handy. Sie sind nicht im Backup und werden nicht mit dem Konto abgeglichen, dafür sind sie zu groß. „Alles löschen“ entfernt sie ebenfalls.',
+  claude:
+    'Eine Claude-Stimme kann diese App nicht selbst erzeugen. Du kannst aber fertige Audio-Dateien laden, die mit jeder Stimme gemacht wurden, die du magst (MP3, M4A, WAV oder OGG, höchstens 3 Sekunden pro Satz).',
+
+  sheetTitle: 'Eigene Stimme',
+  tabs: { record: 'Aufnehmen', list: 'Alle Sätze' },
+  tipsTitle: 'So wird es gut',
+  tips: [
+    'Such dir einen ruhigen Raum, ohne laute Musik oder Lüfter.',
+    'Halte das Handy etwa 20 cm vor den Mund.',
+    'Sag es mit Energie, so wie du dich beim Training selbst anfeuern würdest.',
+    'Ein Satz pro Aufnahme. Die Aufnahme endet von selbst, wenn du etwa anderthalb Sekunden still bist.',
+  ],
+  musicHint:
+    'Während du aufnimmst, hält das iPhone die Musik anderer Apps an. Starte sie danach einfach wieder. Beim Training selbst läuft sie ungestört weiter.',
+  startQuick: (count: number) => `Schnellset aufnehmen (${count} Sätze, etwa 2 Minuten)`,
+  continueQuick: (count: number) => `Schnellset fortsetzen (noch ${count})`,
+  startRest: (count: number) => `Weitere Sätze aufnehmen (${count})`,
+  allDone: 'Alles aufgenommen. Einzelne Sätze kannst du unter „Alle Sätze“ neu aufnehmen.',
+  quickHint: 'Das Schnellset sind die Zahlen bis 20, der Countdown, Pause, Weiter, Geschafft und Halbzeit. Der Rest ist freiwillig.',
+  noMic: {
+    insecure: 'Aufnehmen geht nur über eine sichere Verbindung (https).',
+    unsupported: 'Dieser Browser kann nicht aufnehmen. Du kannst trotzdem fertige Audio-Dateien laden: unter „Alle Sätze“ beim Knopf „Datei“.',
+    denied:
+      'Ohne Mikrofon kann ich nicht aufnehmen. Erlaube den Zugriff: iPhone Einstellungen, Safari, Mikrofon (oder in der Adressleiste unter „Website-Einstellungen“). Dann die Seite neu laden.',
+    missing: 'Ich finde kein Mikrofon.',
+    busy: 'Das Mikrofon wird gerade von einer anderen App benutzt.',
+    failed: 'Die Aufnahme ließ sich nicht starten. Versuch es noch einmal.',
+  },
+
+  wizard: {
+    step: (n: number, of: number) => `Satz ${n} von ${of}`,
+    say: 'Sag:',
+    tapToRecord: 'Tippen und sprechen',
+    starting: 'Mikrofon wird gestartet …',
+    listening: 'Ich höre zu. Tippen zum Beenden.',
+    heard: 'Gehört. Wenn du fertig bist, warte kurz oder tippe.',
+    processing: 'Einen Moment …',
+    review: 'Gefällt es dir? Es spielt gerade.',
+    listen: 'Anhören',
+    keep: 'Behalten und weiter',
+    again: 'Nochmal',
+    skip: 'Überspringen',
+    recordLabel: 'Aufnahme starten',
+    stopLabel: 'Aufnahme beenden',
+    length: (s: string) => `${s} Sekunden`,
+    done: 'Geschafft',
+    doneText: (count: number) => `${count} neu aufgenommen. Klingt gut.`,
+    doneNone: 'Nichts aufgenommen. Du kannst jederzeit weitermachen.',
+    more: (count: number) => `Weitere Sätze aufnehmen (${count})`,
+    close: 'Fertig',
+    okay: 'Okay',
+  },
+  problem: {
+    silent: 'Ich habe fast nichts gehört. Sprich etwas lauter oder geh näher ans Mikrofon.',
+    'too-short': 'Das war sehr kurz. Versuch es noch einmal.',
+    'too-long': (s: string) => `Das war zu lang (${s} Sekunden). Ein Satz darf höchstens 3 Sekunden dauern.`,
+    'too-long-file': 'Die Datei ist viel zu lang. Nimm einen kurzen Clip, höchstens 3 Sekunden Sprache.',
+    unreadable: 'Diese Datei kann ich nicht lesen. Probier MP3, M4A, WAV oder OGG.',
+    'too-big': 'Die Datei ist zu groß. Nimm einen kurzen Clip, höchstens 3 Sekunden Sprache.',
+  },
+
+  list: {
+    file: 'Datei',
+    fileLabel: (say: string) => `Audio-Datei für „${say}“ wählen`,
+    play: (say: string) => `„${say}“ anhören`,
+    remove: (say: string) => `„${say}“ löschen`,
+    record: 'Aufnehmen',
+    rerecord: 'Neu aufnehmen',
+    missing: 'noch nicht aufgenommen',
+    recorded: 'aufgenommen',
+    saved: 'Gespeichert',
+    removed: 'Aufnahme gelöscht',
+    importing: 'Datei wird bearbeitet …',
+    removeAll: 'Alle Aufnahmen löschen',
+    removeAllTitle: 'Alle Aufnahmen löschen?',
+    removeAllText: 'Deine eigene Stimme wird von diesem Handy entfernt. Das lässt sich nicht rückgängig machen.',
+    removeAllConfirm: 'Alles löschen',
+    groupCount: (done: number, total: number) => `${done}/${total}`,
+    count: 'Zahl',
+  },
+
+  groups: {
+    countdown: 'Countdown',
+    count: 'Zählen',
+    basics: 'Grundlagen',
+    training: 'Training',
+    form: 'Haltung',
+    run: 'Laufen',
+    timer: 'Intervall-Timer',
+    misc: 'Sonstiges',
+  } satisfies Record<PhraseGroup, string>,
+
+  /** Where the phrases of a group are heard. */
+  groupHints: {
+    countdown: 'Die letzten Sekunden vor jedem Start und jeder Übung.',
+    count: 'Jede gezählte Wiederholung. Höhere Zahlen sagt weiter die Systemstimme (wenn eingeschaltet).',
+    basics: 'Pause, Weiter, Halbzeit und das Ende.',
+    training: 'Zurufe im Training und am Ende der Einheit.',
+    form: 'Hinweise des Kamera-Zählers zu deiner Haltung.',
+    run: 'Ansagen beim Laufen und Radfahren.',
+    timer: 'Ansagen im Intervall-Timer.',
+    misc: 'Kurze Rückmeldung beim Umschalten der Sprachausgabe.',
+  } satisfies Record<PhraseGroup, string>,
+
+  tones: {
+    punchy: 'kurz und kräftig, wie ein Zuruf',
+    milestone: 'kurz und kräftig, mit etwas mehr Nachdruck: Das ist eine Zehnermarke',
+    build: 'gespannt, die Spannung steigt',
+    go: 'laut und explosiv, wie ein Startschuss',
+    calm: 'ruhig und gelassen',
+    warm: 'freundlich und locker',
+    proud: 'stolz und kräftig: Du hast es geschafft',
+    coach: 'wie ein Trainer, der dich anfeuert',
+    firm: 'klar und bestimmt, ohne zu schimpfen',
+    clear: 'ruhig und deutlich',
+  } satisfies Record<Tone, string>,
+
+  /** Extra notes for single phrases, by key. */
+  notes: {
+    drei: 'Wird nur im Countdown gesagt. Fehlt sie, nimmt die App die gezählte Zahl.',
+    zwei: 'Wird nur im Countdown gesagt. Fehlt sie, nimmt die App die gezählte Zahl.',
+    eins: 'Wird nur im Countdown gesagt. Fehlt sie, nimmt die App die gezählte Zahl.',
+    pause: 'Wird auch bei „Pause, 60 Sekunden“ gespielt, dann ohne die Zahl.',
+    laufen: 'Der Timer sagt sonst die Dauer dazu. Mit Aufnahme spielt nur dieses Wort.',
+    gehen: 'Der Timer sagt sonst die Dauer dazu. Mit Aufnahme spielt nur dieses Wort.',
+    gas: 'Der Timer sagt sonst die Dauer dazu. Mit Aufnahme spielt nur dieses Wort.',
+    springen: 'Der Timer sagt sonst die Dauer dazu. Mit Aufnahme spielt nur dieses Wort.',
+  } as Record<string, string>,
+};

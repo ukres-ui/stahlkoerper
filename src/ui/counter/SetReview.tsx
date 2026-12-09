@@ -57,9 +57,10 @@ export function SetReview({
           <div class="grid-3">
             <Stat value={<span class="good">{summary.valid}</span>} label={text.summaryValid} />
             <Stat value={<span class={summary.invalid ? 'warn' : ''}>{summary.invalid}</span>} label={text.summaryInvalid} />
-            <Stat value={summary.valid ? <CountUp value={summary.quality} /> : '–'} label={text.summaryQuality} />
+            <Stat value={summary.valid - summary.manual > 0 ? <CountUp value={summary.quality} /> : '–'} label={text.summaryQuality} />
           </div>
           {summary.commonReason && <p class="center">{text.mostCommon(invalidReason[summary.commonReason])}</p>}
+          {summary.manual > 0 && <p class="center small muted">{text.manualNote(summary.manual)}</p>}
         </>
       )}
       <div class="panel tone-good row">

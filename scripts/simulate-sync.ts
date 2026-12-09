@@ -3,6 +3,7 @@ import { emptyTables, type Backup } from '../src/domain/backup';
 import { isBlank, mergeBackups, sameData } from '../src/domain/sync';
 import { codeStrength, deriveIdentity, open, seal, suggestCode } from '../src/services/crypto';
 import { runSync, type SyncResult, type SyncState } from '../src/services/sync-engine';
+import { deleteRecovery, isRecoveryKey, newRecoveryKey, normalizeRecoveryKey, readRecovery, recoveryIdentity, storeRecovery } from '../src/services/recovery';
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -26,6 +27,10 @@ function fakeServer() {
     if (!init.method || init.method === 'GET') {
       const row = store.get(id);
       return row ? json({ version: row.version, updatedAt: 1, blob: row.value }) : json({ error: 'none' }, 404);
+    }
+    if (init.method === 'DELETE') {
+      store.delete(id);
+      return json({ deleted: true });
     }
     const expected = (init.headers as Record<string, string>)['If-Match'] ?? '0';
     const current = store.get(id)?.version ?? '0';
@@ -172,6 +177,30 @@ check('and the next try works', (await lonely.sync('create')) === 'created');
 // Merging identical copies changes nothing
 const x = backup({ sets: [row('m1', 1)] });
 check('merging identical copies changes nothing', sameData(mergeBackups(x, structuredClone(x)), x));
+
+// Recovery key
+{
+  const key = newRecoveryKey();
+  check('recovery key has 6 groups of 4', /^([0-9A-HJKMNP-TV-Z]{4}-){5}[0-9A-HJKMNP-TV-Z]{4}$/.test(key), key);
+  check('two keys differ', key !== newRecoveryKey());
+  check('typing habits are forgiven', normalizeRecoveryKey(key.toLowerCase().replaceAll('-', ' ')) === normalizeRecoveryKey(key) && isRecoveryKey(key));
+  check('wrong length is not a key', !isRecoveryKey('ABCD-EFGH') && !isRecoveryKey(''));
+  check('O and 0, I and L and 1 are the same', normalizeRecoveryKey('0O1IL') === '00111');
+
+  const srv = fakeServer();
+  const opts = { url: 'https://sync.test', fetchImpl: srv.impl };
+  const identity = await recoveryIdentity(key);
+  check('store note', (await storeRecovery(opts, identity, { name: 'Philipp', code: 'Gym-App-42' })) === 'ok' && srv.store.size === 1);
+  check('note is not readable on the server', ![...srv.store.values()][0]!.value.includes('Gym'));
+  const read = await readRecovery(opts, await recoveryIdentity(key.toLowerCase()));
+  check('key (typed in lower case) gives name and code back', read.result === 'ok' && read.note.name === 'Philipp' && read.note.code === 'Gym-App-42');
+  const other = await readRecovery(opts, await recoveryIdentity(newRecoveryKey()));
+  check('another key finds nothing', other.result === 'none');
+  check('delete removes the note', (await deleteRecovery(opts, identity.id)) === 'ok' && srv.store.size === 0);
+  check('old key finds nothing after the replacement', (await readRecovery(opts, identity)).result === 'none');
+  srv.failNext(1);
+  check('no connection while reading is reported as offline', (await readRecovery(opts, identity)).result === 'offline');
+}
 
 console.log(failed ? `\n${failed} FAILED` : '\nall sync checks passed');
 process.exit(failed ? 1 : 0);

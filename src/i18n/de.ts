@@ -120,7 +120,7 @@ export const home = {
   streak: (n: number) => plural(n, 'Tag', 'Tage'),
   streakLabel: 'Serie',
   streakInfo: (current: number, longest: number, shields: number) =>
-    `Aktuell ${plural(current, 'Tag', 'Tage')} in Folge, Bestwert ${longest}. Serienschutz: ${shields} von 2.`,
+    `Aktuell ${plural(current, 'Tag', 'Tage')} in Folge, Bestwert ${longest}. Serienschutz: ${shields} von 3.`,
   streakOpen: (n: number) => (n > 0 ? `Heute dran, dann sind es ${n + 1} Tage.` : 'Heute ist ein guter Tag für Tag 1.'),
   streakDone: (n: number) => `Erledigt. ${plural(n, 'Tag', 'Tage')} in Folge.`,
   streakRest: (n: number) =>
@@ -462,6 +462,12 @@ export const counter = {
   fallbackTap: 'Von Hand zählen',
   manual: 'Manuell zählen',
   finishSet: 'Satz beenden',
+  addRep: '+1',
+  addRepLabel: 'Eine Wiederholung ergänzen, die die Kamera verpasst hat',
+  removeRep: '−1',
+  removeRepLabel: 'Die letzte Wiederholung zurücknehmen',
+  stalled: 'Noch nichts gezählt? Der ganze Körper sollte im Bild sein, das Handy quer. Verpasst die Kamera eine Wiederholung, tippe +1.',
+  manualNote: (n: number) => `${n} davon von dir ergänzt`,
   position: 'Geh in Position',
   lost: 'Ich sehe deinen Arm nicht mehr',
   holdPlank: 'Planke halten',
@@ -1255,7 +1261,7 @@ export const rules = {
     'Ein Tag zählt mit Satz, Training, Ausdauer oder abgehaktem Ruhetag.',
     'Geplante Ruhetage und Urlaub unterbrechen die Serie nicht.',
     'Der laufende Tag unterbricht sie nie.',
-    'Eine Woche mit 3 Trainingstagen bringt einen Serienschutz (höchstens 2). Er rettet einen verpassten Tag.',
+    'Eine Woche mit 3 Trainingstagen bringt einen Serienschutz (auf diesem Weg höchstens 2). In der Schmiede kannst du weitere kaufen, insgesamt hältst du bis zu 3. Ein Schutz rettet einen verpassten Tag.',
   ],
   plan: 'Trainingsplan',
   planText: [
@@ -1448,6 +1454,7 @@ export const account = {
     offline: 'Keine Verbindung. Versuch es mit Internet noch einmal.',
     error: 'Das hat nicht geklappt. Versuch es gleich noch einmal.',
     server: 'Der Sync-Server ist noch nicht eingerichtet. Trag unten seine Adresse ein.',
+    wrongCode: 'Dieser Code passt nicht zu deinem Konto.',
   },
   doneLogin: 'Angemeldet. Deine Daten sind da.',
   doneCreate: 'Konto angelegt. Ab jetzt sichert sich alles von selbst.',
@@ -1467,4 +1474,41 @@ export const account = {
   serverHint: 'Kommt aus der Einrichtung (Ordner „server“ im Projekt). Gilt nur für dieses Gerät.',
   serverMissing: 'Der Sync-Server ist noch nicht eingerichtet. Bis dahin bleiben die Daten nur auf diesem Gerät (die Sicherungsdatei geht trotzdem).',
   mergeNote: 'Hast du auf diesem Gerät schon Daten, werden sie mit denen aus dem Konto zusammengelegt. Nichts geht verloren.',
+};
+
+/** Recovery key of the account. */
+export const recoveryText = {
+  title: 'Wiederherstellungsschlüssel',
+  intro: 'Falls du Name oder Code vergisst: Mit diesem Schlüssel kommst du wieder an deine Daten. Er ersetzt beides, bewahre ihn also so geheim auf wie den Code.',
+  yourKey: 'Dein Schlüssel',
+  writeDown: 'Schreib ihn auf Papier oder speichere ihn im Passwort-Manager. Er wird nur jetzt angezeigt.',
+  copy: 'Kopieren',
+  copied: 'Kopiert',
+  save: 'Als Datei speichern',
+  saved: 'Ich habe den Schlüssel sicher aufgehoben',
+  done: 'Fertig',
+  make: 'Schlüssel erstellen',
+  replace: 'Neuen Schlüssel erstellen',
+  replaceHint: 'Ein neuer Schlüssel macht den alten ungültig.',
+  statusYes: 'Schlüssel eingerichtet',
+  statusNo: 'Noch kein Schlüssel. Ohne ihn ist ein vergessener Code nicht zu retten.',
+  askCode: 'Zur Sicherheit: Gib deinen Code noch einmal ein.',
+  forgot: 'Name oder Code vergessen?',
+  recoverTitle: 'Mit Schlüssel anmelden',
+  keyField: 'Wiederherstellungsschlüssel',
+  keyHint: 'Er sieht so aus: XXXX-XXXX-XXXX-XXXX-XXXX-XXXX',
+  recoverSubmit: 'Wiederherstellen',
+  back: 'Zurück zum Anmelden',
+  badKey: 'Das sieht nicht nach einem Schlüssel aus. Er hat 24 Zeichen aus Buchstaben und Zahlen.',
+  noKey: 'Zu diesem Schlüssel gibt es nichts. Vielleicht ein Tippfehler?',
+  foundTitle: 'Du bist wieder drin',
+  foundText: (name: string, code: string) => `Dein Name ist „${name}“ und dein Code „${code}“. Schreib beides auf.`,
+  failMake: 'Das Konto ist angelegt, aber der Schlüssel konnte nicht erstellt werden. Versuch es später in den Einstellungen noch einmal.',
+  fileName: 'stahlkoerper-wiederherstellung.txt',
+  fileText: (key: string) => `Stahlkörper Wiederherstellungsschlüssel
+
+${key}
+
+Bewahre diese Datei sicher auf. Wer den Schlüssel hat, kommt an deine Daten.
+`,
 };

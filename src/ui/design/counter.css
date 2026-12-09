@@ -349,3 +349,36 @@
 .page.center > .btn.block {
   max-width: 420px;
 }
+
+/* +1 and -1 while counting: big enough to hit with a wet thumb. */
+.adjust-row {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+.adjust-btn {
+  min-height: 56px;
+  min-width: 88px;
+  padding: 0 var(--sp-5);
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: color-mix(in srgb, var(--surface, #0f1319) 72%, transparent);
+  color: var(--text, #fff);
+  font: inherit;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(6px);
+  transition: transform 120ms cubic-bezier(0.2, 0, 0, 1), background-color 120ms;
+}
+.adjust-btn.plus {
+  border-color: var(--accent);
+  color: var(--accent);
+  min-width: 120px;
+}
+.adjust-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.adjust-btn:disabled {
+  opacity: 0.35;
+}

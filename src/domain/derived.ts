@@ -24,6 +24,7 @@ import { coreLevelFor } from './workouts';
 import { addDays, toDayKey, weekStart } from './dates';
 import { RECORD_PUSHUPS } from './exercises';
 import { GAME } from './gamification.config';
+import { boughtShieldsByDay, computeFunken, computeWeekStreak, type Funken, type WeekStreak } from './shop';
 
 export interface StoredBadge {
   badgeId: string;
@@ -34,6 +35,10 @@ export interface Derived {
   today: DayKey;
   stats: Stats;
   streak: StreakResult;
+  /** Funken (the in-app currency) earned, spent and left, computed from the history. */
+  funken: Funken;
+  /** Weeks in a row with enough training. */
+  weekStreak: WeekStreak;
   metrics: MetricValues;
   /** All badges that are currently fulfilled. */
   fulfilled: Set<string>;
@@ -60,7 +65,16 @@ export interface Derived {
 
 export function computeDerived(data: AppData, stored: StoredBadge[], today: DayKey): Derived {
   const stats = computeStats(data);
-  const streak = computeStreak({ activeDays: stats.activeDays, trainingDays: stats.trainingDays, plan: data.plan, today });
+  const streakByDay = new Map<DayKey, number>();
+  const shopLog = data.profile.shop?.log ?? [];
+  const streak = computeStreak({
+    activeDays: stats.activeDays,
+    trainingDays: stats.trainingDays,
+    plan: data.plan,
+    today,
+    boughtShields: boughtShieldsByDay(shopLog),
+    onDay: (day, current) => streakByDay.set(day, current),
+  });
 
   const metrics: MetricValues = {
     record: stats.record,
@@ -141,6 +155,8 @@ export function computeDerived(data: AppData, stored: StoredBadge[], today: DayK
     today,
     stats,
     streak,
+    funken: computeFunken(xp.byDay, streakByDay, streak.current, streak.longest, shopLog),
+    weekStreak: computeWeekStreak(stats.trainingDays, data.plan, today),
     metrics,
     fulfilled,
     badgeTimes,

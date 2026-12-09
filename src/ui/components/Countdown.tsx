@@ -14,7 +14,7 @@ export function Countdown({ from = 3, onDone, label, paused }: { from?: number; 
     if (value > 0) {
       sounds.tick();
       haptics.tap();
-      speak(String(value), { interrupt: true, rate: 1.2, priority: 'count' });
+      speak(String(value), { interrupt: true, rate: 1.2, priority: 'count', context: 'countdown' });
     } else {
       sounds.go();
       haptics.success();

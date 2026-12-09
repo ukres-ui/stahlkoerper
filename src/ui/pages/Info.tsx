@@ -3,6 +3,7 @@ import { BADGES } from '../../domain/badges';
 import { levelStartXp } from '../../domain/level';
 import { info, privacy, ranks, rules, settings } from '../../i18n/de';
 import { num } from '../../i18n/format';
+import { shop } from '../../i18n/shop.de';
 import { Page, Section } from '../components/base';
 import { Icon } from '../design/icons';
 
@@ -47,6 +48,9 @@ export function RulesPage() {
       </Section>
       <Section title={rules.streak}>
         <Bullets items={rules.streakText} />
+      </Section>
+      <Section title={shop.rules.title}>
+        <p>{shop.rules.text}</p>
       </Section>
       <Section title={rules.plan}>
         <Bullets items={rules.planText} />

@@ -1,4 +1,4 @@
-# Richtet den Sync-Server von Stahlkörper bei Cloudflare ein (kostenlos, ohne Kreditkarte).
+﻿# Richtet den Sync-Server von Stahlkörper bei Cloudflare ein (kostenlos, ohne Kreditkarte).
 # Start: Doppelklick auf "Sync-Server einrichten.bat" im selben Ordner.
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -32,6 +32,10 @@ Step '4/4  Server hochladen'
 $deploy = (npx --yes wrangler deploy 2>&1 | Out-String)
 Write-Host $deploy
 if ($deploy -notmatch '(https://[a-z0-9.-]+\.workers\.dev)') {
+  if ($deploy -match 'subdomain') {
+    Write-Host 'Cloudflare braucht einmalig einen Namen fuer deine Adresse. Waehle ihn im Dashboard unter Workers und Pages (ohne deinen echten Namen), dann starte dieses Skript noch einmal.' -ForegroundColor Yellow
+    Read-Host 'Enter zum Schliessen'; exit 1
+  }
   Write-Host 'Die Adresse wurde nicht gefunden. Schau in die Ausgabe oben nach einer Adresse mit .workers.dev.' -ForegroundColor Yellow
   Read-Host 'Enter zum Schließen'; exit 1
 }

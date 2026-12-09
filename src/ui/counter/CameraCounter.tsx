@@ -283,6 +283,17 @@ export function CameraCounter({
     };
   }, [live, facing, restart]);
 
+  // Nothing counted for a while: say what usually helps.
+  useEffect(() => {
+    if (stage !== 'counting' || calibration) return;
+    const timers = [10_000, 28_000].map((ms) =>
+      setTimeout(() => {
+        if (counter.current && counter.current.reps.length === 0) setHint({ text: text.stalled, tone: 'warn', id: performance.now() });
+      }, ms),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [stage, calibration]);
+
   useEffect(() => {
     if (!hint) return;
     const timer = setTimeout(() => setHint((h) => (h?.id === hint.id ? undefined : h)), 2600);
@@ -302,6 +313,22 @@ export function CameraCounter({
     counter.current!.begin(performance.now());
     startedAt.current = performance.now();
     setStage('counting');
+  };
+
+  /** +1 and -1 by hand: the camera sometimes misses a repetition, and the person always knows best. */
+  const adjust = (delta: 1 | -1) => {
+    const c = counter.current!;
+    const n = delta === 1 ? c.addManual(performance.now()) : c.removeLast();
+    setCount(n);
+    haptics.rep();
+    if (delta === 1) {
+      sounds.rep(n);
+      speak(String(n), { interrupt: true, rate: 1.35, priority: 'count' });
+      if (target && n === target) {
+        sounds.success();
+        confetti({ count: 70, origin: 'center', durationMs: 1500 });
+      }
+    } else sounds.tap();
   };
 
   const saveRecording = () => {
@@ -434,7 +461,8 @@ export function CameraCounter({
       minElbowAngle: summary.minElbow,
       bodyLineScore: summary.bodyScore,
       repTimes: summary.repTimes,
-      cameraCount: summary.valid,
+      // What the camera counted by itself, before the person added or removed anything.
+      cameraCount: summary.valid - summary.manual,
     };
     return (
       <SetReview
@@ -566,6 +594,16 @@ export function CameraCounter({
               {text.views[info.view]}, {info.source === 'height' ? text.sourceHeight : text.sourceArm}. {angles}
               {invalid ? `  ${invalid} ${text.invalid}` : ''}
             </p>
+            {!calibration && (
+              <div class="adjust-row">
+                <button type="button" class="adjust-btn minus" aria-label={text.removeRepLabel} disabled={count === 0} onClick={() => adjust(-1)}>
+                  {text.removeRep}
+                </button>
+                <button type="button" class="adjust-btn plus" aria-label={text.addRepLabel} onClick={() => adjust(1)}>
+                  {text.addRep}
+                </button>
+              </div>
+            )}
             <Button variant="primary" big block icon="stop" onClick={finish}>
               {text.finishSet}
             </Button>

@@ -44,3 +44,8 @@ Not yet done: tests on real devices and automated tests.
   `npm run simulate:sync` checks keys, encryption and the merge against a fake server.
 - Workout summary: shows how many repetitions of the plan were done, how many counted cleanly, what the rating changes
   for the next session of this kind (same rules as the planner), and what the training adds to the food budget.
+
+- Counter: "+1" and "-1" buttons while counting save a rep the camera missed (such reps are marked as self counted and do not feed the quality score), and a hint appears when nothing is counted for a while.
+- Recovery key for the account: a random key (24 characters) restores name and code if you forget them. It is created together with a new account, shown once, and can be replaced in the settings. The server keeps it as an encrypted note, a new key deletes the old one.
+- Funken and the Schmiede: XP turn into Funken (about one per 8 XP), multiplied by the flame level of the streak (Glut, Flamme, Feuer, Lohe, Weißglut, Esse: x1 up to x2) and with one-time bonuses at streak milestones. They buy streak shields (three at most) and looks: app colours, flame colours, confetti styles, titles and sound packs. The balance is computed from the history like XP, only purchases are stored and merged between phones.
+- Weekly streak (weeks in a row with enough training days), "+N Funken" after a workout, a celebration at streak milestones, small movements (streak chip hops, bolt flashes, bought cards are stamped, tab icon hops, a hidden spark shower in the Schmiede).

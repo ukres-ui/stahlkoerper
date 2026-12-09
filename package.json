@@ -14,7 +14,12 @@
     "build": "npm run assets && npm run typecheck && vite build",
     "preview": "vite preview",
     "simulate": "esbuild scripts/simulate-counter.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate.mjs && node .sim/simulate.mjs",
-    "simulate:sync": "esbuild scripts/simulate-sync.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-sync.mjs && node .sim/simulate-sync.mjs"
+    "simulate:all": "npm run simulate && npm run simulate:sync && npm run simulate:shop && npm run simulate:voice && npm run simulate:report && npm run simulate:figure",
+    "simulate:sync": "esbuild scripts/simulate-sync.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-sync.mjs && node .sim/simulate-sync.mjs",
+    "simulate:voice": "esbuild scripts/simulate-voice.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-voice.mjs && node .sim/simulate-voice.mjs",
+    "simulate:report": "esbuild scripts/simulate-report.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-report.mjs && node .sim/simulate-report.mjs",
+    "simulate:figure": "esbuild scripts/simulate-figure.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-figure.mjs && node .sim/simulate-figure.mjs",
+    "simulate:shop": "esbuild scripts/simulate-shop.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-shop.mjs && node .sim/simulate-shop.mjs"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -27,7 +32,8 @@
     "barcode-detector": "^3.2.5",
     "dexie": "^4.4.7",
     "leaflet": "^1.9.4",
-    "preact": "^10.29.8"
+    "preact": "^10.29.8",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@babel/core": "^7.29.17",
@@ -35,6 +41,7 @@
     "@preact/preset-vite": "^2.10.6",
     "@resvg/resvg-js": "^2.6.2",
     "@types/leaflet": "^1.9.23",
+    "@types/three": "^0.187.0",
     "eslint": "^9.39.5",
     "prettier": "^3.10.2",
     "typescript": "~5.9",

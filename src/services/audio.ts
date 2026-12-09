@@ -62,6 +62,55 @@ export function unlockAudio() {
   }
 }
 
+/** True while the tones are switched on in the settings. Recorded voice clips follow the same switch. */
+export const soundIsEnabled = () => enabled;
+
+/** The shared context (created on first use), for decoding and playing short clips of the own voice pack. */
+export function audioContext(): AudioContext | undefined {
+  try {
+    context ??= new AudioContext();
+    return context;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Gives the audio session back to the music of other apps, for example after the microphone was used. */
+export function restoreAudioSession() {
+  applySession();
+  scheduleIdle();
+}
+
+/**
+ * Plays a decoded clip once. Like a tone it mixes with music of other apps ('ambient' session), wakes the context
+ * from its idle sleep and lets it fall asleep again later. `force` plays even when the tones are off (previews).
+ * Returns the source, so the caller can stop it; undefined when nothing was started.
+ */
+export function playBuffer(buffer: AudioBuffer, options: { gain?: number; force?: boolean; onEnd?: () => void } = {}): AudioBufferSourceNode | undefined {
+  if (!enabled && !options.force) return undefined;
+  const ctx = audioContext();
+  if (!ctx) return undefined;
+  try {
+    applySession();
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    gain.gain.value = options.gain ?? 1;
+    source.buffer = buffer;
+    source.connect(gain).connect(ctx.destination);
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+      options.onEnd?.();
+    };
+    source.start();
+    scheduleIdle();
+    return source;
+  } catch {
+    return undefined;
+  }
+}
+
 interface Tone {
   freq: number;
   start?: number;
@@ -69,6 +118,37 @@ interface Tone {
   type?: OscillatorType;
   volume?: number;
   to?: number;
+}
+
+/** Sound looks from the Schmiede: they reshape the same tones instead of bringing audio files. */
+interface Pack {
+  wave?: OscillatorType;
+  pitch: number;
+  length: number;
+  volume: number;
+}
+const PACKS: Record<string, Pack> = {
+  default: { pitch: 1, length: 1, volume: 1 },
+  arcade: { wave: 'square', pitch: 1.5, length: 0.7, volume: 0.55 },
+  soft: { wave: 'sine', pitch: 0.85, length: 1.3, volume: 0.85 },
+  forge: { wave: 'sawtooth', pitch: 0.5, length: 1.4, volume: 0.6 },
+};
+let pack: Pack = PACKS.default!;
+export function setSoundPack(id: string) {
+  pack = PACKS[id] ?? PACKS.default!;
+}
+/** Plays a short jingle in the given pack, whatever pack is equipped. */
+export function previewSound(id: string) {
+  unlockAudio();
+  const keep = pack;
+  pack = PACKS[id] ?? PACKS.default!;
+  play([
+    { freq: 523, length: 0.12 },
+    { freq: 659, start: 0.12, length: 0.12 },
+    { freq: 784, start: 0.24, length: 0.12 },
+    { freq: 1046, start: 0.36, length: 0.3 },
+  ]);
+  pack = keep;
 }
 
 function play(tones: Tone[]) {
@@ -79,15 +159,16 @@ function play(tones: Tone[]) {
     const osc = context.createOscillator();
     const gain = context.createGain();
     const start = now + (tone.start ?? 0);
-    osc.type = tone.type ?? 'sine';
-    osc.frequency.setValueAtTime(tone.freq, start);
-    if (tone.to) osc.frequency.exponentialRampToValueAtTime(tone.to, start + tone.length);
+    const length = tone.length * pack.length;
+    osc.type = pack.wave ?? tone.type ?? 'sine';
+    osc.frequency.setValueAtTime(tone.freq * pack.pitch, start);
+    if (tone.to) osc.frequency.exponentialRampToValueAtTime(tone.to * pack.pitch, start + length);
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(tone.volume ?? 0.25, start + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + tone.length);
+    gain.gain.exponentialRampToValueAtTime((tone.volume ?? 0.25) * pack.volume, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
     osc.connect(gain).connect(context.destination);
     osc.start(start);
-    osc.stop(start + tone.length + 0.02);
+    osc.stop(start + length + 0.02);
   }
   scheduleIdle();
 }

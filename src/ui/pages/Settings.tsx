@@ -8,16 +8,18 @@ import { energyTargets } from '../../domain/nutrition';
 import { toDayKey } from '../../domain/dates';
 import { EQUIPMENT, type Equipment, type Profile } from '../../domain/types';
 import { account as accountSignal, logout, serverConfigured, syncNow, syncStatus } from '../../data/account';
-import { account as accountText, common, equipment as equipmentText, importer, onboarding, settings as text } from '../../i18n/de';
+import { account as accountText, common, recoveryText, equipment as equipmentText, importer, onboarding, settings as text } from '../../i18n/de';
 import { date, grams, kcal, num, time } from '../../i18n/format';
 import { href, navigate, route } from '../../app/router';
 import { requestPersistence, storageInfo, textFile } from '../../services/share';
 import { sounds, unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { germanVoices, speak, unlockSpeech } from '../../services/speech';
+import { VoicePackSection } from './VoicePack';
 import { Banner, Button, Field, NumberInput, Page, Section, Segmented, Stepper, Switch, TextInput } from '../components/base';
 import { confirmDialog, Sheet, toast } from '../components/overlay';
 import { AccountSheet, ServerField } from '../components/AccountSheet';
+import { RecoverySheet } from '../components/RecoverySheet';
 import { saveFiles } from '../share/save';
 import { Icon, type IconName } from '../design/icons';
 
@@ -90,6 +92,7 @@ function ImportSheet({ parsed, onClose }: { parsed: ParsedImport; onClose: () =>
 
 function AccountSection() {
   const [sheet, setSheet] = useState<'login' | 'create'>();
+  const [recovery, setRecovery] = useState(false);
   const who = accountSignal.value;
   const status = syncStatus.value;
   const when = who?.syncedAt ? `${date(who.syncedAt)}, ${time(who.syncedAt)}` : '';
@@ -104,9 +107,13 @@ function AccountSection() {
             <p class={`small ${status === 'error' ? 'warn' : 'muted'}`} aria-live="polite">
               {statusText}
             </p>
+            <p class={`small ${who.recovery ? 'muted' : 'warn'}`}>{who.recovery ? recoveryText.statusYes : recoveryText.statusNo}</p>
             <div class="row-s wrap">
               <Button small icon="repeat" disabled={status === 'syncing'} onClick={() => void syncNow()}>
                 {accountText.syncNow}
+              </Button>
+              <Button small icon="lock" onClick={() => setRecovery(true)}>
+                {who.recovery ? recoveryText.replace : recoveryText.make}
               </Button>
               <Button
                 small
@@ -134,6 +141,7 @@ function AccountSection() {
         {(!serverConfigured() || !who) && <ServerField />}
       </div>
       {sheet && <AccountSheet initialMode={sheet} onClose={() => setSheet(undefined)} />}
+      {recovery && who && <RecoverySheet name={who.name} hasKey={who.recovery} onClose={() => setRecovery(false)} />}
     </Section>
   );
 }
@@ -427,6 +435,8 @@ export function SettingsPage() {
           <Switch label={text.mapTiles} hint={text.mapHint} checked={p.mapTiles} onChange={(mapTiles) => save({ mapTiles })} />
         </div>
       </Section>
+
+      <VoicePackSection />
 
       <Section title={text.camera}>
         <div class="panel stack-s">

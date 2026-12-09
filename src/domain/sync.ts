@@ -5,6 +5,7 @@
  */
 import type { UsageFlags } from './types';
 import { mergePlans } from './schedule';
+import { mergeShop } from './shop';
 import type { Backup, BackupTables, TableName } from './backup';
 
 interface Stamped {
@@ -43,8 +44,10 @@ export function mergeBackups(local: Backup, remote: Backup): Backup {
     if (name === 'profile' || name === 'plan') continue;
     (tables[name] as Stamped[]) = mergeRows(local.tables[name] as Stamped[], (remote.tables[name] ?? []) as Stamped[]);
   }
-  const profile = [...local.tables.profile, ...remote.tables.profile].sort((a, b) => stamp(b) - stamp(a))[0];
-  tables.profile = profile ? [profile] : [];
+  const [profile, other] = [...local.tables.profile, ...remote.tables.profile].sort((a, b) => stamp(b) - stamp(a));
+  // The newer profile wins, but purchases of both devices stay: nothing bought may get lost.
+  const shop = mergeShop(profile?.shop, other?.shop);
+  tables.profile = profile ? [shop ? { ...profile, shop } : profile] : [];
   const [mine] = local.tables.plan;
   const [theirs] = remote.tables.plan;
   if (mine && theirs) {

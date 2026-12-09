@@ -302,3 +302,25 @@
   cursor: pointer;
   min-height: 44px;
 }
+
+/* The recovery key is shown big, in a fixed-width face, so it can be copied by hand without mistakes. */
+.recovery-key {
+  display: block;
+  padding: var(--sp-4);
+  border-radius: var(--radius, 14px);
+  border: 1.5px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  word-break: break-all;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.input.mono {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

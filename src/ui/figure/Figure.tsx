@@ -1,9 +1,34 @@
-/** Animated 3D exercise figure on a canvas. Drag sideways to look around it. */
-import { useEffect, useRef } from 'preact/hooks';
-import { exercise, type ExerciseId } from '../../domain/exercises';
-import { exerciseName } from '../../i18n/exercises.de';
+/**
+ * Animated exercise figure. A real 3D model (three.js, FigureGL.ts) loaded on demand; until it is
+ * ready, or whenever WebGL is missing or lost, the flat canvas drawing below keeps running.
+ * Drag to look around, pinch (or Ctrl + wheel) to zoom; view, speed and pause are buttons below.
+ */
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { exercise, type ExerciseId, type Muscle } from '../../domain/exercises';
+import { exerciseName, muscleName } from '../../i18n/exercises.de';
+import { fig } from '../../i18n/figure.de';
+import { Icon } from '../design/icons';
 import { activeSegments, bounds, poseAt, project, segments, skeleton, type Camera, type Projected, type Segment, type Skeleton, type Vec } from './engine';
+import {
+  AngleFilter,
+  PITCH_MAX,
+  PITCH_MIN,
+  ZOOM_MAX,
+  ZOOM_MIN,
+  angleKinds,
+  approach,
+  defaultView,
+  jointAngles,
+  viewTargets,
+  wrapPi,
+  type AngleKind,
+  type Angles,
+  type ViewName,
+  type ViewTarget,
+} from './anatomy';
+import type { FigureGL, FigureGLHooks, GLView } from './FigureGL';
 import { MOTIONS, type Motion, type Prop } from './poses';
+import './figure.css';
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -168,7 +193,7 @@ function drawProp(ctx: CanvasRenderingContext2D, prop: Prop, s: Skeleton, to: To
   }
 }
 
-function draw(canvas: HTMLCanvasElement, motion: Motion, hot: Set<string>, camera: Camera, time: number, colors: Palette) {
+function draw(canvas: HTMLCanvasElement, motion: Motion, hot: Set<string>, camera: Camera, time: number, s: Skeleton, colors: Palette) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const w = canvas.width;
@@ -183,7 +208,6 @@ function draw(canvas: HTMLCanvasElement, motion: Motion, hot: Set<string>, camer
     return { x: s.x * unit + offsetX, y: s.y * unit + offsetY, depth: s.depth };
   };
 
-  const s = skeleton(poseAt(motion, time));
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
@@ -257,101 +281,439 @@ function draw(canvas: HTMLCanvasElement, motion: Motion, hot: Set<string>, camer
   }
 }
 
-const reducedMotion = () =>
-  document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NO_MUSCLES: readonly Muscle[] = [];
+const VIEWS: readonly ViewName[] = ['side', 'front', 'top', 'free'];
+const SPEEDS = [
+  { key: 'half', value: 0.5 },
+  { key: 'full', value: 1 },
+] as const;
 
-export function Figure({ id, height = 220, playing = true }: { id: ExerciseId | string; height?: number; playing?: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+let reducedQuery: MediaQueryList | undefined;
+/** Reduced motion: the app setting or the system setting. The query is cached, so asking costs nothing per frame. */
+const reducedMotion = () =>
+  document.documentElement.dataset.motion === 'reduced' || (reducedQuery ??= matchMedia('(prefers-reduced-motion: reduce)')).matches;
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+interface Controller {
+  goTo(name: ViewName): void;
+}
+
+export function Figure({
+  id,
+  height = 220,
+  playing = true,
+  controls,
+}: {
+  id: ExerciseId | string;
+  height?: number;
+  playing?: boolean;
+  /** View, speed and pause buttons plus the muscle legend. On by default for bigger figures. */
+  controls?: boolean;
+}) {
   const motion = MOTIONS[id as ExerciseId] ?? MOTIONS.pushup_std;
-  const drag = useRef({ active: false, x: 0, y: 0, yaw: ((motion.yaw ?? 20) * Math.PI) / 180, pitch: 0.16, touched: false });
+  const muscles = exercise(id)?.muscles ?? NO_MUSCLES;
+  const kinds = useMemo(() => angleKinds(muscles), [muscles]);
+  const showControls = controls ?? height >= 210;
+  const [mode, setMode] = useState<'2d' | 'gl'>('2d');
+  const [view, setView] = useState<ViewName>('free');
+  const [speed, setSpeed] = useState(1);
+  const [userPaused, setUserPaused] = useState(reducedMotion);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const flatRef = useRef<HTMLCanvasElement>(null);
+  const pillRefs = useRef<Partial<Record<AngleKind, HTMLElement | null>>>({});
+  const live = useRef({ userPaused, playing, speed });
+  live.current = { userPaused, playing, speed };
+  const ctl = useRef<Controller | null>(null);
 
   useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    drag.current.yaw = ((motion.yaw ?? 20) * Math.PI) / 180;
-    drag.current.pitch = 0.16;
-    drag.current.touched = false;
-    const hot = activeSegments(exercise(id)?.muscles ?? []);
+    const stage = stageRef.current;
+    const slot = slotRef.current;
+    if (!stage || !slot) return;
+    setMode('2d');
+    setView('free');
+
+    const hot = activeSegments(muscles);
+    const goals = viewTargets(motion);
+    const home = defaultView(motion);
+    const readouts = kinds.map((kind) => ({ kind, el: pillRefs.current[kind] ?? null, filter: new AngleFilter(), shown: NaN }));
+    const angles: Angles = { elbow: 180, knee: 180, hip: 180, line: 180 };
+    const camera: Camera = { yaw: 0, pitch: 0 };
+    const glView: GLView = { yaw: 0, pitch: 0, zoom: 1 };
+    const box = stage.getBoundingClientRect();
+    const st = {
+      yaw: home.yaw,
+      pitch: home.pitch,
+      zoom: 1,
+      goal: null as ViewTarget | null,
+      zoomGoal: null as number | null,
+      view: 'free' as ViewName,
+      touched: false,
+      sway: 0,
+      // The clock of the motion. Paused from the start (reduced motion): halfway through the movement.
+      t: live.current.userPaused || !live.current.playing ? motion.ms * 0.5 : 0,
+      last: -1,
+      w: box.width,
+      h: box.height,
+      dirty: true,
+      visible: true,
+      raf: 0,
+    };
     let colors = palette();
-    let frame = 0;
-    let visible = true;
-    let paused = !playing || reducedMotion();
-    const start = performance.now();
+    let gl: FigureGL | null = null;
+    let glOn = false;
+    let flatSized: HTMLCanvasElement | null = null;
+    let cancelled = false;
 
-    const resize = () => {
+    const ensure = () => {
+      if (!st.raf && !cancelled && st.visible && document.visibilityState === 'visible') st.raf = requestAnimationFrame(frame);
+    };
+    const markDirty = () => {
+      st.dirty = true;
+      ensure();
+    };
+
+    const sizeFlat = (canvas: HTMLCanvasElement) => {
       const ratio = Math.min(2.5, window.devicePixelRatio || 1);
-      canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio));
-      canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+      canvas.width = Math.max(1, Math.round(st.w * ratio));
+      canvas.height = Math.max(1, Math.round(st.h * ratio));
+      flatSized = canvas;
       colors = palette();
-      render(performance.now());
     };
-    const render = (now: number) => {
+
+    const dropGL = () => {
+      if (!gl) return;
+      gl.dispose();
+      gl = null;
+      glOn = false;
+      flatSized = null;
+      setMode('2d');
+      markDirty();
+    };
+
+    const render = (now: number, dt: number, reduced: boolean) => {
+      const pose = poseAt(motion, st.t);
+      const s = skeleton(pose);
+      jointAngles(s, angles);
+      for (const r of readouts) {
+        const shown = r.filter.update(angles[r.kind], dt);
+        if (shown !== r.shown && r.el) {
+          r.shown = shown;
+          r.el.textContent = `${shown}°`;
+        }
+      }
       // The camera sways a little so the depth is visible without touching.
-      const sway = drag.current.touched || paused ? 0 : Math.sin((now - start) / 3200) * 0.16;
-      const time = paused ? motion.ms * 0.5 : now - start;
-      draw(canvas, motion, hot, { yaw: drag.current.yaw + sway, pitch: drag.current.pitch }, time, colors);
-    };
-    const loop = (now: number) => {
-      if (visible && document.visibilityState === 'visible') render(now);
-      frame = requestAnimationFrame(loop);
+      const sway = Math.sin(now / 3200) * 0.16 * st.sway;
+      if (gl && glOn) {
+        glView.yaw = st.yaw + sway;
+        glView.pitch = st.pitch;
+        glView.zoom = st.zoom;
+        try {
+          gl.render(pose, s, st.t, glView, reduced ? 0.6 : 0.5 + 0.5 * Math.sin(now / 320));
+        } catch {
+          dropGL();
+        }
+        return;
+      }
+      const canvas = flatRef.current;
+      if (!canvas) {
+        // The flat canvas is being swapped in: try again next frame.
+        st.dirty = true;
+        return;
+      }
+      if (canvas !== flatSized) sizeFlat(canvas);
+      camera.yaw = st.yaw + sway;
+      camera.pitch = st.pitch;
+      draw(canvas, motion, hot, camera, st.t, s, colors);
     };
 
-    const observer = new IntersectionObserver((entries) => (visible = !!entries[0]?.isIntersecting));
-    observer.observe(canvas);
-    const sizes = new ResizeObserver(resize);
-    sizes.observe(canvas);
-
-    const down = (e: PointerEvent) => {
-      drag.current.active = true;
-      drag.current.x = e.clientX;
-      drag.current.y = e.clientY;
-      canvas.setPointerCapture(e.pointerId);
-    };
-    const move = (e: PointerEvent) => {
-      const d = drag.current;
-      if (!d.active) return;
-      d.touched = true;
-      d.yaw += (e.clientX - d.x) * 0.012;
-      d.pitch = Math.min(0.9, Math.max(-0.05, d.pitch + (e.clientY - d.y) * 0.006));
-      d.x = e.clientX;
-      d.y = e.clientY;
-      if (paused) render(performance.now());
-    };
-    const up = () => (drag.current.active = false);
-    const toggle = () => {
-      if (reducedMotion()) {
-        paused = !paused;
-        render(performance.now());
+    const frame = (now: number) => {
+      st.raf = 0;
+      if (cancelled || !st.visible || document.visibilityState !== 'visible') {
+        st.last = -1;
+        return;
+      }
+      const dt = st.last < 0 ? 16 : Math.min(100, now - st.last);
+      st.last = now;
+      const lv = live.current;
+      const paused = lv.userPaused || !lv.playing;
+      const reduced = reducedMotion();
+      let moving = !paused || !reduced;
+      if (!paused) st.t += dt * lv.speed;
+      if (st.goal) {
+        st.yaw += wrapPi(st.goal.yaw - st.yaw) * (1 - Math.exp(-dt / 130));
+        st.pitch = approach(st.pitch, st.goal.pitch, dt, 130);
+        if (Math.abs(wrapPi(st.goal.yaw - st.yaw)) < 0.002 && Math.abs(st.goal.pitch - st.pitch) < 0.002) {
+          st.yaw = st.goal.yaw;
+          st.pitch = st.goal.pitch;
+          st.goal = null;
+        }
+        moving = true;
+      }
+      if (st.zoomGoal !== null) {
+        st.zoom = approach(st.zoom, st.zoomGoal, dt, 130);
+        if (Math.abs(st.zoom - st.zoomGoal) < 0.002) {
+          st.zoom = st.zoomGoal;
+          st.zoomGoal = null;
+        }
+        moving = true;
+      }
+      const swayGoal = st.view === 'free' && !st.touched && !paused ? 1 : 0;
+      if (st.sway !== swayGoal) {
+        st.sway = approach(st.sway, swayGoal, dt, 450);
+        if (Math.abs(st.sway - swayGoal) < 0.002) st.sway = swayGoal;
+        moving = true;
+      }
+      if (moving || st.dirty) {
+        st.dirty = false;
+        render(now, dt, reduced);
+        st.raf = requestAnimationFrame(frame);
+      } else {
+        // Nothing moves (paused with reduced motion): rest until something changes.
+        st.last = -1;
       }
     };
-    canvas.addEventListener('pointerdown', down);
-    canvas.addEventListener('pointermove', move);
-    canvas.addEventListener('pointerup', up);
-    canvas.addEventListener('pointercancel', up);
-    canvas.addEventListener('click', toggle);
 
-    resize();
-    frame = requestAnimationFrame(loop);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      sizes.disconnect();
-      canvas.removeEventListener('pointerdown', down);
-      canvas.removeEventListener('pointermove', move);
-      canvas.removeEventListener('pointerup', up);
-      canvas.removeEventListener('pointercancel', up);
-      canvas.removeEventListener('click', toggle);
+    // The 3D model comes in as its own chunk. Any failure leaves the flat drawing in place.
+    const hooks: FigureGLHooks = {
+      onLost() {
+        if (!gl) return;
+        glOn = false;
+        gl.canvas.style.display = 'none';
+        flatSized = null;
+        setMode('2d');
+        markDirty();
+      },
+      onRestored() {
+        if (!gl) return;
+        gl.canvas.style.display = '';
+        glOn = true;
+        flatRef.current?.style.setProperty('visibility', 'hidden');
+        setMode('gl');
+        markDirty();
+      },
     };
-  }, [id, playing, motion]);
+    void (async () => {
+      try {
+        const mod = await import('./FigureGL');
+        if (cancelled || !mod.supported()) return;
+        const g = await mod.createFigureGL(motion, muscles, hooks);
+        if (cancelled) {
+          g.dispose();
+          return;
+        }
+        gl = g;
+        slot.appendChild(g.canvas);
+        g.resize(st.w, st.h);
+        g.setPalette();
+        glOn = true;
+        // One 3D frame first, then the flat canvas goes away, so there is no empty moment.
+        render(performance.now(), 16, reducedMotion());
+        flatRef.current?.style.setProperty('visibility', 'hidden');
+        setMode('gl');
+        markDirty();
+      } catch {
+        // WebGL is not available or the chunk did not load: the flat figure stays.
+      }
+    })();
+
+    const sizes = new ResizeObserver((entries) => {
+      const r = entries[0]?.contentRect;
+      if (!r || r.width < 1 || r.height < 1) return;
+      st.w = r.width;
+      st.h = r.height;
+      flatSized = null;
+      gl?.resize(st.w, st.h);
+      markDirty();
+    });
+    sizes.observe(stage);
+    const seen = new IntersectionObserver((entries) => {
+      st.visible = !!entries[0]?.isIntersecting;
+      if (st.visible) markDirty();
+    });
+    seen.observe(stage);
+    const theme = new MutationObserver(() => {
+      colors = palette();
+      gl?.setPalette();
+      markDirty();
+    });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const visibility = () => {
+      if (document.visibilityState === 'visible') markDirty();
+    };
+    document.addEventListener('visibilitychange', visibility);
+
+    // Touch and mouse: one finger orbits, two fingers zoom. A tap toggles pause when motion is reduced.
+    const pointers = new Map<number, { x: number; y: number }>();
+    let travel = 0;
+    let pinch = 0;
+    const spread = () => {
+      const [a, b] = [...pointers.values()];
+      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+    const zoomBy = (factor: number) => {
+      st.zoom = clamp(st.zoom * factor, ZOOM_MIN, ZOOM_MAX);
+      st.zoomGoal = null;
+      markDirty();
+    };
+    const down = (e: PointerEvent) => {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      stage.setPointerCapture(e.pointerId);
+      if (pointers.size === 1) travel = 0;
+      else pinch = spread();
+    };
+    const move = (e: PointerEvent) => {
+      const p = pointers.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p.x;
+      const dy = e.clientY - p.y;
+      p.x = e.clientX;
+      p.y = e.clientY;
+      travel += Math.abs(dx) + Math.abs(dy);
+      if (pointers.size >= 2) {
+        const now = spread();
+        if (pinch > 0 && now > 0) zoomBy(pinch / now);
+        pinch = now;
+        return;
+      }
+      if (travel < 5) return;
+      st.touched = true;
+      st.goal = null;
+      if (st.view !== 'free') {
+        st.view = 'free';
+        setView('free');
+      }
+      st.yaw += dx * 0.012;
+      st.pitch = clamp(st.pitch + dy * 0.008, PITCH_MIN, PITCH_MAX);
+      markDirty();
+    };
+    const up = (e: PointerEvent) => {
+      if (!pointers.delete(e.pointerId)) return;
+      pinch = spread();
+      if (pointers.size === 0 && e.type === 'pointerup' && travel < 5 && reducedMotion()) setUserPaused((v) => !v);
+    };
+    const wheel = (e: WheelEvent) => {
+      // Only a pinch on a trackpad (Ctrl + wheel) zooms; a plain wheel keeps scrolling the page.
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      zoomBy(Math.exp(e.deltaY * 0.01));
+    };
+    stage.addEventListener('pointerdown', down);
+    stage.addEventListener('pointermove', move);
+    stage.addEventListener('pointerup', up);
+    stage.addEventListener('pointercancel', up);
+    stage.addEventListener('wheel', wheel, { passive: false });
+
+    ctl.current = {
+      goTo(name) {
+        st.view = name;
+        st.touched = false;
+        st.goal = goals[name];
+        st.zoomGoal = 1;
+        markDirty();
+      },
+    };
+
+    ensure();
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(st.raf);
+      st.raf = 0;
+      sizes.disconnect();
+      seen.disconnect();
+      theme.disconnect();
+      document.removeEventListener('visibilitychange', visibility);
+      stage.removeEventListener('pointerdown', down);
+      stage.removeEventListener('pointermove', move);
+      stage.removeEventListener('pointerup', up);
+      stage.removeEventListener('pointercancel', up);
+      stage.removeEventListener('wheel', wheel);
+      ctl.current = null;
+      gl?.dispose();
+      gl = null;
+    };
+  }, [id, motion, muscles, kinds]);
+
+  const pick = (name: ViewName) => {
+    setView(name);
+    ctl.current?.goTo(name);
+  };
 
   return (
-    <canvas
-      ref={ref}
-      class="figure"
-      style={{ height: `${height}px` }}
-      role="img"
-      aria-label={exerciseName(id)}
-    />
+    <div class="figure-box" data-mode={mode}>
+      <div ref={stageRef} class="figure-view" style={{ height: `${height}px` }} role="img" aria-label={exerciseName(id)}>
+        {mode === '2d' && <canvas ref={flatRef} class="figure" aria-hidden="true" />}
+        <div ref={slotRef} class="figure-gl" />
+        {kinds.length > 0 && (
+          <div class="figure-hud" aria-hidden="true">
+            {kinds.map((kind) => (
+              <span class="figure-pill" key={kind}>
+                {fig.angles[kind]}
+                <b
+                  ref={(el: HTMLElement | null) => {
+                    pillRefs.current[kind] = el;
+                  }}
+                >
+                  –
+                </b>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      {showControls && (
+        <>
+          {muscles.length > 0 && (
+            <ul class="figure-legend" aria-label={fig.legendLabel}>
+              {muscles.map((m) => (
+                <li key={m}>
+                  <span class="figure-dot" aria-hidden="true" />
+                  {muscleName[m]}
+                </li>
+              ))}
+              {mode === 'gl' && (
+                <li>
+                  <span class="figure-dot idle" aria-hidden="true" />
+                  {fig.others}
+                </li>
+              )}
+            </ul>
+          )}
+          <div class="figure-controls">
+            <div class="figure-group" role="group" aria-label={fig.viewLabel}>
+              {VIEWS.map((v) => (
+                <button key={v} type="button" class="chip figure-chip" aria-pressed={view === v} aria-label={fig.viewHints[v]} onClick={() => pick(v)}>
+                  {fig.views[v]}
+                </button>
+              ))}
+            </div>
+            <div class="figure-group" role="group" aria-label={fig.speedLabel}>
+              {SPEEDS.map((o) => (
+                <button
+                  key={o.key}
+                  type="button"
+                  class="chip figure-chip"
+                  aria-pressed={speed === o.value}
+                  aria-label={fig.speedHints[o.key]}
+                  onClick={() => setSpeed(o.value)}
+                >
+                  {fig.speeds[o.key]}
+                </button>
+              ))}
+              <button
+                type="button"
+                class="chip figure-chip figure-play"
+                aria-label={userPaused ? fig.play : fig.pause}
+                onClick={() => setUserPaused((v) => !v)}
+              >
+                <Icon name={userPaused ? 'play' : 'pause'} size={20} />
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

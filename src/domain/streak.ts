@@ -9,6 +9,10 @@ export interface StreakInput {
   trainingDays: ReadonlySet<DayKey>;
   plan: Pick<PlanState, 'trainingDaysHistory' | 'vacations' | 'overrides' | 'programStart'>;
   today: DayKey;
+  /** Shields bought on a day (a shield from the shop is added on that day, never retroactively). */
+  boughtShields?: ReadonlyMap<DayKey, number>;
+  /** Called with the streak at the end of every day (used by the reports). */
+  onDay?: (day: DayKey, current: number) => void;
 }
 
 export interface StreakResult {
@@ -44,7 +48,7 @@ export function isPlannedDay(plan: StreakInput['plan'], day: DayKey): boolean {
  * Streak in days. Rest days and vacations neither count nor break it, the current day never breaks it,
  * and a shield saves one missed planned day.
  */
-export function computeStreak({ activeDays, trainingDays, plan, today }: StreakInput): StreakResult {
+export function computeStreak({ activeDays, trainingDays, plan, today, onDay, boughtShields }: StreakInput): StreakResult {
   const sorted = [...activeDays].filter((d) => d <= today).sort();
   const first = sorted[0];
   if (!first) {
@@ -70,8 +74,11 @@ export function computeStreak({ activeDays, trainingDays, plan, today }: StreakI
     if (trainingDays.has(day)) weekTraining++;
     if (!weekAwarded && weekTraining >= GAME.streak.daysForShield) {
       weekAwarded = true;
-      shields = Math.min(GAME.streak.maxShields, shields + 1);
+      // Shields from the shop may lift the stock above the cap, a week of training never takes them away.
+      if (shields < GAME.streak.maxShields) shields++;
     }
+    const bought = boughtShields?.get(day);
+    if (bought) shields += bought;
 
     if (activeDays.has(day)) {
       current++;
@@ -88,6 +95,7 @@ export function computeStreak({ activeDays, trainingDays, plan, today }: StreakI
         current = 0;
       }
     }
+    onDay?.(day, current);
   }
 
   return {

@@ -7,6 +7,7 @@
  * 'full' also counts every repetition aloud.
  */
 import { setVoiceActive } from './audio';
+import { clipFor, playClip, stopClip } from './voicepack';
 
 export type SpeechMode = 'tones' | 'key' | 'full';
 /** 'count' is spoken in the full mode only, 'key' also in the key mode. */
@@ -22,7 +23,8 @@ export const speechAvailable = () => typeof speechSynthesis !== 'undefined';
 
 export function setSpeechMode(value: SpeechMode) {
   mode = value;
-  if (value === 'tones') stopSpeaking();
+  // Only the system voice: a recorded clip of the own voice pack keeps playing in every mode.
+  if (value === 'tones') stopSystemVoice();
 }
 
 export const speechMode = () => mode;
@@ -102,11 +104,27 @@ export function spoken(text: string): string {
   return /^\d{1,3}$/.test(text.trim()) ? numberWord(Number(text)) : text;
 }
 
-export function speak(text: string, options: { interrupt?: boolean; rate?: number; priority?: Priority; force?: boolean } = {}) {
+/**
+ * `context: 'countdown'` marks the 3, 2, 1 of a countdown, so the own voice pack can use its countdown clips there.
+ */
+export function speak(text: string, options: { interrupt?: boolean; rate?: number; priority?: Priority; force?: boolean; context?: 'countdown' } = {}) {
+  // A clip of the own voice pack goes first: it plays through Web Audio in every mode (the music keeps running)
+  // and the system voice stays silent.
+  const clip = clipFor(text, options.context);
+  if (clip) {
+    const interrupt = options.interrupt ?? true;
+    if (interrupt && pending > 0) {
+      speechSynthesis.cancel();
+      pending = 0;
+    }
+    void playClip(clip, { interrupt });
+    return;
+  }
   if (!speechAvailable()) return;
   if (!options.force && mode === 'tones') return;
   if (!options.force && mode === 'key' && options.priority === 'count') return;
   if (options.interrupt ?? true) {
+    stopClip();
     speechSynthesis.cancel();
     pending = 0;
   }
@@ -126,9 +144,14 @@ export function speak(text: string, options: { interrupt?: boolean; rate?: numbe
   speechSynthesis.speak(utterance);
 }
 
-export function stopSpeaking() {
+function stopSystemVoice() {
   if (!speechAvailable()) return;
   speechSynthesis.cancel();
   pending = 0;
   setVoiceActive(false);
+}
+
+export function stopSpeaking() {
+  stopClip();
+  stopSystemVoice();
 }

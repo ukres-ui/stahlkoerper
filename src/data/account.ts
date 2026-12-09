@@ -5,6 +5,7 @@
 import { effect, signal, untracked } from '@preact/signals';
 import { BACKUP_SCHEMA, parseImport, type Backup } from '../domain/backup';
 import { deriveIdentity, type Identity } from '../services/crypto';
+import { deleteRecovery, newRecoveryKey, readRecovery, recoveryIdentity, storeRecovery } from '../services/recovery';
 import { runSync, type SyncResult, type SyncState } from '../services/sync-engine';
 import { DEFAULT_SYNC_URL } from '../services/sync-config';
 import { applyMerged, createBackup } from './backup';
@@ -15,6 +16,8 @@ export interface AccountInfo {
   name: string;
   id: string;
   syncedAt?: number;
+  /** A recovery key was made for this account. */
+  recovery: boolean;
 }
 
 export type SyncStatus = 'idle' | 'syncing' | 'offline' | 'error';
@@ -28,6 +31,8 @@ interface Stored {
   identity: Identity;
   state: SyncState;
   dirty: boolean;
+  /** Address of the recovery note on the server, to be able to remove it later. */
+  recoveryId?: string;
 }
 
 let stored: Stored | undefined;
@@ -39,7 +44,7 @@ let lastRun = 0;
 const save = () => (stored ? db.meta.put({ key: 'account', value: stored }) : db.meta.delete('account'));
 
 function show() {
-  account.value = stored ? { name: stored.name, id: stored.identity.id, syncedAt: stored.state.syncedAt } : undefined;
+  account.value = stored ? { name: stored.name, id: stored.identity.id, syncedAt: stored.state.syncedAt, recovery: !!stored.recoveryId } : undefined;
 }
 
 const parse = (text: string): Backup | undefined => {
@@ -111,7 +116,7 @@ function schedule(delay: number) {
 
 let changes = 0;
 
-export type AccountOutcome = 'ok' | 'exists' | 'none' | 'offline' | 'error' | 'server';
+export type AccountOutcome = 'ok' | 'exists' | 'none' | 'offline' | 'error' | 'server' | 'wrongCode';
 
 async function enter(mode: 'create' | 'login', name: string, code: string): Promise<AccountOutcome> {
   if (!serverConfigured()) return 'server';
@@ -136,6 +141,45 @@ async function enter(mode: 'create' | 'login', name: string, code: string): Prom
 
 export const createAccount = (name: string, code: string) => enter('create', name, code);
 export const loginAccount = (name: string, code: string) => enter('login', name, code);
+
+/**
+ * Makes a new recovery key for the logged-in account. Needs the code again (it is never stored), which also proves
+ * that it is the right one. An older key stops working.
+ */
+export async function makeRecoveryKey(name: string, code: string): Promise<{ key: string } | { error: AccountOutcome }> {
+  if (!stored || !serverConfigured()) return { error: 'server' };
+  let identity: Identity;
+  try {
+    identity = await deriveIdentity(name, code);
+  } catch {
+    return { error: 'error' };
+  }
+  if (identity.id !== stored.identity.id) return { error: 'wrongCode' };
+  const options = { url: syncUrl.value };
+  if (stored.recoveryId) await deleteRecovery(options, stored.recoveryId);
+  const key = newRecoveryKey();
+  const recovery = await recoveryIdentity(key);
+  const result = await storeRecovery(options, recovery, { name: name.trim().replace(/\s+/g, ' '), code });
+  if (result !== 'ok') return { error: result };
+  stored.recoveryId = recovery.id;
+  await save();
+  show();
+  return { key };
+}
+
+/** Name and code from a recovery key, then logs in with them. */
+export async function recoverAccount(key: string): Promise<{ outcome: AccountOutcome; name?: string; code?: string }> {
+  if (!serverConfigured()) return { outcome: 'server' };
+  let found;
+  try {
+    found = await readRecovery({ url: syncUrl.value }, await recoveryIdentity(key));
+  } catch {
+    return { outcome: 'error' };
+  }
+  if (found.result !== 'ok') return { outcome: found.result };
+  const outcome = await loginAccount(found.note.name, found.note.code);
+  return { outcome, name: found.note.name, code: found.note.code };
+}
 
 export async function logout() {
   clearTimeout(timer);

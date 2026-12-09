@@ -33,6 +33,7 @@ const RulesPage = lazy(() => import('../ui/pages/Info').then((m) => m.RulesPage)
 const InfoPage = lazy(() => import('../ui/pages/Info').then((m) => m.InfoPage));
 const PrivacyPage = lazy(() => import('../ui/pages/Info').then((m) => m.PrivacyPage));
 const DesignPage = lazy(() => import('../ui/pages/Design').then((m) => m.DesignPage));
+const ShopPage = lazy(() => import('../ui/pages/Shop').then((m) => m.ShopPage));
 
 const PAGES: Record<string, () => ComponentChildren> = {
   heute: () => <HomePage />,
@@ -52,6 +53,7 @@ const PAGES: Record<string, () => ComponentChildren> = {
   infos: () => <InfoPage />,
   datenschutz: () => <PrivacyPage />,
   design: () => <DesignPage />,
+  schmiede: () => <ShopPage />,
 };
 
 /** Pages that work before the first setup is finished. */

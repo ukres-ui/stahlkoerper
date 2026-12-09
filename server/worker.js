@@ -3,6 +3,7 @@
  * It only ever sees an address (64 hex characters) and an encrypted blob. It cannot read the data.
  *
  *   GET  /v1/<id>   -> 404 when nothing is stored, otherwise { version, updatedAt, blob }
+ *   DELETE /v1/<id> -> removes the entry (only the owner of the secret address knows it)
  *   PUT  /v1/<id>   header If-Match: <version the client knows, "0" for none>, body: the blob as text
  *                   -> { version }, or 409 { version } when somebody else wrote in between
  *
@@ -20,7 +21,7 @@ export default {
     const origin = request.headers.get('Origin') || '';
     const cors = {
       'Access-Control-Allow-Origin': origin === allowed ? origin : allowed,
-      'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, If-Match',
       'Access-Control-Max-Age': '86400',
       Vary: 'Origin',
@@ -55,6 +56,11 @@ export default {
       const version = crypto.randomUUID();
       await env.DATA.put(id, body, { metadata: { version, updatedAt: Date.now() } });
       return reply({ version });
+    }
+
+    if (request.method === 'DELETE') {
+      await env.DATA.delete(id);
+      return reply({ deleted: true });
     }
 
     return reply({ error: 'method' }, 405);

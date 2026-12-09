@@ -28,6 +28,8 @@ import {
   settings,
 } from '../../i18n/de';
 import { GAME } from '../../domain/gamification.config';
+import { MAX_SHIELDS_HELD, equippedId } from '../../domain/shop';
+import { shop as shopText } from '../../i18n/shop.de';
 import { longDay, num, WEEKDAYS_SHORT } from '../../i18n/format';
 import { href } from '../../app/router';
 import { sounds, unlockAudio } from '../../services/audio';
@@ -40,7 +42,8 @@ import { Logo } from '../components/Logo';
 import { PlateDial } from '../components/PlateDial';
 import { Climb } from '../components/Climb';
 import { Rings, type Ring } from '../components/Rings';
-import { WeekReportSheet } from '../components/WeekReportSheet';
+import { ReportSheet } from '../components/ReportSheet';
+import { ReportBanners } from '../components/ReportBanner';
 import { Icon } from '../design/icons';
 import { Embers } from '../fx/Embers';
 import { burstAt } from '../fx/sparks';
@@ -56,6 +59,19 @@ function Header() {
   const [info, setInfo] = useState(false);
   const taps = useRef<number[]>([]);
   const hour = new Date().getHours();
+  // The chip hops when the streak grows while the app is open.
+  const lastStreak = useRef(d.streak.current);
+  const [bump, setBump] = useState(false);
+  useEffect(() => {
+    const grew = d.streak.current > lastStreak.current;
+    lastStreak.current = d.streak.current;
+    if (!grew) return;
+    setBump(true);
+    const timer = setTimeout(() => setBump(false), 1000);
+    return () => clearTimeout(timer);
+  }, [d.streak.current]);
+  const titleId = equippedId(p.shop, 'title');
+  const title = titleId === 'default' ? undefined : shopText.items[titleId]?.name;
 
   const egg = () => {
     const now = performance.now();
@@ -78,9 +94,12 @@ function Header() {
       </button>
       <div class="grow">
         <h1 class="greeting">{text.greeting(p.name, hour)}</h1>
-        <p class="muted small">{longDay(d.today)}</p>
+        <p class="muted small">
+          {longDay(d.today)}
+          {title && <span class="title-chip">{title}</span>}
+        </p>
       </div>
-      <button type="button" class={`streak${d.streak.current > 0 ? ' lit' : ''}${streakHeat(d.streak.current)}`} onClick={() => setInfo(true)} aria-label={`${text.streakLabel}: ${text.streak(d.streak.current)}`}>
+      <button type="button" class={`streak${d.streak.current > 0 ? ' lit' : ''}${streakHeat(d.streak.current)}${bump ? ' bump' : ''}`} onClick={() => setInfo(true)} aria-label={`${text.streakLabel}: ${text.streak(d.streak.current)}`}>
         <Icon name="flame" size={22} filled={d.streak.current > 0} class={d.streak.current > 0 ? 'flame' : ''} />
         <span class="num">{d.streak.current}</span>
       </button>
@@ -96,17 +115,43 @@ function Header() {
                 ? text.streakDone(d.streak.current)
                 : text.streakRest(d.streak.current)}</p>
           <p class="muted">{text.streakInfo(d.streak.current, d.streak.longest, d.streak.shields)}</p>
+          <p class="small">
+            <strong class="accent">{shopText.tiers[d.funken.tier.id]}</strong>, {shopText.mult(d.funken.tier.mult)}.{' '}
+            {d.funken.next ? shopText.nextTier(shopText.tiers[d.funken.next.id], d.funken.next.from - d.streak.current) : shopText.topTier}
+          </p>
+          <p class="small muted">
+            {shopText.weekTitle}: {shopText.weeks(d.weekStreak.current)}. {shopText.weekNow(d.weekStreak.thisWeek, d.weekStreak.target)}
+          </p>
           <div class="row">
-            {Array.from({ length: 2 }, (_, i) => (
+            {Array.from({ length: MAX_SHIELDS_HELD }, (_, i) => (
               <Icon key={i} name="shield" size={34} class={i < d.streak.shields ? 'steel' : 'muted'} filled={i < d.streak.shields} />
             ))}
           </div>
+          <Button href={href('schmiede')} icon="bolt" block onClick={() => setInfo(false)}>
+            {shopText.title}
+          </Button>
           <Button href={href('spielregeln')} variant="ghost" block>
             {rules.title}
           </Button>
         </Sheet>
       )}
     </header>
+  );
+}
+
+function FunkenBar() {
+  const { funken } = derived.value;
+  return (
+    <a class="funken-bar" href={href('schmiede')} aria-label={`${shopText.homeBar(funken.balance)}. ${shopText.homeBarHint}`}>
+      <Icon key={funken.balance} name="bolt" size={24} filled class="bolt zap" />
+      <strong>{num(funken.balance)}</strong>
+      <span class="muted small">{shopText.funken}</span>
+      <span class="tier small">
+        <strong class="accent">{shopText.tiers[funken.tier.id]}</strong>
+        <br />
+        <span class="muted">{shopText.mult(funken.tier.mult)}</span>
+      </span>
+    </a>
   );
 }
 
@@ -646,7 +691,7 @@ function Report() {
           {text.reportOpen}
         </Button>
       </div>
-      {open && <WeekReportSheet week={week} onClose={() => setOpen(false)} />}
+      {open && <ReportSheet initial={{ kind: 'week', start: week.from }} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -656,8 +701,10 @@ export function HomePage() {
     <main class="page home enter">
       <Header />
       <LevelBar />
+      <FunkenBar />
       <Banners />
       <Report />
+      <ReportBanners />
       <TodayHero />
       <div class="grid-2">
         <Button href={href('zaehler')} icon="camera" class="tall">

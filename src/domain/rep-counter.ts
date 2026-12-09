@@ -66,6 +66,8 @@ export interface Rep {
   durationMs: number;
   /** Milliseconds since the set started. */
   atMs: number;
+  /** Added by the person with the +1 button, not seen by the camera. */
+  manual?: boolean;
 }
 
 export type CounterEvent =
@@ -177,6 +179,33 @@ export class RepCounter {
 
   get validCount() {
     return this.reps.filter((r) => r.valid).length;
+  }
+
+  /** The person adds a repetition the camera missed. Returns the new count. */
+  addManual(t: number): number {
+    const typical = median(this.reps.filter((r) => r.valid && !r.manual).map((r) => r.durationMs));
+    this.reps.push({
+      valid: true,
+      manual: true,
+      minElbow: Math.round(this.config.depthAngle),
+      topElbow: Math.round(this.config.upAngle),
+      quality: 60,
+      durationMs: Math.round(typical || 1600),
+      atMs: Math.round(t - this.startedAt),
+    });
+    this.lastActivity = t;
+    return this.validCount;
+  }
+
+  /** Takes the last counted repetition back (a wrong count or a mistaken +1). Returns the new count. */
+  removeLast(): number {
+    for (let i = this.reps.length - 1; i >= 0; i--) {
+      if (this.reps[i]!.valid) {
+        this.reps.splice(i, 1);
+        break;
+      }
+    }
+    return this.validCount;
   }
 
   get invalidCount() {
@@ -433,6 +462,8 @@ export class RepCounter {
 
 export interface SetSummary {
   valid: number;
+  /** Of `valid`, how many the person added by hand. */
+  manual: number;
   invalid: number;
   quality: number;
   minElbow?: number;
@@ -443,16 +474,19 @@ export interface SetSummary {
 
 export function summarize(reps: Rep[]): SetSummary {
   const valid = reps.filter((r) => r.valid);
+  // Quality and angles describe what the camera saw, so hand-added repetitions stay out of them.
+  const seen = valid.filter((r) => !r.manual);
   const reasons = new Map<InvalidReason, number>();
   for (const r of reps) if (r.reason) reasons.set(r.reason, (reasons.get(r.reason) ?? 0) + 1);
   const commonReason = [...reasons.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   return {
     valid: valid.length,
+    manual: valid.length - seen.length,
     invalid: reps.length - valid.length,
-    quality: valid.length ? Math.round(mean(valid.map((r) => r.quality))) : 0,
-    minElbow: reps.length ? Math.min(...reps.map((r) => r.minElbow)) : undefined,
-    bodyScore: valid.some((r) => r.bodyAngle !== undefined)
-      ? Math.round(mean(valid.flatMap((r) => (r.bodyAngle === undefined ? [] : [r.bodyAngle]))))
+    quality: seen.length ? Math.round(mean(seen.map((r) => r.quality))) : 0,
+    minElbow: reps.some((r) => !r.manual) ? Math.min(...reps.filter((r) => !r.manual).map((r) => r.minElbow)) : undefined,
+    bodyScore: seen.some((r) => r.bodyAngle !== undefined)
+      ? Math.round(mean(seen.flatMap((r) => (r.bodyAngle === undefined ? [] : [r.bodyAngle]))))
       : undefined,
     repTimes: valid.map((r) => r.atMs),
     commonReason,

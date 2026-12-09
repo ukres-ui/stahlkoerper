@@ -1,0 +1,134 @@
+/* Own voice pack: recording wizard and phrase list (settings, "Eigene Stimme"). */
+
+/* The sheet is meant to fill the screen while recording. */
+.vp-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-height: calc(100dvh - var(--safe-top) - 150px);
+}
+
+.vp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-5) var(--sp-4);
+  text-align: center;
+}
+.vp-say {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-3xl);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.vp-say.long {
+  font-size: var(--fs-xl);
+  line-height: 1.2;
+}
+
+.vp-controls {
+  margin-top: auto;
+}
+
+.vp-level {
+  height: 14px;
+  border-radius: var(--r-chip);
+  background: var(--bg-deep);
+  overflow: hidden;
+}
+.vp-level > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--steel);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 80ms linear, background-color var(--t-base) var(--ease);
+}
+.vp-level.heard > i {
+  background: var(--green);
+}
+
+/* Big record button: red dot, becomes a square with a pulsing ring while recording. */
+.vp-rec {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin: var(--sp-2) auto;
+  border-radius: 50%;
+  border: 4px solid var(--line-strong);
+  background: transparent;
+  transition: border-color var(--t-base) var(--ease);
+}
+.vp-rec:disabled {
+  opacity: 0.5;
+}
+.vp-rec > span {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--red);
+  transition: transform var(--t-base) var(--ease), border-radius var(--t-base) var(--ease);
+}
+.vp-rec:active > span {
+  transform: scale(0.92);
+}
+.vp-rec.on {
+  border-color: var(--red);
+  animation: vp-pulse 1.3s ease-in-out infinite;
+}
+.vp-rec.on > span {
+  border-radius: 14px;
+  transform: scale(0.62);
+}
+@keyframes vp-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--red) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+:root[data-motion='reduced'] .vp-rec.on {
+  animation: none;
+}
+
+/* Phrase list */
+.vp-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+}
+.vp-row .row-s {
+  align-items: flex-start;
+}
+.vp-actions {
+  justify-content: flex-end;
+}
+.vp-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 2px dashed var(--line-strong);
+}
+.vp-mark.done {
+  border: 2px solid var(--green);
+  background: color-mix(in srgb, var(--green) 20%, transparent);
+  color: var(--green);
+}
+.vp-tips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-left: var(--sp-4);
+  list-style: disc;
+}
