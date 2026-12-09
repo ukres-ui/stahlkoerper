@@ -12,3 +12,8 @@ public/zxing/
 server/.wrangler
 server/node_modules
 .assets-src/
+
+# Nacht-Arbeit (lokal, nicht veroeffentlichen)
+/NACHTPLAN.md
+/NACHT-LOG.md
+/MORGENBERICHT.md
