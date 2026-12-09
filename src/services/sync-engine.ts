@@ -39,7 +39,10 @@ interface Remote {
 
 const MAX_BYTES = 5_000_000;
 
-export async function runSync(deps: SyncDeps, mode: 'sync' | 'login' | 'create' = 'sync'): Promise<{ result: SyncResult; state: SyncState }> {
+/** Short, secret-free description of what went wrong, so a failure can be told apart from the next one. */
+export const describeError = (error: unknown): string => (error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 120) : 'unknown');
+
+export async function runSync(deps: SyncDeps, mode: 'sync' | 'login' | 'create' = 'sync'): Promise<{ result: SyncResult; state: SyncState; detail?: string }> {
   const request = deps.fetchImpl ?? fetch;
   const base = `${deps.url.replace(/\/+$/, '')}/v1/${deps.id}`;
   let state = { ...deps.state };
@@ -74,7 +77,7 @@ export async function runSync(deps: SyncDeps, mode: 'sync' | 'login' | 'create' 
       // Creating an account that is already there is not a creation: the person should log in instead.
       if (mode === 'create') return { result: 'exists', state };
       const theirs = deps.parse(await open(deps.key, remote.blob));
-      if (!theirs) return { result: 'error', state };
+      if (!theirs) return { result: 'error', state, detail: 'server copy unreadable' };
 
       if (remote.version === state.version && mode === 'sync') {
         if (!deps.dirty) return { result: 'unchanged', state: { ...state, syncedAt: Date.now() } };
@@ -97,10 +100,10 @@ export async function runSync(deps: SyncDeps, mode: 'sync' | 'login' | 'create' 
       state = { version: done.version, syncedAt: Date.now() };
       return { result: 'merged', state };
     }
-    return { result: 'error', state };
+    return { result: 'error', state, detail: 'too many conflicts' };
   } catch (error) {
     // A failed request is "no connection" for the user, a bad blob is a real error.
     const offline = error instanceof TypeError || (typeof navigator !== 'undefined' && navigator.onLine === false);
-    return { result: offline ? 'offline' : 'error', state };
+    return { result: offline ? 'offline' : 'error', state, detail: describeError(error) };
   }
 }

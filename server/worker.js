@@ -20,7 +20,8 @@ export default {
     const allowed = env.ALLOWED_ORIGIN || 'https://ukres-ui.github.io';
     const origin = request.headers.get('Origin') || '';
     const cors = {
-      'Access-Control-Allow-Origin': origin === allowed ? origin : allowed,
+      // The local dev server passes the origin check below, so the browser needs its own origin echoed back too.
+      'Access-Control-Allow-Origin': origin === allowed || origin.startsWith('http://localhost') ? origin : allowed,
       'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, If-Match',
       'Access-Control-Max-Age': '86400',

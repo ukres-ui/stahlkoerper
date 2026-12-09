@@ -1,6 +1,6 @@
 /** Login or new account with name and code. The code is turned into a key on the phone, it is never sent. */
 import { useState } from 'preact/hooks';
-import { createAccount, loginAccount, makeRecoveryKey, recoverAccount, serverConfigured, setSyncUrl, syncUrl, type AccountOutcome } from '../../data/account';
+import { createAccount, lastDetail, loginAccount, makeRecoveryKey, recoverAccount, serverConfigured, setSyncUrl, syncUrl, type AccountOutcome } from '../../data/account';
 import { account as text, recoveryText } from '../../i18n/de';
 import { codeStrength, suggestCode } from '../../services/crypto';
 import { isRecoveryKey } from '../../services/recovery';
@@ -45,7 +45,8 @@ export function AccountSheet({ initialMode, onClose }: { initialMode: 'login' | 
 
   const fail = (outcome: Exclude<AccountOutcome, 'ok'>) => {
     haptics.warning();
-    setError(recoveryErrors(outcome) ?? text.errors[outcome]);
+    const detail = (outcome === 'error' || outcome === 'offline') && lastDetail.value ? ` (${lastDetail.value})` : '';
+    setError((recoveryErrors(outcome) ?? text.errors[outcome]) + detail);
   };
   const recoveryErrors = (outcome: AccountOutcome) => (mode === 'recover' && outcome === 'none' ? recoveryText.noKey : undefined);
 

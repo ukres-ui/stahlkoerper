@@ -6,7 +6,7 @@ import { effect, signal, untracked } from '@preact/signals';
 import { BACKUP_SCHEMA, parseImport, type Backup } from '../domain/backup';
 import { deriveIdentity, type Identity } from '../services/crypto';
 import { deleteRecovery, newRecoveryKey, readRecovery, recoveryIdentity, storeRecovery } from '../services/recovery';
-import { runSync, type SyncResult, type SyncState } from '../services/sync-engine';
+import { describeError, runSync, type SyncResult, type SyncState } from '../services/sync-engine';
 import { DEFAULT_SYNC_URL } from '../services/sync-config';
 import { applyMerged, createBackup } from './backup';
 import { db } from './db';
@@ -25,6 +25,8 @@ export type SyncStatus = 'idle' | 'syncing' | 'offline' | 'error';
 export const account = signal<AccountInfo | undefined>(undefined);
 export const syncStatus = signal<SyncStatus>('idle');
 export const syncUrl = signal(DEFAULT_SYNC_URL);
+/** What went wrong in the last failed attempt (no secrets), shown next to the error so it can be told apart. */
+export const lastDetail = signal('');
 
 interface Stored {
   name: string;
@@ -62,7 +64,7 @@ export async function setSyncUrl(url: string) {
 
 async function run(mode: 'sync' | 'login' | 'create', who: Stored): Promise<SyncResult> {
   const changesBefore = changes;
-  const { result, state } = await runSync(
+  const { result, state, detail } = await runSync(
     {
       url: syncUrl.value,
       id: who.identity.id,
@@ -87,6 +89,7 @@ async function run(mode: 'sync' | 'login' | 'create', who: Stored): Promise<Sync
     // Changes made while the round trip was running are not covered yet.
     who.dirty = changes !== changesBefore;
   }
+  lastDetail.value = detail ?? '';
   return result;
 }
 
@@ -123,7 +126,8 @@ async function enter(mode: 'create' | 'login', name: string, code: string): Prom
   let identity: Identity;
   try {
     identity = await deriveIdentity(name, code);
-  } catch {
+  } catch (error) {
+    lastDetail.value = describeError(error);
     return 'error';
   }
   const candidate: Stored = { name: name.trim().replace(/\s+/g, ' '), identity, state: { version: '0' }, dirty: true };
@@ -192,7 +196,8 @@ export async function logout() {
 /** Loads a saved login and keeps the data in step: after changes, when the app comes back, after a while. */
 export async function startAccount() {
   const url = (await db.meta.get('syncUrl'))?.value;
-  if (typeof url === 'string' && url) syncUrl.value = url;
+  // The address built into the app wins: an old or mistyped one saved on the phone must not break the account.
+  if (!DEFAULT_SYNC_URL && typeof url === 'string' && url) syncUrl.value = url;
   const saved = (await db.meta.get('account'))?.value as Stored | undefined;
   if (saved?.identity?.id && saved.identity.key) {
     stored = { ...saved, dirty: saved.dirty ?? true };
