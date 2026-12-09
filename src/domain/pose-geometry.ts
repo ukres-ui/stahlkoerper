@@ -176,6 +176,6 @@ export function checkSetup(m: Measurement | undefined): SetupCheck {
   const visible = m.visibility >= SEEN && m.inFrame;
   // Cut-off feet mean the body does not fit: too close, or the phone is held upright.
   const distance = m.length > 0.95 || !m.feetInFrame ? 'tooClose' : m.length < 0.35 ? 'tooFar' : 'ok';
-  const horizontal = m.trunk < 35;
+  const horizontal = m.trunk < (m.bodyKnown ? 35 : 45);
   return { visible, distance, horizontal, ready: visible && distance === 'ok' && horizontal, seen: m.seen };
 }

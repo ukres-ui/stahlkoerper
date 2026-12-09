@@ -6,3 +6,5 @@ public/mediapipe/wasm/
 public/zxing/
 *.log
 .DS_Store
+
+.sim

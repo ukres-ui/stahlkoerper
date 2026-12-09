@@ -96,7 +96,7 @@ Internet. Die Kamerabilder werden nie gespeichert oder verschickt.
 - Echte Push-Erinnerungen gibt es nicht. Stattdessen exportiert die Plan-Seite Termine in deinen Kalender.
 - Daten liegen nur auf diesem einen Gerät. Es gibt keinen Abgleich zwischen Geräten.
 - Nährwerte aus Open Food Facts stammen von Nutzerinnen und Nutzern und können falsch sein.
-- Es gibt noch keine automatischen Tests.
+- Automatische Tests gibt es nicht. Nur eine Simulation des Zählers mit künstlichen Gelenkdaten (`npm run simulate`).
 - Änderst du Einstellungen wie Wasserziel oder Eiweißziel, werden auch alte Tage mit dem neuen Ziel bewertet.
   Punkte für alte Tage können sich dadurch etwas ändern.
 - Die App gibt keinen medizinischen Rat.

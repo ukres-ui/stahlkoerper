@@ -64,6 +64,16 @@ the phone upright shows a narrow slice: landscape fits a lying body much better.
 The counter can record joint points (never images) and save them as JSON. `recordingDetector` in `services/pose.ts`
 can replay such a file for development and future tests.
 
+## Simulation
+
+`npm run simulate` feeds synthetic push-ups (noisy joints, hidden knee or wrist, cut-off feet, upright phone, sagging
+hips, shallow or fast repetitions, a standing person) through the same code path as the screen and prints the counts.
+The scenarios are assumptions about the pose model, not recordings, so they find logic errors but do not measure
+accuracy.
+
+The top angle adapts: while the plank is held, the median elbow angle sets "arms straight" for this set (never above
+the configured value, at least 138 degrees). The plank itself needs an elbow of at least `upAngle - 15`.
+
 ## Not verified
 
 The thresholds follow the brief and geometry. **Accuracy has not been measured with real recordings yet.**

@@ -154,6 +154,9 @@ export class RepCounter {
   private startedAt = 0;
   private lastActivity = 0;
   private plankSince?: number;
+  private plankElbows: number[] = [];
+  /** Top angle learned from the plank hold, never higher than the configured one. */
+  private adaptedUp?: number;
   private leftSince?: number;
   private missingSince?: number;
   private outSince?: number;
@@ -178,13 +181,18 @@ export class RepCounter {
     return this.state === 'up' || this.state === 'descending' || this.state === 'bottom' || this.state === 'ascending';
   }
 
+  /** Elbow angle from which the arms count as straight. */
+  get upAngle() {
+    return this.adaptedUp ?? this.config.upAngle;
+  }
+
   /** Starts counting (after the countdown). */
   begin(t: number) {
     this.state = 'up';
     this.startedAt = t;
     this.lastActivity = t;
     this.lastTopTime = t;
-    this.lastTopAngle = this.config.upAngle + 5;
+    this.lastTopAngle = this.upAngle + 5;
     this.attempt = undefined;
   }
 
@@ -221,7 +229,8 @@ export class RepCounter {
     const elbow = this.elbow.next(m.elbow, t);
     const bodyAngle = this.body.next(m.body, t);
     this.current = { elbow, body: bodyAngle };
-    const inPosition = m.trunk < this.config.trunkMax;
+    // Without a view of the feet the body axis is only estimated from the hip, so allow a little more.
+    const inPosition = m.trunk < this.config.trunkMax + (m.bodyKnown ? 0 : 10);
 
     if (this.state === 'idle' || this.state === 'ready') {
       this.arm(t, elbow, bodyAngle, inPosition, events);
@@ -247,14 +256,19 @@ export class RepCounter {
   }
 
   private arm(t: number, elbow: number, bodyAngle: number, inPosition: boolean, events: CounterEvent[]) {
-    const plank = inPosition && elbow >= this.config.upAngle - 5 && bodyAngle >= this.config.bodyMin - 2;
+    const plank = inPosition && elbow >= this.config.upAngle - 15 && bodyAngle >= this.config.bodyMin - 2;
     if (!plank) {
       this.plankSince = undefined;
+      this.plankElbows = [];
       return;
     }
     this.plankSince ??= t;
+    if (this.plankElbows.length < 300) this.plankElbows.push(elbow);
     if (this.state === 'idle' && t - this.plankSince >= this.config.readyHoldMs) {
       this.state = 'ready';
+      // Whoever holds the plank with arms that look a little bent in the picture is not punished for it:
+      // the straight arm of this person sets the top of every repetition.
+      this.adaptedUp = clamp(median(this.plankElbows) - 8, 138, this.config.upAngle);
       events.push({ type: 'ready' });
     }
   }
@@ -274,8 +288,9 @@ export class RepCounter {
 
   private step(t: number, elbow: number, bodyAngle: number, hipOffset: number, known: boolean, events: CounterEvent[]) {
     const cfg = this.config;
-    const start = cfg.upAngle - 15;
-    const atTop = elbow > cfg.upAngle;
+    const up = this.upAngle;
+    const start = up - 15;
+    const atTop = elbow > up;
     this.above = atTop ? this.above + 1 : 0;
 
     if (this.state === 'up') {
