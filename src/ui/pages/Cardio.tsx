@@ -1,16 +1,16 @@
-/** Endurance: week overview, recording, learn to run, timers, manual entries (chapter 7). */
+/** Endurance: start cards, the map, weekly goal, journey, learn to run, timers, manual entries (chapter 7). */
 import { useEffect, useState, useRef } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
 import { getRoute, remove, saveCardio, savePlan } from '../../data/repo';
-import { addDays, toDayKey, weekStart } from '../../domain/dates';
+import { toDayKey } from '../../domain/dates';
 import { cardioKcal, DEFAULT_WEIGHT_KG, paceSecPerKm, speedKmh } from '../../domain/energy';
 import { bestKilometre, replay, simplify } from '../../domain/geo';
 import { parseGpx, toGpx } from '../../domain/gpx';
 import { LEARN_RUN_SESSIONS, LEARN_RUN_WEEKS } from '../../domain/intervals';
 import type { CardioKind, CardioLog, Route } from '../../domain/types';
-import { sum } from '../../domain/util';
 import { cardio as text, cardioKind, common } from '../../i18n/de';
-import { clock, date, duration, fixed, kcal, km, longDay, num, pace, time } from '../../i18n/format';
+import { cardioUi } from '../../i18n/cardio.de';
+import { clock, date, duration, kcal, km, longDay, num, pace, time } from '../../i18n/format';
 import { href, navigate, route } from '../../app/router';
 import { textFile } from '../../services/share';
 import { Banner, Button, Chips, Empty, Field, NumberInput, Page, Section, Stat } from '../components/base';
@@ -19,6 +19,13 @@ import { Icon, type IconName } from '../design/icons';
 import { MapView } from '../components/MapView';
 import { NearbyMap } from '../components/NearbyMap';
 import { saveFiles } from '../share/save';
+import { Journey } from '../cardio/Journey';
+import { StartCards } from '../cardio/KindCards';
+import { MiniRoute } from '../cardio/MiniRoute';
+import { useRecentRoutes } from '../cardio/routes';
+import { RunPath } from '../cardio/RunPath';
+import { Splits } from '../cardio/Splits';
+import { WeekGoal } from '../cardio/WeekGoal';
 
 export const KIND_ICON: Record<CardioKind, IconName> = {
   run: 'run',
@@ -32,45 +39,6 @@ export const KIND_ICON: Record<CardioKind, IconName> = {
 
 const MANUAL_KINDS: CardioKind[] = ['run', 'walk', 'bike', 'rope', 'swim', 'other'];
 
-function weekSums(from: string) {
-  const to = addDays(from, 6);
-  const list = appData.value.cardio.filter((c) => c.day >= from && c.day <= to);
-  return {
-    km: sum(list.map((c) => (c.distanceM ?? 0) / 1000)),
-    minutes: sum(list.map((c) => c.movingSeconds)) / 60,
-    list,
-  };
-}
-
-function WeekOverview() {
-  const today = derived.value.today;
-  const monday = weekStart(today);
-  const current = weekSums(monday);
-  const previous = weekSums(addDays(monday, -7));
-  const high = previous.minutes >= 40 && current.minutes > previous.minutes * 1.1;
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const day = addDays(monday, i);
-    return sum(current.list.filter((c) => c.day === day).map((c) => c.movingSeconds)) / 60;
-  });
-  const max = Math.max(30, ...days);
-  return (
-    <Section title={text.week}>
-      <div class="panel stack">
-        <div class="row between">
-          <Stat value={fixed(current.km, 1)} label={text.weekKm} />
-          <Stat value={num(current.minutes)} label={text.weekMin} />
-          <div class="mini-bars" aria-hidden="true">
-            {days.map((m, i) => (
-              <i key={i} style={{ height: `${Math.max(6, (m / max) * 100)}%`, animationDelay: `${i * 50}ms` }} class={m ? 'on' : ''} />
-            ))}
-          </div>
-        </div>
-        {previous.minutes > 0 && <Banner tone={high ? 'warn' : 'good'}>{high ? text.loadHigh : text.loadOk}</Banner>}
-      </div>
-    </Section>
-  );
-}
-
 function LearnRun() {
   const plan = appData.value.plan;
   const [choose, setChoose] = useState(false);
@@ -78,30 +46,26 @@ function LearnRun() {
   const week = Math.min(LEARN_RUN_WEEKS, plan.runWeek);
   const session = Math.min(LEARN_RUN_SESSIONS, plan.runSessionsDone + 1);
   return (
-    <div class="panel stack-s">
-      <div class="row between">
+    <section class="section">
+      <div class="section-head">
         <h3>{text.learn}</h3>
-        <Icon name="run" class="accent" />
+        <span class="small muted">{done ? text.learnDone : text.learnSub(week, session)}</span>
       </div>
-      <p class="muted small">{done ? text.learnDone : text.learnSub(week, session)}</p>
-      <ol class="weeks" aria-label={text.learnSub(week, session)}>
-        {Array.from({ length: LEARN_RUN_WEEKS }, (_, i) => (
-          <li key={i} class={i + 1 < plan.runWeek ? 'past' : i + 1 === week && !done ? 'on' : ''}>
-            {i + 1}
-          </li>
-        ))}
-      </ol>
-      <p class="small">{text.learnAbout}</p>
-      <Button variant="primary" block icon="play" href={href('timer', { learn: 1 })}>
-        {text.learnStart}
-      </Button>
-      <div class="row between">
-        <Button small variant="quiet" icon="repeat" onClick={() => void savePlan({ runSessionsDone: 0, runWeek: week })}>
-          {text.repeatWeek}
+      <div class="learn-card">
+        <RunPath week={plan.runWeek} sessionsDone={plan.runSessionsDone} />
+        <p class="small muted">{cardioUi.pathLongest}</p>
+        <p class="small">{text.learnAbout}</p>
+        <Button variant="primary" block icon="play" href={href('timer', { learn: 1 })}>
+          {text.learnStart}
         </Button>
-        <Button small variant="quiet" onClick={() => setChoose(true)}>
-          {text.chooseWeek}
-        </Button>
+        <div class="row between">
+          <Button small variant="quiet" icon="repeat" onClick={() => void savePlan({ runSessionsDone: 0, runWeek: week })}>
+            {text.repeatWeek}
+          </Button>
+          <Button small variant="quiet" onClick={() => setChoose(true)}>
+            {text.chooseWeek}
+          </Button>
+        </div>
       </div>
       {choose && (
         <Sheet title={text.chooseWeek} onClose={() => setChoose(false)}>
@@ -121,7 +85,7 @@ function LearnRun() {
           </div>
         </Sheet>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -234,8 +198,6 @@ function Detail({ log }: { log: CardioLog }) {
   const speed = speedKmh(log.movingSeconds, log.distanceM);
   const gaps = track?.points.filter((x) => x.gap).length ?? 0;
   const splits = track?.splitsSec ?? [];
-  const fastest = Math.min(...splits);
-  const slowest = Math.max(...splits);
 
   const exportGpx = () => {
     if (!track) return;
@@ -247,12 +209,8 @@ function Detail({ log }: { log: CardioLog }) {
       <p class="muted">
         {longDay(log.day)}, {time(log.startedAt)}
       </p>
-      {track && track.simplified.length > 1 && (
-        <div class="panel">
-          <MapView points={track.simplified} track={track.points} />
-        </div>
-      )}
-      <div class="grid-2 enter">
+      {track && track.simplified.length > 1 && <MapView points={track.simplified} track={track.points} height={360} replay />}
+      <div class="grid-2 run-stats enter">
         {log.distanceM ? <Stat value={km(log.distanceM)} label={text.distance} /> : null}
         <Stat value={clock(log.movingSeconds)} label={text.moving} />
         {p && log.kind !== 'bike' ? <Stat value={pace(p).replace(' min/km', '')} label={`${text.pace} (min/km)`} /> : null}
@@ -263,20 +221,7 @@ function Detail({ log }: { log: CardioLog }) {
       </div>
       {splits.length > 0 && (
         <Section title={text.splits}>
-          <ol class="splits">
-            {splits.map((s, i) => (
-              <li key={i}>
-                <span>{i + 1} km</span>
-                <span class="split-bar">
-                  <i
-                    class={s === fastest ? 'best' : ''}
-                    style={{ transform: `scaleX(${slowest === fastest ? 1 : 0.4 + (0.6 * (slowest - s)) / (slowest - fastest)})`, animationDelay: `${i * 60}ms` }}
-                  />
-                </span>
-                <span class="num">{clock(s)}</span>
-              </li>
-            ))}
-          </ol>
+          <Splits splits={splits} />
         </Section>
       )}
       {track && track.laps.length > 0 && (
@@ -319,29 +264,30 @@ export function CardioPage() {
   const [limit, setLimit] = useState(8);
   const log = id ? appData.value.cardio.find((c) => c.id === id) : undefined;
   if (log) return <Detail log={log} />;
+  return <Overview manual={manual} setManual={setManual} limit={limit} setLimit={setLimit} />;
+}
+
+function Overview({ manual, setManual, limit, setLimit }: { manual: boolean; setManual: (v: boolean) => void; limit: number; setLimit: (v: number) => void }) {
   const recent = [...appData.value.cardio].reverse();
+  const routes = useRecentRoutes(limit);
 
   return (
     <Page title={text.title}>
-      <NearbyMap />
-
-      <a class="hero forged slim" href={href('lauf')}>
-        <span class="record-dot" aria-hidden="true" />
-        <span class="grow">
-          <span class="hero-title small-title">{text.record}</span>
-          <span class="muted small">{text.recordSub}</span>
-        </span>
-        <Icon name="play" size={28} class="accent" />
-      </a>
-      <WeekOverview />
+      <StartCards />
+      <NearbyMap height={380} />
+      <WeekGoal />
+      <Journey />
       <LearnRun />
-      <div class="grid-2">
-        <Button href={href('timer')} icon="timer" class="tall">
-          {text.timers}
-        </Button>
-        <Button icon="plus" class="tall" onClick={() => setManual(true)}>
-          {text.manual}
-        </Button>
+      <div class="tool-tiles">
+        <a class="tool-tile timers" href={href('timer')} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}art/hero-hiit.webp)` }}>
+          <b>{text.timers}</b>
+          <span>{cardioUi.timersSub}</span>
+        </a>
+        <button type="button" class="tool-tile manual" onClick={() => setManual(true)}>
+          <Icon name="plus" size={28} />
+          <b>{text.manual}</b>
+          <span>{cardioUi.manualSub}</span>
+        </button>
       </div>
       <Section title={text.recent}>
         {recent.length === 0 ? (
@@ -350,20 +296,21 @@ export function CardioPage() {
           </Empty>
         ) : (
           <div class="list panel">
-            {recent.slice(0, limit).map((c) => (
-              <a key={c.id} class="item" href={href('ausdauer', { id: c.id })}>
-                <span class="item-icon">
-                  <Icon name={KIND_ICON[c.kind]} />
-                </span>
-                <span class="grow">
-                  <span class="item-title">{c.title ?? cardioKind[c.kind]}</span>
-                  <span class="item-sub">
-                    {date(c.day)}, {duration(c.movingSeconds)}
+            {recent.slice(0, limit).map((c) => {
+              const drawn = routes.find((r) => r.log.id === c.id);
+              return (
+                <a key={c.id} class="item" href={href('ausdauer', { id: c.id })}>
+                  <span class="item-icon">{drawn ? <MiniRoute points={drawn.points} /> : <Icon name={KIND_ICON[c.kind]} />}</span>
+                  <span class="grow">
+                    <span class="item-title">{c.title ?? cardioKind[c.kind]}</span>
+                    <span class="item-sub">
+                      {date(c.day)}, {duration(c.movingSeconds)}
+                    </span>
                   </span>
-                </span>
-                <span class="item-value">{c.distanceM ? km(c.distanceM) : kcal(c.kcal)}</span>
-              </a>
-            ))}
+                  <span class="item-value">{c.distanceM ? km(c.distanceM) : kcal(c.kcal)}</span>
+                </a>
+              );
+            })}
           </div>
         )}
         {recent.length > limit && (

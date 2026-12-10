@@ -717,8 +717,31 @@ export function Figure({
   );
 }
 
-/** Still picture of the start position for lists, drawn as SVG from the same pose data. */
+/**
+ * Still picture of an exercise for lists: the 3D figure, rendered once by scripts/render-thumbs.mjs.
+ * Without a picture (new exercise, file missing) the flat drawing below stands in.
+ */
 export function FigureThumb({ id, size = 56 }: { id: ExerciseId | string; size?: number }) {
+  const [missing, setMissing] = useState<string>();
+  if (missing === id || !(id in MOTIONS)) return <FigureSketch id={id} size={size} />;
+  return (
+    <img
+      class="figure-thumb pic"
+      src={`${import.meta.env.BASE_URL}art/ex/${id}.webp`}
+      width={size}
+      height={size}
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      onError={() => setMissing(id)}
+    />
+  );
+}
+
+/** The start position drawn as SVG from the same pose data. */
+function FigureSketch({ id, size }: { id: ExerciseId | string; size: number }) {
   const motion = MOTIONS[id as ExerciseId] ?? MOTIONS.pushup_std;
   const camera: Camera = { yaw: ((motion.yaw ?? 14) * Math.PI) / 180, pitch: 0.1 };
   const hot = activeSegments(exercise(id)?.muscles ?? []);

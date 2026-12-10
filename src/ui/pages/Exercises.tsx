@@ -2,7 +2,6 @@
  * Exercise school (chapter 6). Tapping an exercise starts it right away; the figure from every side,
  * cues and mistakes sit behind the info sign.
  */
-import { useState } from 'preact/hooks';
 import { profile } from '../../data/store';
 import { EXERCISES, exercise, isAvailable, type ExerciseFamily, type ExerciseId } from '../../domain/exercises';
 import { hasCamera } from '../../domain/exercise-track/specs';
@@ -16,6 +15,7 @@ import { unlockAudio } from '../../services/audio';
 import { unlockSpeech } from '../../services/speech';
 import { Button, Chips, Empty, Page, Section, Switch } from '../components/base';
 import { Icon } from '../design/icons';
+import { useSession } from '../remember';
 import { Figure, FigureThumb } from '../figure/Figure';
 import '../design/practice.css';
 
@@ -97,9 +97,9 @@ function Detail({ id }: { id: ExerciseId }) {
 
 export function ExercisesPage() {
   const id = route.value.params.get('id');
-  const [query, setQuery] = useState('');
-  const [family, setFamily] = useState<ExerciseFamily | 'all'>('all');
-  const [mine, setMine] = useState(false);
+  const [query, setQuery] = useSession('ex-query', '');
+  const [family, setFamily] = useSession<ExerciseFamily | 'all'>('ex-family', 'all');
+  const [mine, setMine] = useSession('ex-mine', false);
 
   if (id && exercise(id)) return <Detail id={id as ExerciseId} />;
 

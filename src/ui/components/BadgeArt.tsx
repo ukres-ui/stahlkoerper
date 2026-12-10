@@ -39,10 +39,13 @@ export function BadgeArt({ badge, locked, size = 72 }: { badge: BadgeDef; locked
           <text x="50" y="62" text-anchor="middle" class="badge-number">
             {badge.threshold}
           </text>
-        ) : (
+        ) : locked ? (
           <g transform="translate(28 28)">
-            <Icon name={locked ? 'lock' : GROUP_ICON[badge.group]} size={44} />
+            <Icon name="lock" size={44} />
           </g>
+        ) : (
+          // The painted picture as an SVG image: an <img> would not show up inside the drawing.
+          <image href={`${import.meta.env.BASE_URL}art/ic/${GROUP_ICON[badge.group]}.webp`} x="22" y="22" width="56" height="56" />
         )}
       </g>
     </svg>

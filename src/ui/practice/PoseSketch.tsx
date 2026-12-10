@@ -1,4 +1,8 @@
-/** The start position the way the camera should see it, drawn from the exercise figure. */
+/**
+ * The start position the way the camera should see it: a picture of the 3D figure (made by
+ * scripts/render-thumbs.mjs). Without a picture the flat drawing from the same pose stands in.
+ */
+import { useState } from 'preact/hooks';
 import { exercise, type ExerciseId } from '../../domain/exercises';
 import type { CameraView } from '../../domain/exercise-track/spec';
 import { viewPoint } from '../counter/track-profile';
@@ -6,6 +10,12 @@ import { activeSegments, segments, skeleton } from '../figure/engine';
 import { MOTIONS } from '../figure/poses';
 
 export function PoseSketch({ id, view }: { id: string; view: CameraView }) {
+  const [missing, setMissing] = useState<string>();
+  if (missing === id) return <PoseLines id={id} view={view} />;
+  return <img class="px-sketch" src={`${import.meta.env.BASE_URL}art/cam/${id}.webp`} alt="" aria-hidden="true" draggable={false} onError={() => setMissing(id)} />;
+}
+
+function PoseLines({ id, view }: { id: string; view: CameraView }) {
   const motion = MOTIONS[id as ExerciseId] ?? MOTIONS.squat;
   const s = skeleton(motion.frames[0]!);
   const hot = activeSegments(exercise(id)?.muscles ?? []);

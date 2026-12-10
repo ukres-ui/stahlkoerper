@@ -13,10 +13,10 @@ import { sum } from '../../domain/util';
 import { common, food as text, meal as mealText } from '../../i18n/de';
 import { grams, kcal, num, relativeDay, shortWeekday } from '../../i18n/format';
 import { amountText } from '../../i18n/barcode.de';
-import { href, route } from '../../app/router';
-import { Banner, Button, CountUp, Empty, Field, IconButton, Meter, NumberInput, Page, Section, TextInput } from '../components/base';
+import { href, navigate, route } from '../../app/router';
+import { Banner, Button, CountUp, Empty, Field, IconButton, Meter, NumberInput, Page, Section, Segmented, TextInput } from '../components/base';
 import { Sheet, toast, undoToast } from '../components/overlay';
-import { Icon, type IconName } from '../design/icons';
+import { Icon, type IconName, Art } from '../design/icons';
 import { AmountSheet, QuickSheet, SearchSheet, CustomFoodSheet } from '../food/sheets';
 import { WaterGlass } from '../food/WaterGlass';
 import { processBarcodeQueue } from '../food/queue';
@@ -25,6 +25,7 @@ type Open =
   | { kind: 'search'; meal: Meal }
   | { kind: 'quick'; meal: Meal }
   | { kind: 'own' }
+  | { kind: 'amount'; item: FoodItem; meal: Meal }
   | { kind: 'entry'; entry: FoodEntry; item: FoodItem }
   | { kind: 'template'; meal: Meal }
   | { kind: 'templates' }
@@ -151,10 +152,10 @@ function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (op
     // A double tap must not copy the meal twice.
     if (repeating.current) return;
     repeating.current = true;
-    await addFoodEntries(
+    const undo = await addFoodEntries(
       yesterday.map((e) => ({ day, at: Date.now(), foodId: e.foodId, grams: e.grams, meal, snapshot: e.snapshot, name: e.name })),
     );
-    toast(text.repeated);
+    undoToast(text.repeated(yesterday.length), undo);
     repeating.current = false;
   };
 
@@ -164,6 +165,7 @@ function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (op
         <span class="item-icon">
           <Icon name={MEAL_ICON[meal]} />
         </span>
+        <Art name={meal} size={38} />
         <h3 class="grow">{mealText[meal]}</h3>
         {entries.length > 0 && <span class="num muted">{kcal(total.kcal)}</span>}
         <IconButton icon="plus" label={text.addTo(mealText[meal])} filled onClick={() => onOpen({ kind: 'search', meal })} />
@@ -189,7 +191,7 @@ function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (op
       )}
       {entries.length === 0 && yesterday.length > 0 && (
         <Button small variant="quiet" icon="repeat" onClick={() => void repeat()}>
-          {text.repeatYesterday}: {yesterday.map((e) => e.name).join(', ').slice(0, 40)}
+          {day === derived.value.today ? text.repeatYesterday : text.repeatDayBefore}: {yesterday.map((e) => e.name).join(', ').slice(0, 40)}
         </Button>
       )}
       {entries.length > 1 &&
@@ -206,13 +208,24 @@ function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (op
   );
 }
 
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** "Frühstück", then "Frühstück 2": two templates with one name cannot be told apart. */
+function freeName(base: string): string {
+  let name = base;
+  for (let n = 2; templates.value.some((t) => sameName(t.name, name)); n++) name = `${base} ${n}`;
+  return name;
+}
+
 function TemplateNameSheet({ meal, day, onClose }: { meal: Meal; day: DayKey; onClose: () => void }) {
-  const [name, setName] = useState(mealText[meal]);
+  const [name, setName] = useState(() => freeName(mealText[meal]));
+  const twin = templates.value.find((t) => sameName(t.name, name));
   return (
     <Sheet title={text.saveTemplate} onClose={onClose}>
       <Field label={text.templateName}>
         <TextInput value={name} onCommit={setName} label={text.templateName} />
       </Field>
+      {twin && <p class="small muted">{text.templateExists}</p>}
       <Button
         variant="primary"
         block
@@ -220,46 +233,62 @@ function TemplateNameSheet({ meal, day, onClose }: { meal: Meal; day: DayKey; on
           const items = appData.value.food
             .filter((e) => e.day === day && e.meal === meal)
             .map((e) => ({ foodId: e.foodId, name: e.name, grams: e.grams, snapshot: e.snapshot }));
-          await saveTemplate({ name: name.trim() || mealText[meal], items });
+          const label = name.trim() || mealText[meal];
+          const same = templates.value.find((t) => sameName(t.name, label));
+          await saveTemplate({ id: same?.id, createdAt: same?.createdAt, name: label, items });
           toast(common.saved);
           onClose();
         }}
       >
-        {common.save}
+        {twin ? text.templateReplace : common.save}
       </Button>
     </Sheet>
   );
 }
 
 function TemplatesSheet({ day, onClose }: { day: DayKey; onClose: () => void }) {
-  const meal = mealAt(new Date());
+  const [meal, setMeal] = useState(() => mealAt(new Date()));
   const adding = useRef(false);
+  const eaten = appData.value.food.filter((e) => e.day === day);
+  /** The meal of this day that already holds everything of the template. */
+  const there = (items: { foodId: string; name: string }[]) =>
+    MEALS.find((m) => items.every((i) => eaten.some((e) => e.meal === m && e.foodId === i.foodId && e.name === i.name)));
   return (
     <Sheet title={text.templates} onClose={onClose}>
       {templates.value.length === 0 && <p class="muted">{text.noTemplates}</p>}
+      {templates.value.length > 0 && (
+        <>
+          <p class="small muted">{text.templateTarget}</p>
+          <Segmented label={text.templateTarget} value={meal} onChange={setMeal} options={MEALS.map((m) => ({ value: m, label: mealText[m] }))} />
+        </>
+      )}
       <div class="list">
-        {templates.value.map((t) => (
-          <div key={t.id} class="row">
-            <button
-              type="button"
-              class="item grow"
-              onClick={async () => {
-                if (adding.current) return;
-                adding.current = true;
-                await addFoodEntries(t.items.map((i) => ({ ...i, day, at: Date.now(), meal })));
-                toast(text.templateAdded);
-                onClose();
-              }}
-            >
-              <span class="grow">
-                <span class="item-title">{t.name}</span>
-                <span class="item-sub">{t.items.map((i) => i.name).join(', ')}</span>
-              </span>
-              <span class="item-value">{kcal(sumEntries(t.items).kcal)}</span>
-            </button>
-            <IconButton icon="trash" label={common.delete} onClick={async () => undoToast(common.deleted, await remove('templates', t.id))} />
-          </div>
-        ))}
+        {templates.value.map((t) => {
+          const done = there(t.items);
+          return (
+            <div key={t.id} class="row">
+              <button
+                type="button"
+                class="item grow"
+                onClick={async () => {
+                  if (adding.current) return;
+                  adding.current = true;
+                  const undo = await addFoodEntries(t.items.map((i) => ({ ...i, day, at: Date.now(), meal })));
+                  undoToast(text.templateAdded, undo);
+                  onClose();
+                }}
+              >
+                <span class="grow">
+                  <span class="item-title">{t.name}</span>
+                  <span class="item-sub">{t.items.map((i) => i.name).join(', ')}</span>
+                  {done && <span class="item-sub good">{text.templateThere(mealText[done])}</span>}
+                </span>
+                <span class="item-value">{kcal(sumEntries(t.items).kcal)}</span>
+              </button>
+              <IconButton icon="trash" label={common.delete} onClick={async () => undoToast(common.deleted, await remove('templates', t.id))} />
+            </div>
+          );
+        })}
       </div>
     </Sheet>
   );
@@ -267,12 +296,14 @@ function TemplatesSheet({ day, onClose }: { day: DayKey; onClose: () => void }) 
 
 function BodySheet({ day, onClose }: { day: DayKey; onClose: () => void }) {
   const existing = appData.value.body.find((b) => b.day === day);
+  // Shown, not prefilled: saving yesterday's number by accident would fake the trend.
+  const last = [...appData.value.body].reverse().find((b) => b.weightKg && b.day < day);
   const [weight, setWeight] = useState(existing?.weightKg);
   const [waist, setWaist] = useState(existing?.waistCm);
   return (
     <Sheet title={text.weightTitle} onClose={onClose}>
       <div class="grid-2">
-        <Field label={text.weightLabel}>
+        <Field label={text.weightLabel} hint={last && text.lastWeight(`${num(last.weightKg!, 1)} kg`, relativeDay(last.day, derived.value.today))}>
           <NumberInput value={weight} onChange={setWeight} unit="kg" min={20} max={350} label={text.weightLabel} autoFocus />
         </Field>
         <Field label={text.waistLabel} hint={common.optional}>
@@ -361,15 +392,34 @@ export function FoodPage() {
   const [picked, setPicked] = useState<DayKey | undefined>(() => params.get('day') ?? undefined);
   const day = picked && picked < today ? picked : today;
   const setDay = (next: DayKey) => setPicked(next < today ? next : undefined);
-  const [open, setOpen] = useState<Open | undefined>(() =>
-    params.get('add') ? { kind: 'search', meal: (params.get('meal') as Meal) || mealAt(new Date()) } : undefined,
-  );
-  const close = () => setOpen(undefined);
+  const [open, setOpen] = useState<Open | undefined>(() => {
+    if (params.get('body')) return { kind: 'body' };
+    return params.get('add') ? { kind: 'search', meal: (params.get('meal') as Meal) || mealAt(new Date()) } : undefined;
+  });
+  const close = () => {
+    setOpen(undefined);
+    // Otherwise coming back to this page would open the same sheet again.
+    if (params.get('add') || params.get('body')) navigate('essen', { day: params.get('day') ?? undefined }, { replace: true });
+  };
 
   useEffect(() => {
     if (profile.value.foodEnabled) void processBarcodeQueue();
+    if (params.get('show') !== 'water') return;
+    const timer = setTimeout(() => document.getElementById('water')?.scrollIntoView({ block: 'center' }), 80);
+    return () => clearTimeout(timer);
   }, []);
 
+  const water = sum(appData.value.water.filter((w) => w.day === day).map((w) => w.ml));
+  const waterAndBody = (
+    <>
+      <div id="water">
+        <WaterGlass day={day} ml={water} goal={derived.value.goalsOn(day).waterMl} />
+      </div>
+      <BodyCard today={today} onOpen={() => setOpen({ kind: 'body' })} />
+    </>
+  );
+
+  // Water and weight stay reachable: daily quests ask for them even with the food part switched off.
   if (!profile.value.foodEnabled) {
     return (
       <Page title={text.title}>
@@ -378,11 +428,12 @@ export function FoodPage() {
           title={text.disabled}
           action={<Button variant="primary" onClick={() => void saveProfile({ foodEnabled: true })}>{text.enable}</Button>}
         />
+        {waterAndBody}
+        {open?.kind === 'body' && <BodySheet day={day} onClose={close} />}
       </Page>
     );
   }
 
-  const water = sum(appData.value.water.filter((w) => w.day === day).map((w) => w.ml));
   const actions: [IconName, string, () => void][] = [
     ['search', text.search, () => setOpen({ kind: 'search', meal: mealAt(new Date()) })],
     ['bolt', text.quick, () => setOpen({ kind: 'quick', meal: mealAt(new Date()) })],
@@ -435,13 +486,13 @@ export function FoodPage() {
         <MealBlock key={meal} meal={meal} day={day} onOpen={setOpen} />
       ))}
 
-      <WaterGlass day={day} ml={water} goal={derived.value.goalsOn(day).waterMl} />
-      <BodyCard today={today} onOpen={() => setOpen({ kind: 'body' })} />
+      {waterAndBody}
       <Week today={today} selected={day} onSelect={setDay} />
 
       {open?.kind === 'search' && <SearchSheet day={day} meal={open.meal} onClose={close} />}
       {open?.kind === 'quick' && <QuickSheet day={day} meal={open.meal} onClose={close} />}
-      {open?.kind === 'own' && <CustomFoodSheet onClose={close} onSaved={close} />}
+      {open?.kind === 'own' && <CustomFoodSheet onClose={close} onSaved={(item) => setOpen({ kind: 'amount', item, meal: mealAt(new Date()) })} />}
+      {open?.kind === 'amount' && <AmountSheet item={open.item} day={day} meal={open.meal} onClose={close} />}
       {open?.kind === 'entry' && open.entry.foodId === 'quick' && (
         <QuickSheet
           entry={open.entry}

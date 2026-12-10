@@ -29,7 +29,6 @@ export interface BossResultProps {
   onArena: () => void;
 }
 
-const STAR = 'M32 4 L40 23 L61 25 L45 39 L50 59 L32 48 L14 59 L19 39 L3 25 L24 23 Z';
 
 export function BossResult({ stage, summary, lostBy, hpLeft, funken, title, note, onNext, finished, onAgain, onArena }: BossResultProps) {
   const won = summary.won;
@@ -68,9 +67,13 @@ export function BossResult({ stage, summary, lostBy, hpLeft, funken, title, note
           {won && (
             <div class="af-stars" role="img" aria-label={text.boss.stars(summary.stars)}>
               {[1, 2, 3].map((n) => (
-                <svg key={n} viewBox="0 0 64 62" class={n <= summary.stars ? 'on' : ''} style={{ animationDelay: `${300 + n * 260}ms` }}>
-                  <path d={STAR} />
-                </svg>
+                <img
+                  key={n}
+                  src={`${import.meta.env.BASE_URL}art/ic/star.webp`}
+                  alt=""
+                  class={n <= summary.stars ? 'on' : ''}
+                  style={{ animationDelay: `${300 + n * 260}ms` }}
+                />
               ))}
             </div>
           )}

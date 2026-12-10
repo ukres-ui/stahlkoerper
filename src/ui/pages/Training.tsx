@@ -1,6 +1,6 @@
 /** Programs, counting modes and the way into the exercise school (chapter 8.3). */
 import { useState } from 'preact/hooks';
-import { derived, profile } from '../../data/store';
+import { appData, derived, profile } from '../../data/store';
 import { saveProfile } from '../../data/repo';
 import { estimateMinutes } from '../../domain/workouts';
 import { RECORD_PUSHUPS } from '../../domain/exercises';
@@ -16,12 +16,14 @@ import { Icon, type IconName } from '../design/icons';
 import { FigureThumb } from '../figure/Figure';
 import { buildWorkout, stepDetail, stepName, type WorkoutKey } from '../workout';
 import { ProgramSheet, ProgramsPage, suggestedPrograms, SuggestedList } from '../practice/Programs';
+import { keep, recall } from '../remember';
 
 function Preview({ id, onClose }: { id: WorkoutKey; onClose: () => void }) {
   const d = derived.value;
   const p = profile.value;
-  const [warm, setWarm] = useState(id !== 'mobility');
-  const [stretch, setStretch] = useState(id !== 'mobility' && id !== 'test');
+  // Switched off once means off the next time too.
+  const [warm, setWarm] = useState(() => id !== 'mobility' && recall('warmup', true));
+  const [stretch, setStretch] = useState(() => id !== 'mobility' && id !== 'test' && recall('stretch', true));
   const built = buildWorkout(id, d, p);
   const isPush = id === 'push' || id === 'test';
 
@@ -92,8 +94,23 @@ function Preview({ id, onClose }: { id: WorkoutKey; onClose: () => void }) {
           </ol>
           {id !== 'mobility' && (
             <div>
-              <Switch label={text.withWarmup} checked={warm} onChange={setWarm} />
-              <Switch label={text.withStretch} checked={stretch} onChange={setStretch} />
+              <Switch
+                label={text.withWarmup}
+                checked={warm}
+                onChange={(on) => {
+                  setWarm(on);
+                  keep('warmup', on);
+                }}
+              />
+              <Switch
+                label={text.withStretch}
+                checked={stretch}
+                onChange={(on) => {
+                  setStretch(on);
+                  // A test never stretches, so its switch says nothing about the other workouts.
+                  if (id !== 'test') keep('stretch', on);
+                }}
+              />
             </div>
           )}
           <Button variant="primary" big block icon="play" href={href('player', { w: id, warm: warm ? 1 : 0, stretch: stretch ? 1 : 0 })}>
@@ -141,6 +158,10 @@ function Overview() {
   const type = d.todayPlan.type;
   const todayKey = (['push', 'core', 'body', 'hiit', 'mobility'] as string[]).includes(type) ? (type as Exclude<WorkoutKey, 'test'>) : undefined;
   const record = d.stats.record;
+  const doneToday =
+    !!todayKey &&
+    (appData.value.sessions.some((s) => s.day === d.today && s.templateId.startsWith(todayKey)) ||
+      (todayKey === 'mobility' && appData.value.checkins.some((c) => c.day === d.today)));
   const pushVariants = [...RECORD_PUSHUPS].length;
 
   return (
@@ -149,11 +170,11 @@ function Overview() {
         <button type="button" class="hero forged slim" onClick={() => setOpen(todayKey)}>
           <FigureThumb id={todayKey === 'push' ? d.push.variant : todayKey === 'core' ? 'plank' : todayKey === 'hiit' ? 'burpee' : todayKey === 'body' ? 'squat' : 'mob_catcow'} size={84} />
           <span class="grow">
-            <span class="hero-kicker">{text.todays}</span>
+            <span class="hero-kicker">{doneToday ? home.doneToday : text.todays}</span>
             <span class="hero-title small-title">{dayType[todayKey].name}</span>
             <span class="muted small">{dayType[todayKey].about}</span>
           </span>
-          <Icon name="play" size={28} class="accent" />
+          <Icon name={doneToday ? 'check' : 'play'} size={28} class={doneToday ? 'good' : 'accent'} />
         </button>
       )}
 

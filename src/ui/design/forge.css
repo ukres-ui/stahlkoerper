@@ -543,8 +543,12 @@
   background: var(--bg);
   box-shadow: inset 0 3px 0 var(--glut);
 }
-.bench-tab[aria-pressed='true'] svg {
-  color: var(--glut);
+.bench-art {
+  object-fit: contain;
+  filter: saturate(0.5) brightness(0.8);
+}
+.bench-tab[aria-pressed='true'] .bench-art {
+  filter: none;
   animation: tab-hop 0.4s var(--ease-impact);
 }
 .bench-tab:focus-visible {
@@ -613,6 +617,7 @@
   width: 78px;
   height: 54px;
   margin-bottom: 14px;
+  object-fit: contain;
   transition: transform var(--t-base) var(--ease-impact);
 }
 .piece:active .piece-art {

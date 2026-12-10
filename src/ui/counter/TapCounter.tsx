@@ -14,8 +14,9 @@ import type { CountResult } from './types';
 /** Faster than this is a bounce of the nose, not a new repetition. */
 const MIN_GAP_MS = 500;
 
-export function TapCounter({ target, onDone, onCancel }: { target?: number; onDone: (r: CountResult) => void; onCancel: () => void }) {
+export function TapCounter({ target, onDone, onCancel, onCount }: { target?: number; onDone: (r: CountResult) => void; onCancel: () => void; onCount?: (reps: number) => void }) {
   const [count, setCount] = useState(0);
+  useEffect(() => onCount?.(count), [count]);
   const times = useRef<number[]>([]);
   const start = useRef(0);
 

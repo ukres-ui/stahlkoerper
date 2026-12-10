@@ -25,15 +25,8 @@ export function Crest({ step, plain }: { step: RankStep; plain?: boolean }) {
   );
 }
 
-const HEART = 'M32 57 C10 42 4 31 4 21 C4 11 11 5 19 5 C25 5 30 8 32 14 C34 8 39 5 45 5 C53 5 60 11 60 21 C60 31 54 42 32 57 Z';
-
 export function Heart({ lost }: { lost?: boolean }) {
-  return (
-    <svg class={`af-heart${lost ? ' lost' : ''}`} viewBox="0 0 64 62" aria-hidden="true">
-      <path d={HEART} class="af-heart-body" />
-      {lost ? <path d="M33 12 L26 28 L37 33 L29 52" class="af-heart-crack" /> : <path d="M12 22 C12 15 17 11 22 12" class="af-heart-shine" />}
-    </svg>
-  );
+  return <img class={`af-heart${lost ? ' lost' : ''}`} src={`${import.meta.env.BASE_URL}art/ic/heart.webp`} width="34" height="34" alt="" aria-hidden="true" draggable={false} />;
 }
 
 /** Jagged bolt along the seam of the versus screen: across in portrait, downwards in landscape. */
@@ -47,15 +40,7 @@ export function Bolt() {
 }
 
 export function Hammer() {
-  return (
-    <svg class="af-hammer" viewBox="0 0 120 120" aria-hidden="true">
-      <rect x="54" y="44" width="12" height="72" rx="5" fill="#7a4a28" />
-      <rect x="57" y="48" width="3" height="62" rx="1.5" fill="#a56a3c" />
-      <path d="M20 18 H96 L108 28 V44 L96 54 H20 Q14 54 14 48 V24 Q14 18 20 18 Z" fill="#8d98a8" />
-      <path d="M20 22 H94 L103 30 H20 Z" fill="#cdd6e2" />
-      <path d="M20 46 H100 L96 50 H20 Z" fill="#4b5563" />
-    </svg>
-  );
+  return <img class="af-hammer" src={`${import.meta.env.BASE_URL}art/smith/hammer-big.webp`} width="320" height="320" alt="" aria-hidden="true" draggable={false} />;
 }
 
 // ---- Small enemies ----

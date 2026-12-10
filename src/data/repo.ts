@@ -129,9 +129,15 @@ export async function addFoodEntry(entry: NewRow<FoodEntry>): Promise<FoodEntry>
   return row;
 }
 
-export async function addFoodEntries(entries: NewRow<FoodEntry>[]): Promise<void> {
-  await db.entries.bulkPut(entries.map((e) => stamp<FoodEntry>(e)));
+/** Returns a function that takes the added entries out again (undo for a one-tap copy). */
+export async function addFoodEntries(entries: NewRow<FoodEntry>[]): Promise<() => Promise<void>> {
+  const rows = entries.map((e) => stamp<FoodEntry>(e));
+  await db.entries.bulkPut(rows);
   await refresh(['food']);
+  return async () => {
+    await db.entries.bulkDelete(rows.map((r) => r.id));
+    await refresh(['food']);
+  };
 }
 
 export async function updateFoodEntry(id: string, patch: Partial<FoodEntry>): Promise<void> {

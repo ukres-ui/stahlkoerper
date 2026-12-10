@@ -448,6 +448,13 @@ a.banner {
   background: var(--bg-deep);
   overflow: visible;
 }
+/* The rendered picture of the figure: a dark tile in both themes, like the other painted art. */
+img.figure-thumb {
+  padding: 0;
+  border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 38%, #263145, #121720 78%);
+  object-fit: cover;
+}
 .figure-stage {
   border-radius: var(--r-panel);
   background: var(--bg-deep);

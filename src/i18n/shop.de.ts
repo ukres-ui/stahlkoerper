@@ -13,6 +13,7 @@ export const shop = {
     'Je länger deine Serie, desto mehr Funken bringt dasselbe Training. Das zeigt die Flammenstufe.',
     'Bei Serien-Meilensteinen gibt es einmalig einen Bonus.',
     'Die Arena zahlt auch: für Kämpfe, neue Ränge, besiegte Gegner und gute Plätze in der Wochenliga.',
+    'In Beute-Truhen: für Training, alle drei Tagesquests und das Wochenziel. Du findest sie beim Glutdrachen.',
   ],
   tierTitle: 'Flammenstufe',
   tiers: {

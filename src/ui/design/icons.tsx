@@ -77,7 +77,26 @@ interface Props {
   class?: string;
 }
 
+/** Names that have a painted picture (made with Dunkelkammer). Controls and very small sizes stay line drawings. */
+const PAINTED = new Set<string>(['home', 'dumbbell', 'run', 'food', 'chart', 'settings', 'calendar', 'camera', 'flame', 'trophy', 'shield', 'star', 'bolt', 'water', 'barcode', 'clock', 'map', 'flag', 'target', 'medal', 'book', 'metronome', 'scale', 'moon', 'sun', 'history', 'mountain', 'timer', 'ghost', 'heart', 'sparkles', 'tap']);
+
+/** A painted picture by name, also for things that have no line drawing (meals, alarm clock). */
+export function Art({ name, size = 28, label, class: className }: { name: string; size?: number; label?: string; class?: string }) {
+  return (
+    <img
+      class={`ic3d${className ? ` ${className}` : ''}`}
+      src={`${import.meta.env.BASE_URL}art/ic/${name}.webp`}
+      width={size}
+      height={size}
+      alt={label ?? ''}
+      aria-hidden={label ? undefined : true}
+      draggable={false}
+    />
+  );
+}
+
 export function Icon({ name, size = 24, label, filled, class: className }: Props) {
+  if (PAINTED.has(name) && size >= 16) return <Art name={name} size={Math.round(size * 1.2)} label={label} class={className} />;
   return (
     <svg
       class={className}

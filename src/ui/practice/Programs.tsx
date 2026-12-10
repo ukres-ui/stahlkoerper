@@ -30,6 +30,7 @@ import { Sheet } from '../components/overlay';
 import { Icon } from '../design/icons';
 import { FigureThumb } from '../figure/Figure';
 import { stepDetail, stepName } from '../workout';
+import { useSession } from '../remember';
 import '../design/practice.css';
 
 const owned = (p: Program) => p.equipment.every((e) => profile.value.equipment.includes(e));
@@ -98,10 +99,10 @@ function Family({ lengths, mine, onOpen }: { lengths: Program[]; mine: ProgramMi
 }
 
 export function ProgramsPage() {
-  const [goal, setGoal] = useState<ProgramGoal | 'all'>('all');
-  const [level, setLevel] = useState<ProgramLevel | 0>(0);
-  const [minutes, setMinutes] = useState<ProgramMinutes | 0>(0);
-  const [mine, setMine] = useState(true);
+  const [goal, setGoal] = useSession<ProgramGoal | 'all'>('prog-goal', 'all');
+  const [level, setLevel] = useSession<ProgramLevel | 0>('prog-level', 0);
+  const [minutes, setMinutes] = useSession<ProgramMinutes | 0>('prog-minutes', 0);
+  const [mine, setMine] = useSession('prog-mine', true);
   const [open, setOpen] = useState<string>();
 
   const matching = PROGRAMS.filter(

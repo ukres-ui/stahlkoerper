@@ -195,50 +195,240 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* "Deine Gegend": the draggable map before a run */
+/* ---------- Replay of a finished route ---------- */
+.rmap-count {
+  position: absolute;
+  z-index: 1000;
+  top: 8px;
+  left: 8px;
+  padding: 4px 14px;
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.rmap-lock.rmap-again {
+  top: 60px;
+}
+.rmap-pin.runner {
+  background: var(--accent);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 1px 6px rgb(0 0 0 / 0.6);
+}
+/* Only light and shadow: a transform would move the marker away from its place. */
+.rmap-pin.km.pop {
+  animation: pin-pop 700ms var(--ease-out);
+}
+@keyframes pin-pop {
+  from {
+    background: var(--accent);
+    box-shadow: 0 0 0 0 var(--accent);
+  }
+  60% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
+/* ---------- "Deine Gegend": the draggable map with your routes, in daylight colours ---------- */
 .nearby-ask {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-end;
   gap: var(--sp-2);
-  min-height: 190px;
+  min-height: 300px;
   padding: var(--sp-4);
-  border-radius: var(--r-l, 16px);
+  border-radius: var(--r-panel);
   background-size: cover;
-  background-position: center 62%;
+  background-position: center 66%;
   color: #fff;
 }
 .nearby-ask b {
   font-family: var(--font-display);
-  font-size: var(--fs-l);
+  font-size: var(--fs-xl);
+  line-height: 1.1;
 }
 .nearby-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  justify-content: space-between;
   gap: var(--sp-2);
   margin-bottom: var(--sp-2);
 }
-.nearby-head b {
-  font-family: var(--font-display);
-  font-size: var(--fs-m);
-}
-.nearby-head span {
-  flex: 1;
-  min-width: 0;
-}
-.nearby-me {
-  background: none;
-  border: 0;
-  padding: var(--sp-1) 0;
-  color: var(--accent);
-  font-weight: 600;
-}
-.nearby-canvas {
+.xmap {
   position: relative;
   z-index: 0;
-  border-radius: var(--r-l, 16px);
+  isolation: isolate;
   overflow: hidden;
   background: var(--raised);
+}
+.nearby-canvas {
+  border-radius: var(--r-panel);
+}
+.xmap-canvas {
+  position: absolute;
+  inset: 0;
+}
+.xmap .leaflet-container {
+  background: var(--raised);
+  font: inherit;
+}
+:root[data-theme='dark'] .xmap .leaflet-tile-pane {
+  filter: brightness(0.9) saturate(1.15) contrast(1.05);
+}
+.xmap .xmap-casing,
+.xmap .xmap-line {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-opacity: 1;
+}
+.xmap .xmap-casing {
+  stroke: #0e141d;
+}
+.xmap .xmap-line {
+  stroke: #3b8be8;
+}
+.xmap .xmap-line.on {
+  stroke: #ff5a1f;
+}
+.xmap .leaflet-container .leaflet-control-attribution {
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 8px 0 0 0;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.xmap .leaflet-container .leaflet-control-attribution a {
+  color: var(--text);
+  text-decoration: none;
+}
+.xmap-expand,
+.xmap-me,
+.xmap-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
+}
+.xmap-expand,
+.xmap-me {
+  position: absolute;
+  z-index: 1000;
+  right: 10px;
+}
+.xmap-expand {
+  top: 10px;
+}
+.xmap-me {
+  bottom: 24px;
+}
+
+.xmap-full {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  animation: fade-in var(--t-base) var(--ease) backwards;
+}
+.xmap-top,
+.xmap-bottom {
+  position: absolute;
+  z-index: 1000;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.xmap-top > *,
+.xmap-bottom > *,
+.xmap-actions > * {
+  pointer-events: auto;
+}
+.xmap-top {
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-top) + var(--sp-3)) var(--sp-3) 0;
+}
+.xmap-top h2 {
+  padding: 4px 16px;
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
+}
+.xmap-top button {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
+}
+.xmap-bottom {
+  bottom: calc(var(--safe-bottom) + 24px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 var(--sp-3);
+}
+.xmap-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+.xmap-pill.strong {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.xmap-pill.wide {
+  width: 100%;
+}
+.xmap-note {
+  padding: var(--sp-3);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  font-size: var(--fs-s);
+}
+.xmap-routes {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  padding: 3px;
+  scrollbar-width: none;
+}
+.xmap-route {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  text-align: left;
+  line-height: 1.2;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
+}
+.xmap-route b {
+  font-family: var(--font-display);
+  font-size: var(--fs-l);
+}
+.xmap-route span {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.xmap-route[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 3px #ff5a1f;
 }

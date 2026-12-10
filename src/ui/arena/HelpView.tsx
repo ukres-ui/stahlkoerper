@@ -3,11 +3,11 @@ import type { ComponentChildren } from 'preact';
 import { TIERS } from '../../domain/arena/ranks';
 import { arenaStory } from '../../i18n/arena-story.de';
 import { arenaUi as text } from '../../i18n/arena.de';
-import { Icon } from '../design/icons';
+import { Art, Icon } from '../design/icons';
 import { RankCrest } from './Crest';
 import { FORMAT_ART } from './DuelView';
 import { MinionArt } from './Minions';
-import { ArenaTop, BotChip, css } from './parts';
+import { ArenaTop, css } from './parts';
 
 function Topic({ title, art, children }: { title: string; art: ComponentChildren; children: ComponentChildren }) {
   return (
@@ -58,9 +58,7 @@ export function HelpView() {
         art={
           <div class="ar-format-row">
             {(['sprint', 'marathon', 'race'] as const).map((f) => (
-              <svg key={f} viewBox="0 0 48 48" width="52" height="52">
-                {FORMAT_ART[f]}
-              </svg>
+              <Art key={f} name={FORMAT_ART[f]} size={52} />
             ))}
           </div>
         }
@@ -96,7 +94,7 @@ export function HelpView() {
         <p>{text.help.boss}</p>
       </Topic>
 
-      <Topic title={text.help.botTitle} art={<BotChip />}>
+      <Topic title={text.help.botTitle} art={<img class="ar-bot-art" src={`${import.meta.env.BASE_URL}art/smith/bot.webp`} width="92" height="92" alt="" />}>
         <p>{text.help.bot}</p>
       </Topic>
 

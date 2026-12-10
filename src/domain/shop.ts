@@ -5,6 +5,7 @@
 import type { DayKey, PlanState, ShopEntry, ShopSlot, ShopState } from './types';
 import { addDays, weekStart } from './dates';
 import { isVacation, plannedWeekdays } from './streak';
+import { openedFunken, openedShieldDays, openedTitles } from './loot';
 
 export type TierId = 'ember' | 'flame' | 'fire' | 'blaze' | 'whitehot' | 'forge';
 
@@ -125,7 +126,8 @@ export function computeFunken(
   }
   let milestoneBonus = 0;
   for (const [days, bonus] of MILESTONE_BONUS) if (longestStreak >= days) milestoneBonus += bonus;
-  earned += milestoneBonus + Math.max(0, Math.round(extra));
+  // Opened loot chests (domain/loot.ts) pay on top; they are not part of `byDay`, which stands for training itself.
+  earned += milestoneBonus + Math.max(0, Math.round(extra)) + openedFunken(log);
   const spent = log.reduce((sum, e) => sum + (itemById(e.id)?.price ?? 0), 0);
   return { earned, spent, balance: Math.max(0, earned - spent), byDay, milestoneBonus, tier: tierFor(currentStreak), next: nextTier(currentStreak) };
 }
@@ -133,11 +135,13 @@ export function computeFunken(
 /** Shields bought per day, as the streak calculation wants them. */
 export function boughtShieldsByDay(log: readonly ShopEntry[]): Map<DayKey, number> {
   const map = new Map<DayKey, number>();
-  for (const e of log) if (e.id === 'shield') map.set(e.day, (map.get(e.day) ?? 0) + 1);
+  const days = [...log.filter((e) => e.id === 'shield').map((e) => e.day), ...openedShieldDays(log)];
+  for (const day of days) map.set(day, (map.get(day) ?? 0) + 1);
   return map;
 }
 
-export const ownedIds = (shop: ShopState | undefined) => new Set((shop?.log ?? []).map((e) => e.id));
+/** Everything bought, plus the titles found in loot chests. */
+export const ownedIds = (shop: ShopState | undefined) => new Set([...(shop?.log ?? []).map((e) => e.id), ...openedTitles(shop?.log ?? [])]);
 
 /** The equipped item of a slot, falling back to the default when it is not owned (after a restore, say). */
 export function equippedId(shop: ShopState | undefined, slot: ShopSlot): string {

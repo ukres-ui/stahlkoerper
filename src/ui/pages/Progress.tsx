@@ -9,6 +9,7 @@ import { rankIndex } from '../../domain/level';
 import { href, navigate, route } from '../../app/router';
 import { Button, CountUp, IconButton, Meter, Page, Segmented } from '../components/base';
 import { ReportSheet } from '../components/ReportSheet';
+import { MuscleCard } from '../muscles/MuscleCard';
 import { Icon } from '../design/icons';
 import { Story } from '../fx/Story';
 import { StoryEntry } from '../fx/story/StoryEntry';
@@ -17,13 +18,16 @@ import { ChartsTab } from '../progress/ChartsTab';
 import { BadgesTab } from '../progress/BadgesTab';
 import { BestsTab } from '../progress/BestsTab';
 import { HistoryTab } from '../progress/HistoryTab';
+import { useSession } from '../remember';
 
 type Tab = keyof typeof text.tabs;
 
 export function ProgressPage() {
   const d = derived.value;
   const requested = route.value.params.get('tab') as Tab | null;
-  const tab: Tab = requested && requested in text.tabs ? requested : 'charts';
+  // Without a tab in the address, the one looked at last comes back.
+  const [last, setLast] = useSession<Tab>('progress-tab', 'charts');
+  const tab: Tab = requested && requested in text.tabs ? requested : last;
   const [report, setReport] = useState(false);
   const [bilanz, setBilanz] = useState(false);
 
@@ -58,6 +62,8 @@ export function ProgressPage() {
 
       <StoryEntry onOpen={() => setBilanz(true)} />
 
+      <MuscleCard />
+
       <div class="grid-2 key-figures enter">
         {figures.map(([value, label, note], i) => (
           <div key={label} class={`panel figure-card${i === 0 ? ' forged' : ''}`}>
@@ -87,7 +93,10 @@ export function ProgressPage() {
       <Segmented
         label={text.title}
         value={tab}
-        onChange={(t) => navigate('fortschritt', { tab: t }, { replace: true })}
+        onChange={(t) => {
+          setLast(t);
+          navigate('fortschritt', { tab: t }, { replace: true });
+        }}
         options={(Object.keys(text.tabs) as Tab[]).map((t) => ({ value: t, label: text.tabs[t] }))}
       />
       <div key={tab} class="tab-body">

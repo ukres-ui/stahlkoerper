@@ -66,6 +66,7 @@ export function CameraCounter({
   onCancel,
   onFallback,
   arena,
+  onCount,
 }: {
   exerciseId: string;
   target?: number;
@@ -80,6 +81,8 @@ export function CameraCounter({
   onFallback: (mode: 'tempo' | 'tap') => void;
   /** Fight mode. Without it the counter behaves as always. */
   arena?: ArenaCamera;
+  /** Reports the number so far, so leaving only asks when there is something to lose. */
+  onCount?: (reps: number) => void;
 }) {
   // 'checking' keeps the camera closed until we know whether the privacy note was read.
   const [stage, setStage] = useState<Stage>('checking');
@@ -92,6 +95,7 @@ export function CameraCounter({
   /** What the count follows right now, shown while counting. */
   const [info, setInfo] = useState<{ view: View; source: Source }>({ view: 'unknown', source: 'arm' });
   const [count, setCount] = useState(0);
+  useEffect(() => onCount?.(count), [count]);
   const [invalid, setInvalid] = useState(0);
   const [hint, setHint] = useState<{ text: string; tone: 'warn' | 'bad'; id: number }>();
   const [angles, setAngles] = useState('');
@@ -789,44 +793,12 @@ function Check({ ok, label, tip }: { ok: boolean; label: string; tip: string }) 
   );
 }
 
-/** Where to put the phone: beside the body, whole body in the picture. */
+/** Where to put the phone: beside the body, whole body in the picture. Rendered with scripts/render-thumbs.mjs. */
 function PlacementArt({ kind }: { kind: 'side' | 'front' }) {
-  if (kind === 'front') {
-    return (
-      <svg class="placement" viewBox="0 0 320 130" aria-hidden="true">
-        <path class="placement-cone" d="M258 100 L196 18 L12 18 L12 112 Z" />
-        <line x1="8" y1="112" x2="312" y2="112" class="placement-floor" />
-        <g class="placement-phone">
-          <rect x="258" y="90" width="44" height="22" rx="5" />
-          <circle cx="294" cy="96" r="2.5" />
-        </g>
-        <g class="placement-body">
-          <circle cx="150" cy="55" r="11" />
-          <path d="M136 66 L84 80 L26 104" />
-          <path d="M138 68 L132 90 L136 110" />
-        </g>
-        <text x="160" y="127" text-anchor="middle">
-          {text.placeDistance}
-        </text>
-      </svg>
-    );
-  }
   return (
-    <svg class="placement" viewBox="0 0 320 130" aria-hidden="true">
-      <path class="placement-cone" d="M62 100 L124 18 L308 18 L308 112 Z" />
-      <line x1="8" y1="112" x2="312" y2="112" class="placement-floor" />
-      <g class="placement-phone">
-        <rect x="18" y="90" width="44" height="22" rx="5" />
-        <circle cx="26" cy="96" r="2.5" />
-      </g>
-      <g class="placement-body">
-        <circle cx="272" cy="55" r="11" />
-        <path d="M258 66 L196 80 L130 104" />
-        <path d="M256 68 L250 90 L254 110" />
-      </g>
-      <text x="150" y="127" text-anchor="middle">
-        {text.placeDistance}
-      </text>
-    </svg>
+    <figure class="placement">
+      <img src={`${import.meta.env.BASE_URL}art/cam/place-${kind}.webp`} width="640" height="320" alt="" draggable={false} />
+      <figcaption>{text.placeDistance}</figcaption>
+    </figure>
   );
 }

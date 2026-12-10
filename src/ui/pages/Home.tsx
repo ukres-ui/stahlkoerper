@@ -2,6 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
+import { account as accountSignal } from '../../data/account';
 import { addCheckin, addSet, clearDraft, getDraft, getMeta, setMeta } from '../../data/repo';
 import { weekReport } from '../../domain/derived';
 import { targetFor } from '../../domain/quests';
@@ -13,6 +14,7 @@ import { addDays, diffDays, weekday } from '../../domain/dates';
 import { hashString, sum } from '../../domain/util';
 import { LEARN_RUN_SESSIONS } from '../../domain/intervals';
 import type { DayPlanType } from '../../domain/types';
+import type { Quest, QuestId } from '../../domain/quests';
 import {
   cardio as cardioText,
   challenge as challengeText,
@@ -40,17 +42,18 @@ import { unlockSpeech } from '../../services/speech';
 import { Button, CountUp, IconButton, Meter, Section } from '../components/base';
 import { Sheet, toast } from '../components/overlay';
 import { Logo } from '../components/Logo';
-import { PlateDial } from '../components/PlateDial';
-import { Climb } from '../components/Climb';
-import { Rings, type Ring } from '../components/Rings';
 import { GoalNotes } from '../components/GoalNotes';
 import { ReportSheet } from '../components/ReportSheet';
 import { ReportBanners } from '../components/ReportBanner';
 import { HomeFunken } from '../components/HomeFunken';
-import { Icon } from '../design/icons';
+import { Art, Icon } from '../design/icons';
 import { burstAt } from '../fx/sparks';
 import { ArenaEntry } from '../arena/ArenaEntry';
+import { AlarmCard } from '../alarm/AlarmCard';
+import { PetCard } from '../pet/PetCard';
 import { CameraPermit } from '../components/CameraPermit';
+import { MuscleCard } from '../muscles/MuscleCard';
+import '../design/home.css';
 
 /** The streak glows like heated steel: hotter from a week on, white hot from a month on. */
 const streakHeat = (days: number) => (days >= 30 ? ' white-hot' : days >= 7 ? ' hot' : '');
@@ -180,7 +183,10 @@ function useBanners() {
       setBackup(old && Date.now() > snooze);
     })();
   }, [entries]);
-  return { draft, setDraft, install, setInstall, backup, setBackup };
+  // An account that syncs is a backup already: no need to ask for a file.
+  const synced = accountSignal.value?.syncedAt;
+  const covered = !!synced && Date.now() - synced < 7 * 86_400_000;
+  return { draft, setDraft, install, setInstall, backup: backup && !covered, setBackup };
 }
 
 function Banners() {
@@ -484,6 +490,90 @@ function TodayHero() {
   );
 }
 
+interface Goal {
+  key: 'push' | 'move' | 'protein' | 'water';
+  label: string;
+  value: number;
+  max: number;
+  text: string;
+  color: string;
+  art: string;
+  to: string;
+  /** No target today (rest from push-ups): shown, but not counted. */
+  free?: boolean;
+}
+
+/** Arc of a circle around (100, 100); 0 degrees is 12 o'clock, clockwise. */
+function arc(from: number, to: number, r: number) {
+  const at = (deg: number) => {
+    const a = ((deg - 90) * Math.PI) / 180;
+    return `${(100 + r * Math.cos(a)).toFixed(2)} ${(100 + r * Math.sin(a)).toFixed(2)}`;
+  };
+  return `M${at(from)} A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${at(to)}`;
+}
+
+/** Where each goal sits on the ring: next to its corner. */
+const ARCS: Record<Goal['key'], [number, number]> = { push: [270, 360], move: [0, 90], water: [90, 180], protein: [180, 270] };
+
+function GoalRing({ goals }: { goals: Goal[] }) {
+  const counted = goals.filter((g) => !g.free);
+  const reached = counted.filter((g) => g.value >= g.max).length;
+  const all = counted.length > 0 && reached === counted.length;
+  const two = goals.length === 2;
+  return (
+    <div class={`hm-ring${two ? ' two' : ''}${all ? ' all' : ''}`}>
+      <div class="hm-ring-dial">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="98" class="hm-plate" />
+          <circle cx="100" cy="100" r="70" class="hm-plate-ticks" pathLength="240" />
+          <circle cx="100" cy="100" r="62" class="hm-plate-core" />
+          {goals.map((g, i) => {
+            const [a0, a1] = two ? (g.key === 'push' ? [180, 360] : [0, 180]) : ARCS[g.key];
+            const ratio = g.max > 0 ? Math.min(1, g.value / g.max) : 0;
+            const d = arc(a0! + 7, a1! - 7, 84);
+            const tip = ((a0! + 7 + (a1! - a0! - 14) * ratio - 90) * Math.PI) / 180;
+            return (
+              <g key={g.key} style={{ '--c': g.color, '--delay': `${i * 130}ms` }}>
+                <path d={d} class={`hm-track${g.free ? ' free' : ''}`} />
+                <path d={d} class="hm-fill" pathLength="100" stroke-dashoffset={100 * (1 - ratio)} visibility={ratio > 0 ? undefined : 'hidden'} />
+                {ratio > 0 && ratio < 1 && <circle class="hm-tip" cx={100 + 84 * Math.cos(tip)} cy={100 + 84 * Math.sin(tip)} r="3.2" />}
+              </g>
+            );
+          })}
+        </svg>
+        <div class="hm-ring-mid">
+          {all ? (
+            <>
+              <Art name="trophy" size={58} />
+              <span>{text.goalsAll}</span>
+            </>
+          ) : (
+            <>
+              <b class="num">
+                {reached}
+                <small>/{counted.length}</small>
+              </b>
+              <span>{text.goalsDone}</span>
+            </>
+          )}
+        </div>
+      </div>
+      {goals.map((g) => (
+        <a key={g.key} class={`hm-goal at-${g.key}${!g.free && g.value >= g.max ? ' met' : ''}`} href={g.to} style={{ '--c': g.color }}>
+          <span class="hm-goal-art">
+            <Art name={g.art} size={34} />
+            <i>
+              <Icon name="check" size={12} />
+            </i>
+          </span>
+          <span class="hm-goal-label">{g.label}</span>
+          <b class="num">{g.text}</b>
+        </a>
+      ))}
+    </div>
+  );
+}
+
 function Goals() {
   const d = derived.value;
   const p = profile.value;
@@ -503,42 +593,55 @@ function Goals() {
   const proteinGoal = d.goals.proteinG;
   const waterGoal = d.goals.waterMl;
 
-  const rings: Ring[] = [
+  const goals: Goal[] = [
     {
+      key: 'push',
       label: text.goalPush,
       value: pushGoal ? pushToday : pushToday > 0 ? 1 : 0,
       max: pushGoal || 1,
       color: 'var(--accent)',
       text: pushGoal ? `${num(pushToday)} / ${num(pushGoal)}` : pushToday ? num(pushToday) : text.noPushGoal,
+      art: 'dumbbell',
+      to: href('zaehler'),
+      free: !pushGoal,
     },
     {
+      key: 'move',
       label: text.goalMove,
       value: minutes,
       max: moveGoal,
       color: 'var(--green)',
       text: `${num(minutes)} / ${moveGoal} min`,
+      art: 'run',
+      to: href('ausdauer'),
     },
   ];
   if (p.foodEnabled) {
-    rings.push({
+    goals.push({
+      key: 'protein',
       label: text.goalProtein,
       value: protein,
       max: proteinGoal,
       color: 'var(--yellow)',
       text: `${num(protein)} / ${num(proteinGoal)} g`,
+      art: 'food',
+      to: href('essen'),
     });
-    rings.push({
+    goals.push({
+      key: 'water',
       label: text.goalWater,
       value: water,
       max: waterGoal,
       color: 'var(--steel)',
       text: `${num(water / 1000, 1)} / ${num(waterGoal / 1000, 1)} l`,
+      art: 'water',
+      to: href('essen', { show: 'water' }),
     });
   }
   return (
     <Section title={text.goals}>
-      <div class="panel">
-        <Rings rings={rings} />
+      <div class="panel hm-goals-panel">
+        <GoalRing goals={goals} />
         <GoalNotes food={p.foodEnabled} pushPlan={pushDay} />
       </div>
     </Section>
@@ -584,16 +687,16 @@ function Jumps() {
   const c = d.challenge;
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return (
-    <div class="jumps">
-      <button type="button" class="jump" onClick={() => go('quests')}>
-        <Icon name="check" size={18} />
+    <div class="hm-jumps">
+      <button type="button" class="hm-jump" onClick={() => go('quests')}>
+        <Art name="target" size={28} />
         <span>{text.quests}</span>
         <b class="num">
           {d.quests.filter((q) => q.done).length}/{d.quests.length}
         </b>
       </button>
-      <button type="button" class="jump" onClick={() => go('wochenziel')}>
-        <Icon name="trophy" size={18} />
+      <button type="button" class="hm-jump" onClick={() => go('wochenziel')}>
+        <Art name="trophy" size={28} />
         <span>{text.jumpWeek}</span>
         <b class="num">{Math.min(100, Math.round((c.progress / c.target) * 100))} %</b>
       </button>
@@ -601,63 +704,266 @@ function Jumps() {
   );
 }
 
-function Quests() {
-  const d = derived.value;
-  const c = d.challenge;
+/** The two things a push-up fan does most, as big keys that sink when pressed. */
+function Actions() {
+  const press = (event: MouseEvent) => {
+    unlockAudio();
+    haptics.tap();
+    burstAt(event.clientX, event.clientY);
+  };
   return (
-    <>
-      <span id="quests" class="anchor" />
-      <Section title={text.quests}>
-        <ul class="quests">
-          {d.quests.map((q) => (
-            <li key={q.id} class={q.done ? 'done' : ''}>
-              <span class="quest-check" aria-hidden="true">
-                {q.done && <Icon name="check" size={18} />}
-              </span>
-              <div class="grow">
-                <p>{questText[q.id](q.target)}</p>
-                <Meter value={q.progress} max={q.target} tone={q.done ? 'good' : 'accent'} label={questText[q.id](q.target)} />
-              </div>
-              <span class="muted tiny">{text.xpGain(GAME.xp.quest)}</span>
-            </li>
-          ))}
-        </ul>
-      </Section>
-      <div id="wochenziel" class={`panel challenge${c.done ? ' tone-good' : ''}`}>
-        <div class="row between">
-          <p class="small muted">{text.challenge}</p>
-          <span class="muted tiny">{text.xpGain(GAME.xp.weeklyChallenge)}</span>
-        </div>
-        <p class="lead">{challengeText[c.id](c.target)}</p>
-        <Meter value={c.progress} max={c.target} tone={c.done ? 'good' : 'accent'} shine label={challengeText[c.id](c.target)} />
-        <p class="small muted num">
-          {c.id === 'weekPlank' ? `${num(c.progress / 60, 1)} / ${num(c.target / 60)} min` : `${num(c.progress, c.id === 'weekKm' ? 1 : 0)} / ${num(c.target)}`}
-        </p>
-      </div>
-    </>
+    <div class="hm-actions">
+      <a class="hm-action count" href={href('zaehler')} onClick={press}>
+        <Art name="camera" size={58} />
+        <span>{text.countSet}</span>
+      </a>
+      <a class="hm-action record" href={href('zaehler', { record: 1 })} onClick={press}>
+        <Art name="trophy" size={58} />
+        <span>{text.recordTry}</span>
+      </a>
+    </div>
   );
 }
+
+/** Picture, colour group and the place where each quest gets done. */
+const QUEST_LOOK: Record<QuestId, { art: string; care?: boolean; to: () => string }> = {
+  pushTotal: { art: 'dumbbell', to: () => href('zaehler') },
+  pushLight: { art: 'bolt', to: () => href('zaehler') },
+  plankTotal: { art: 'timer', to: () => href('ueben', { id: 'plank' }) },
+  moveMinutes: { art: 'run', to: () => href('ausdauer') },
+  protein: { art: 'food', care: true, to: () => href('essen') },
+  water: { art: 'water', care: true, to: () => href('essen', { show: 'water' }) },
+  logMeals: { art: 'lunch', care: true, to: () => href('essen', { add: 1 }) },
+  mobility: { art: 'moon', to: () => href('player', { w: 'mobility' }) },
+  quality: { art: 'camera', to: () => href('zaehler') },
+  weigh: { art: 'scale', care: true, to: () => href('essen', { body: 1 }) },
+};
+
+function questCount(q: Quest): string | undefined {
+  const done = Math.min(q.progress, q.target);
+  switch (q.id) {
+    case 'water':
+      return `${num(done / 1000, 2)} / ${num(q.target / 1000, 2)} l`;
+    case 'plankTotal':
+      return `${num(done / 60, 1)} / ${num(q.target / 60, 1)} min`;
+    case 'protein':
+      return `${num(Math.floor(done))} / ${num(q.target)} g`;
+    case 'mobility':
+    case 'quality':
+    case 'weigh':
+      return undefined;
+    default:
+      return `${num(Math.floor(done))} / ${num(q.target)}`;
+  }
+}
+
+function QuestCard({ quest, day }: { quest: Quest; day: string }) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  // 'wait': done but not yet looked at, so the seal is still to come.
+  const [claim, setClaim] = useState<'wait' | 'play' | 'seen'>();
+  const look = QUEST_LOOK[quest.id];
+  const ratio = quest.target > 0 ? Math.min(1, quest.progress / quest.target) : 0;
+
+  useEffect(() => {
+    setClaim(undefined);
+    if (!quest.done) return;
+    const key = `quest-claimed-${day}-${quest.id}`;
+    let observer: IntersectionObserver | undefined;
+    let gone = false;
+    void getMeta<boolean>(key).then((seen) => {
+      if (gone) return;
+      if (seen) return setClaim('seen');
+      setClaim('wait');
+      // The stamp lands when the card is really on screen.
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry?.isIntersecting) return;
+          observer?.disconnect();
+          setClaim('play');
+          void setMeta(key, true);
+          const box = ref.current!.getBoundingClientRect();
+          setTimeout(() => {
+            burstAt(box.left + box.width / 2, box.top + box.height * 0.35, 18);
+            sounds.success();
+          }, 260);
+        },
+        { threshold: 0.9 },
+      );
+      observer.observe(ref.current!);
+    });
+    return () => {
+      gone = true;
+      observer?.disconnect();
+    };
+  }, [quest.done, quest.id, day]);
+
+  const count = questCount(quest);
+  return (
+    <a ref={ref} class={`hm-quest${look.care ? ' care' : ''}${quest.done ? ' done' : ''}${claim ? ` ${claim}` : ''}`} href={look.to()}>
+      <span class="hm-medal">
+        <svg viewBox="0 0 72 72" aria-hidden="true">
+          <circle cx="36" cy="36" r="32" class="hm-medal-track" />
+          <circle cx="36" cy="36" r="32" class="hm-medal-fill" pathLength="100" stroke-dashoffset={100 * (1 - ratio)} visibility={ratio > 0 ? undefined : 'hidden'} transform="rotate(-90 36 36)" />
+        </svg>
+        <Art name={look.art} size={48} />
+        {quest.done && (
+          <i class="hm-seal" aria-hidden="true">
+            <Icon name="check" size={20} />
+          </i>
+        )}
+      </span>
+      <span class="hm-quest-text">{questText[quest.id](quest.target)}</span>
+      {count && !quest.done && <span class="hm-quest-count num">{count}</span>}
+      {quest.done && <span class="hm-quest-count ok">{text.questDone}</span>}
+      <span class="hm-quest-xp num">{text.xpGain(GAME.xp.quest)}</span>
+    </a>
+  );
+}
+
+function Quests() {
+  const d = derived.value;
+  const done = d.quests.filter((q) => q.done).length;
+  const all = done === d.quests.length;
+  return (
+    <section class="section hm-quests-section" id="quests">
+      <div class="section-head">
+        <h3>{text.quests}</h3>
+        <span class="hm-pips" aria-label={`${done}/${d.quests.length}`}>
+          {d.quests.map((q, i) => (
+            <i key={q.id} class={i < done ? 'on' : ''} />
+          ))}
+        </span>
+      </div>
+      <div class="hm-quests">
+        {d.quests.map((q) => (
+          <QuestCard key={`${d.today}-${q.id}`} quest={q} day={d.today} />
+        ))}
+      </div>
+      {all && <p class="hm-quests-all">{text.questsAll(GAME.xp.quest * d.quests.length)}</p>}
+    </section>
+  );
+}
+
+function Challenge() {
+  const d = derived.value;
+  const c = d.challenge;
+  const name = challengeText[c.id](c.target);
+  const ratio = c.target > 0 ? Math.min(1, c.progress / c.target) : 0;
+  // Training days come in whole steps; the other goals get quarters.
+  const steps = c.id === 'weekDays' ? c.target : 4;
+  const art = `url(${import.meta.env.BASE_URL}art/scene/week.webp)`;
+  return (
+    <div id="wochenziel" class={`hm-week-goal${c.done ? ' done' : ''}`} style={{ '--art': art }}>
+      <div class="hm-banner-top">
+        <p class="hm-banner-name">{text.challenge}</p>
+        <span class="hm-xp-tag num">{text.xpGain(GAME.xp.weeklyChallenge)}</span>
+      </div>
+      <p class="hm-week-title">{name}</p>
+      <div class="hm-bar-row">
+        <div class="hm-bar" style={{ '--steps': steps }} role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={Math.round(c.target)} aria-valuenow={Math.round(Math.min(c.progress, c.target))}>
+          <i style={{ width: `${ratio * 100}%` }} />
+        </div>
+        <Art name="trophy" size={40} class="hm-bar-prize" />
+      </div>
+      <p class="hm-week-foot num">
+        <b>{c.id === 'weekPlank' ? `${num(c.progress / 60, 1)} / ${num(c.target / 60)} min` : `${num(c.progress, c.id === 'weekKm' ? 1 : 0)} / ${num(c.target)}`}</b>
+        <span>{c.done ? text.questDone : text.daysLeft(7 - weekday(d.today))}</span>
+      </p>
+    </div>
+  );
+}
+
+/** Camps of the level map, from the valley to the summit: one for the start and one per milestone. */
+const CAMPS: [number, number][] = [
+  [20, 184],
+  [92, 170],
+  [166, 184],
+  [244, 172],
+  [310, 134],
+  [236, 110],
+  [160, 124],
+  [82, 110],
+  [34, 62],
+  [134, 40],
+  [268, 42],
+];
+const STOPS: readonly number[] = [0, ...GAME.milestones];
+
+/** Smooth curve from camp i to the next (Catmull-Rom as a cubic). */
+function leg(i: number): [number, number][] {
+  const p = (k: number) => CAMPS[Math.max(0, Math.min(CAMPS.length - 1, k))]!;
+  const [a, b, c, e] = [p(i - 1), p(i), p(i + 1), p(i + 2)];
+  return [b, [b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6], [c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6], c];
+}
+const legPath = (i: number) => {
+  const [a, b, c, e] = leg(i);
+  return `M${a} C${b} ${c} ${e}`;
+};
+const onLeg = (i: number, t: number): [number, number] => {
+  const [a, b, c, e] = leg(i);
+  const u = 1 - t;
+  const mix = (k: 0 | 1) => u * u * u * a![k] + 3 * u * u * t * b![k] + 3 * u * t * t * c![k] + t * t * t * e![k];
+  return [mix(0), mix(1)];
+};
 
 function Road() {
   const d = derived.value;
   const record = d.stats.record;
+  const camp = STOPS.reduce((best, stop, i) => (record >= stop ? i : best), 0);
+  const part = camp < STOPS.length - 1 ? (record - STOPS[camp]!) / (STOPS[camp + 1]! - STOPS[camp]!) : 0;
+  const [x, y] = part > 0 ? onLeg(camp, part) : CAMPS[camp]!;
+  const art = `url(${import.meta.env.BASE_URL}art/scene/road100.webp)`;
   return (
     <Section title={text.road}>
-      <a class="road" href={href('fortschritt')}>
-        <PlateDial value={record} label={`${text.record}: ${record} / 100`} size={230}>
-          <b class="plate-number">
+      <a class="hm-road" href={href('fortschritt')}>
+        <div class="hm-road-art" style={{ '--art': art }}>
+          <b class="hm-road-record">
             <CountUp value={record} duration={900} />
           </b>
-          <span class="plate-caption">{record > 0 ? text.record : text.noRecord}</span>
-        </PlateDial>
-        <p class="center">
-          {record >= 100 ? text.goalReached : d.nextMilestone ? text.nextMilestone(d.nextMilestone, d.nextMilestone - record) : ''}
-        </p>
-        <Climb record={record} />
+          <span>{record > 0 ? text.record : text.noRecord}</span>
+          <strong>{record >= 100 ? text.goalReached : d.nextMilestone ? text.nextMilestone(d.nextMilestone, d.nextMilestone - record) : ''}</strong>
+        </div>
+        <svg class="hm-map" viewBox="0 0 340 208" role="img" aria-label={`${text.climb}: ${record} / 100`}>
+          <path class="hm-hill far" d="M0 208 V150 L56 96 L92 128 L168 58 L214 104 L282 18 L340 82 V208 Z" />
+          <path class="hm-hill near" d="M0 208 V190 L70 142 L130 188 L214 134 L276 176 L340 140 V208 Z" />
+          {CAMPS.slice(1).map((_, i) => (
+            <g key={i}>
+              <path class="hm-trail" d={legPath(i)} />
+              {(i < camp || (i === camp && part > 0)) && <path class="hm-walked" d={legPath(i)} pathLength="100" stroke-dasharray={`${i < camp ? 100 : part * 100} 100`} style={{ animationDelay: `${i * 90}ms` }} />}
+            </g>
+          ))}
+          {CAMPS.map(([cx, cy], i) => {
+            const stop = STOPS[i]!;
+            const reached = record >= stop;
+            const top = stop === 100;
+            if (!i) return <circle key={stop} class="hm-start" cx={cx} cy={cy} r="5" />;
+            return (
+              <g key={stop} class={`hm-camp${reached ? ' reached' : ''}${i === camp + 1 ? ' next' : ''}${top ? ' top' : ''}`}>
+                {i === camp + 1 && <circle class="hm-camp-pulse" cx={cx} cy={cy} r={top ? 19 : 14} />}
+                <circle class="hm-camp-dot" cx={cx} cy={cy} r={top ? 19 : 14} />
+                <text x={cx} y={cy + 4.5} text-anchor="middle">
+                  {stop}
+                </text>
+                {top && <image href={`${import.meta.env.BASE_URL}art/ic/trophy.webp`} x={cx + 18} y={cy - 28} width="40" height="40" />}
+              </g>
+            );
+          })}
+          <g class="hm-you" style={{ transform: `translate(${x}px, ${y - (camp > 0 && part === 0 ? 14 : 4)}px)` }}>
+            <g class="hm-you-hop">
+              <path d="M0 0 C-3 -7 -13 -11 -13 -21 A13 13 0 1 1 13 -21 C13 -11 3 -7 0 0 Z" />
+              <text y="-17" text-anchor="middle">
+                {text.you}
+              </text>
+            </g>
+          </g>
+        </svg>
       </a>
     </Section>
   );
 }
+
+/** What each kind of day looks like in the week strip. */
+const DAY_ART: Record<DayPlanType, string> = { push: 'dumbbell', core: 'shield', body: 'bolt', hiit: 'flame', run: 'run', mobility: 'sparkles', rest: 'moon' };
 
 function Week() {
   const d = derived.value;
@@ -670,17 +976,24 @@ function Week() {
         </a>
       }
     >
-      <a class="week-strip" href={href('plan')}>
+      <a class="hm-week" href={href('plan')}>
         {d.week.map((day) => {
           const trained = d.stats.activeDays.has(day.day);
           const past = day.day < d.today;
           const planned = day.type !== 'rest' && day.type !== 'mobility';
           const status = trained ? 'done' : day.day === d.today ? 'today' : past && planned ? 'missed' : planned ? 'planned' : 'rest';
           return (
-            <div key={day.day} class={`week-day ${status}${day.day === d.today ? ' current' : ''}`}>
-              <span class="tiny">{WEEKDAYS_SHORT[weekday(day.day)]}</span>
-              <span class="week-mark">{trained ? <Icon name="check" size={16} /> : <i />}</span>
-              <span class="tiny muted">{dayType[day.type].short}</span>
+            <div key={day.day} class={`hm-day ${status}${day.day === d.today ? ' current' : ''}`}>
+              <span class="hm-day-name">{WEEKDAYS_SHORT[weekday(day.day)]}</span>
+              <span class="hm-day-mark">
+                <Art name={DAY_ART[day.type]} size={28} />
+                {trained && (
+                  <i>
+                    <Icon name="check" size={11} />
+                  </i>
+                )}
+              </span>
+              <span class="hm-day-type">{dayType[day.type].short}</span>
             </div>
           );
         })}
@@ -701,7 +1014,7 @@ function Report() {
   return (
     <>
       <div class="panel row between tone-accent">
-        <div>
+        <div class="grow">
           <p class="lead">{text.report}</p>
           <p class="muted small">
             {num(week.pushups)} {report.pushups as string}
@@ -717,6 +1030,14 @@ function Report() {
         >
           {text.reportOpen}
         </Button>
+        <IconButton
+          icon="close"
+          label={common.close}
+          onClick={() => {
+            void setMeta('reportSeen', addDays(week.to, 1));
+            setSeen(addDays(week.to, 1));
+          }}
+        />
       </div>
       {open && <ReportSheet initial={{ kind: 'week', start: week.from }} onClose={() => setOpen(false)} />}
     </>
@@ -736,19 +1057,16 @@ export function HomePage() {
       <TodayHero />
       <Jumps />
       <ArenaEntry />
-      <div class="grid-2">
-        <Button href={href('zaehler')} icon="camera" class="tall">
-          {text.countSet}
-        </Button>
-        <Button href={href('zaehler', { record: 1 })} icon="trophy" class="tall">
-          {text.recordTry}
-        </Button>
-      </div>
+      <PetCard />
+      <AlarmCard />
+      <Actions />
       <MicroSets />
+      <MuscleCard />
       <Goals />
+      <Quests />
+      <Challenge />
       <Week />
       <Road />
-      <Quests />
     </main>
   );
 }

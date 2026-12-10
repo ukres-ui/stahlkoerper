@@ -12,7 +12,7 @@ import { textFile } from '../../services/share';
 import { haptics } from '../../services/haptics';
 import { sounds } from '../../services/audio';
 import { Banner, Button, Chips, Field, IconButton, Page, Section, Segmented } from '../components/base';
-import { Sheet, toast, confirmDialog } from '../components/overlay';
+import { Sheet, toast, confirmDialog, undoToast } from '../components/overlay';
 import { Icon, type IconName } from '../design/icons';
 import { saveFiles } from '../share/save';
 
@@ -37,6 +37,7 @@ export function PlanPage() {
   const [from, setFrom] = useState(d.today);
   const [to, setTo] = useState(addDays(d.today, 7));
 
+  const covered = state.vacations.some((v) => v.from <= from && v.to >= to);
   const monday = addDays(weekStart(d.today), which === 'next' ? 7 : 0);
   const week = planWeek(state, monday);
   const warnings = [...new Set(planWarnings(week).map((w) => w.kind))];
@@ -57,7 +58,7 @@ export function PlanPage() {
     if (d.stats.activeDays.has(day.day)) return 'done';
     if (day.day === d.today) return 'today';
     if (day.type === 'rest' || day.type === 'mobility') return 'rest';
-    if (day.day < d.today) return day.day >= state.programStart ? 'missed' : 'rest';
+    if (day.day < d.today) return day.day >= state.programStart ? 'missed' : 'before';
     return 'planned';
   };
 
@@ -134,10 +135,12 @@ export function PlanPage() {
         <Button
           variant="quiet"
           icon="repeat"
-          onClick={() => {
-            const overrides = { ...state.overrides };
+          onClick={async () => {
+            const before = state.overrides;
+            const overrides = { ...before };
             for (const day of week) delete overrides[day.day];
-            void savePlan({ overrides });
+            await savePlan({ overrides });
+            undoToast(text.resetDone, () => savePlan({ overrides: before }));
           }}
         >
           {text.reset}
@@ -166,19 +169,29 @@ export function PlanPage() {
           </div>
           <Button
             block
-            icon="sun"
-            disabled={to < from}
+            icon={covered ? 'check' : 'sun'}
+            disabled={to < from || covered}
             onClick={async () => {
-              await savePlan({ vacations: [...state.vacations, { from, to }].sort((a, b) => (a.from < b.from ? -1 : 1)) });
+              // Ranges lying inside the new one are replaced, not listed twice.
+              const others = state.vacations.filter((v) => !(v.from >= from && v.to <= to));
+              await savePlan({ vacations: [...others, { from, to }].sort((a, b) => (a.from < b.from ? -1 : 1)) });
               toast(common.saved);
             }}
           >
-            {text.addVacation}
+            {covered ? text.vacationSet : text.addVacation}
           </Button>
           {state.vacations.map((v) => (
             <div key={v.from + v.to} class="row between">
               <span class="num">{text.range(date(v.from), date(v.to))}</span>
-              <Button small variant="quiet" onClick={() => void savePlan({ vacations: state.vacations.filter((x) => x !== v) })}>
+              <Button
+                small
+                variant="quiet"
+                onClick={async () => {
+                  const before = state.vacations;
+                  await savePlan({ vacations: before.filter((x) => x !== v) });
+                  undoToast(common.deleted, () => savePlan({ vacations: before }));
+                }}
+              >
                 {text.removeVacation}
               </Button>
             </div>

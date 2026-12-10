@@ -21,7 +21,7 @@ import { arenaStory } from '../../i18n/arena-story.de';
 import { arenaUi as text } from '../../i18n/arena.de';
 import { common } from '../../i18n/de';
 import { num } from '../../i18n/format';
-import { Icon } from '../design/icons';
+import { Art, Icon } from '../design/icons';
 import { Embers } from '../fx/Embers';
 import { RankCrest, tierColor } from './Crest';
 import { MinionArt } from './Minions';
@@ -211,34 +211,10 @@ function LeagueStrip() {
 }
 
 const EMBLEMS: Record<'world' | 'bots' | 'history' | 'titles', JSX.Element> = {
-  world: (
-    <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-      <circle cx="20" cy="20" r="13" />
-      <ellipse cx="20" cy="20" rx="5.500" ry="13" />
-      <path d="M8 15 H32 M8 25 H32" />
-    </g>
-  ),
-  bots: (
-    <g fill="currentColor">
-      <path d="M10 15 q0-7 7-7 h6 q7 0 7 7 v8 q0 9-10 9 t-10-9 Z" opacity="0.35" />
-      <path d="M13 17 h6 v4 h-6 Z M21 17 h6 v4 h-6 Z M15 26 h10 v3 H15 Z" />
-      <rect x="18.500" y="3" width="3" height="6" rx="1.5" />
-    </g>
-  ),
-  history: (
-    <g fill="currentColor">
-      <path d="M10 7 h17 q4 0 4 4 v1 H14 v19 q0 3-3 3 t-3-3 V11 q0-4 2-4 Z" opacity="0.35" />
-      <path d="M14 12 h17 v19 q0 3-3 3 H11 q3 0 3-3 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
-      <path d="M18 19 h9 M18 25 h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
-    </g>
-  ),
-  titles: (
-    <g fill="currentColor">
-      <rect x="8" y="6" width="24" height="3.5" rx="1.7" />
-      <path d="M11 10 H29 V34 L20 28 L11 34 Z" opacity="0.35" />
-      <path d="M20 13 l2.200 4.500 5 .7-3.600 3.500.9 5-4.500-2.400-4.500 2.400.9-5-3.600-3.500 5-.7 Z" />
-    </g>
-  ),
+  world: <Art name="map" size={50} />,
+  bots: <img class="ic3d" src={`${import.meta.env.BASE_URL}art/smith/bot.webp`} width="52" height="52" alt="" draggable={false} />,
+  history: <Art name="history" size={48} />,
+  titles: <Art name="medal" size={50} />,
 };
 
 function Rack() {
@@ -255,9 +231,7 @@ function Rack() {
       {items.map((it, i) => (
         <a key={it.view} href={href('arena', { view: it.view })} style={css({ '--i': i })} onClick={(e) => strike(e, 8)}>
           <span class="ar-coin">
-            <svg viewBox="0 0 40 40" width="44" height="44" aria-hidden="true">
-              {it.art}
-            </svg>
+            {it.art}
             {it.count !== undefined && <b class="num">{it.count}</b>}
           </span>
           <span>{it.label}</span>

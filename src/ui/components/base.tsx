@@ -62,6 +62,7 @@ export function IconButton({
   filled,
   pressed,
   size,
+  disabled,
 }: {
   icon: IconName;
   label: string;
@@ -70,6 +71,7 @@ export function IconButton({
   filled?: boolean;
   pressed?: boolean;
   size?: number;
+  disabled?: boolean;
 }) {
   const cls = `icon-btn${filled ? ' filled' : ''}`;
   const handle = () => {
@@ -81,7 +83,7 @@ export function IconButton({
       <Icon name={icon} size={size} />
     </a>
   ) : (
-    <button type="button" class={cls} aria-label={label} aria-pressed={pressed} onClick={handle}>
+    <button type="button" class={cls} aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={handle}>
       <Icon name={icon} size={size} />
     </button>
   );

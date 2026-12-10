@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type * as Leaflet from 'leaflet';
 import { profile } from '../../data/store';
 import { distanceM } from '../../domain/geo';
+import { cardioUi } from '../../i18n/cardio.de';
+import { calm, loadLeaflet, osmTiles } from '../cardio/leaflet';
 import { headingDeg, heatColor, kmMarks, pacePieces, type LatLon, type TimedPoint } from '../../domain/route-map';
 import { km } from '../../i18n/format';
 import { map as text } from '../../i18n/map.de';
@@ -13,7 +15,6 @@ import { Icon } from '../design/icons';
 import { RouteView } from './RouteView';
 import '../design/map.css';
 
-const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const LIVE_ZOOM = 16;
 const FIT = { padding: [30, 30] as [number, number], maxZoom: 17, animate: false };
 
@@ -21,9 +22,11 @@ interface Props {
   points: [number, number][];
   /** The full recording with times. Adds pace colours and exact kilometre marks. */
   track?: readonly TimedPoint[];
-  height?: number;
+  height?: number | string;
   /** Running recording: follows the newest point and shows the heading. */
   live?: boolean;
+  /** Draws the finished route once from start to finish, with a button to watch it again. */
+  replay?: boolean;
 }
 
 interface Kit {
@@ -38,11 +41,10 @@ interface Kit {
   bounds?: Leaflet.LatLngBounds;
   drawn: string;
   markCount: number;
+  frame?: number;
 }
 
-const calm = () => document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-export function MapView({ points, track, height = 260, live }: Props) {
+export function MapView({ points, track, height = 260, live, replay }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const kit = useRef<Kit>();
   const [ready, setReady] = useState(false);
@@ -50,18 +52,21 @@ export function MapView({ points, track, height = 260, live }: Props) {
   const [offline, setOffline] = useState(false);
   const [free, setFree] = useState(false);
   const [paced, setPaced] = useState(false);
+  const [again, setAgain] = useState(0);
+  const counter = useRef<HTMLSpanElement>(null);
+  const size = typeof height === 'number' ? `${height}px` : height;
 
   const show = !profile.value.mapOff && !failed && points.length >= (live ? 1 : 2);
   const line: readonly LatLon[] = track && track.length >= 2 ? track : points.map(([lat, lon]) => ({ lat, lon }));
   const end = line[line.length - 1];
-  const key = `${line.length}:${end?.lat},${end?.lon}:${live ? 1 : 0}`;
+  const key = `${line.length}:${end?.lat},${end?.lon}:${live ? 1 : 0}:${again}`;
 
   useEffect(() => {
     if (!show) return;
     let cancelled = false;
     let stop = () => {};
     void (async () => {
-      const [{ default: L }] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]);
+      const L = await loadLeaflet();
       if (cancelled || !box.current) return;
       const map = L.map(box.current, {
         attributionControl: false,
@@ -74,20 +79,8 @@ export function MapView({ points, track, height = 260, live }: Props) {
         keyboard: false,
         minZoom: 5,
       });
-      L.control.attribution({ prefix: false }).addTo(map);
       let loaded = 0;
-      const tiles = L.tileLayer(TILES, {
-        maxZoom: 19,
-        attribution: `<a href="${text.creditUrl}" target="_blank" rel="noopener noreferrer">${text.credit}</a>`,
-        // CORS responses can be cached by the service worker at their real size (opaque ones count as several MB each).
-        crossOrigin: 'anonymous',
-        // The tile server asks for a referrer; send the origin only, never the path.
-        referrerPolicy: 'strict-origin-when-cross-origin',
-        // Be gentle with the free tile server: load when the map rests and keep few spare tiles.
-        updateWhenIdle: true,
-        updateWhenZooming: false,
-        keepBuffer: 1,
-      });
+      const tiles = osmTiles(L, map);
       tiles.on('tileload', () => {
         loaded++;
         setOffline(false);
@@ -95,7 +88,6 @@ export function MapView({ points, track, height = 260, live }: Props) {
       tiles.on('tileerror', () => {
         if (!loaded) setOffline(true);
       });
-      tiles.addTo(map);
       const online = () => tiles.redraw();
       window.addEventListener('online', online);
       const k: Kit = { L, map, tiles, route: L.layerGroup().addTo(map), marks: L.layerGroup().addTo(map), drawn: '', markCount: -1 };
@@ -108,6 +100,7 @@ export function MapView({ points, track, height = 260, live }: Props) {
       stop = () => {
         observer.disconnect();
         window.removeEventListener('online', online);
+        if (k.frame) cancelAnimationFrame(k.frame);
         map.remove();
       };
       setReady(true);
@@ -163,23 +156,75 @@ export function MapView({ points, track, height = 260, live }: Props) {
       return;
     }
 
-    k.route.clearLayers();
-    k.markCount = -1;
-    const casing = L.polyline(latlngs, { className: 'rmap-casing', weight: 9, interactive: false }).addTo(k.route);
-    const pieces = track && track.length >= 2 ? pacePieces(track) : [];
-    const colourful = pieces.length >= 4 && pieces.some((p) => p.heat !== pieces[0]!.heat);
-    if (colourful) {
-      for (const p of pieces) L.polyline(latlngs.slice(p.from, p.to + 1), { className: 'rmap-line', color: heatColor(p.heat), weight: 5, interactive: false }).addTo(k.route);
-    } else {
-      L.polyline(latlngs, { className: 'rmap-line solid', weight: 5, interactive: false }).addTo(k.route);
-    }
-    setPaced(colourful);
-    drawMarks();
-    // Finish first and larger, start on top and smaller: on a loop both stay visible.
-    pin(end, 'finish', text.finish, '', 26).addTo(k.route);
-    pin(line[0]!, 'start', text.start, '', 16).addTo(k.route);
-    k.bounds = casing.getBounds();
+    if (k.frame) cancelAnimationFrame(k.frame);
+    k.frame = undefined;
+    const finish = () => {
+      k.frame = undefined;
+      k.route.clearLayers();
+      k.marks.clearLayers();
+      k.markCount = -1;
+      L.polyline(latlngs, { className: 'rmap-casing', weight: 9, interactive: false }).addTo(k.route);
+      const pieces = track && track.length >= 2 ? pacePieces(track) : [];
+      const colourful = pieces.length >= 4 && pieces.some((p) => p.heat !== pieces[0]!.heat);
+      if (colourful) {
+        for (const p of pieces) L.polyline(latlngs.slice(p.from, p.to + 1), { className: 'rmap-line', color: heatColor(p.heat), weight: 5, interactive: false }).addTo(k.route);
+      } else {
+        L.polyline(latlngs, { className: 'rmap-line solid', weight: 5, interactive: false }).addTo(k.route);
+      }
+      setPaced(colourful);
+      drawMarks();
+      // Finish first and larger, start on top and smaller: on a loop both stay visible.
+      pin(end, 'finish', text.finish, '', 26).addTo(k.route);
+      pin(line[0]!, 'start', text.start, '', 16).addTo(k.route);
+      if (counter.current) counter.current.hidden = true;
+    };
+    k.bounds = L.latLngBounds(latlngs);
     map.fitBounds(k.bounds, FIT);
+    if (!replay || calm()) return finish();
+
+    // Replay: the line grows along its length while the distance counts up.
+    const along = [0];
+    for (let i = 1; i < line.length; i++) along.push(along[i - 1]! + distanceM(line[i - 1]!, line[i]!));
+    const total = along[along.length - 1]!;
+    if (total <= 0) return finish();
+    k.route.clearLayers();
+    k.marks.clearLayers();
+    k.markCount = -1;
+    setPaced(false);
+    const marks = kmMarks(line);
+    let shown = 0;
+    const casing = L.polyline([latlngs[0]!], { className: 'rmap-casing', weight: 9, interactive: false }).addTo(k.route);
+    const grow = L.polyline([latlngs[0]!], { className: 'rmap-line solid', weight: 5, interactive: false }).addTo(k.route);
+    pin(line[0]!, 'start', text.start, '', 16).addTo(k.route);
+    const runner = pin(line[0]!, 'runner', '', '', 20).addTo(k.route);
+    const length = Math.min(5200, 2200 + total / 3);
+    let began: number | undefined;
+    const step = (now: number) => {
+      began ??= now + 350;
+      const t = Math.min(1, Math.max(0, (now - began) / length));
+      const done = total * (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+      let i = 1;
+      while (i < line.length - 1 && along[i]! < done) i++;
+      const part = Math.min(1, Math.max(0, (done - along[i - 1]!) / (along[i]! - along[i - 1]! || 1)));
+      const a = line[i - 1]!;
+      const b = line[i]!;
+      const head: [number, number] = [a.lat + (b.lat - a.lat) * part, a.lon + (b.lon - a.lon) * part];
+      const path = [...latlngs.slice(0, i), head];
+      casing.setLatLngs(path);
+      grow.setLatLngs(path);
+      runner.setLatLng(head);
+      while (shown < marks.length && marks[shown]!.km * 1000 <= done) {
+        const m = marks[shown++]!;
+        pin(m, 'km pop', text.km(m.km), String(m.km)).addTo(k.route);
+      }
+      if (counter.current) {
+        counter.current.hidden = false;
+        counter.current.textContent = km(done);
+      }
+      if (t < 1) k.frame = requestAnimationFrame(step);
+      else finish();
+    };
+    k.frame = requestAnimationFrame(step);
   }, [ready, key]);
 
   useEffect(() => {
@@ -194,15 +239,27 @@ export function MapView({ points, track, height = 260, live }: Props) {
   }, [ready, free]);
 
   if (!show) {
-    return profile.value.mapOff || failed ? <RouteView points={points} height={height} live={live} /> : <div class="route-empty" style={{ height: `${height}px` }} />;
+    return profile.value.mapOff || failed ? (
+      <RouteView points={points} height={typeof height === 'number' ? height : 260} live={live} />
+    ) : (
+      <div class="route-empty" style={{ height: size }} />
+    );
   }
 
   let metres = 0;
   for (let i = 1; i < line.length; i++) metres += distanceM(line[i - 1]!, line[i]!);
 
   return (
-    <div class={`rmap${live ? ' live' : ''}${free ? ' free' : ''}`} style={{ height: `${height}px` }} role="group" aria-label={live ? text.liveLabel : text.label(km(metres))}>
+    <div class={`rmap${live ? ' live' : ''}${free ? ' free' : ''}`} style={{ height: size }} role="group" aria-label={live ? text.liveLabel : text.label(km(metres))}>
       <div ref={box} class="rmap-canvas" />
+      {replay && !live && (
+        <>
+          <span ref={counter} class="rmap-count num" hidden />
+          <button type="button" class="rmap-lock rmap-again" aria-label={cardioUi.mapReplay} title={cardioUi.mapReplay} onClick={() => setAgain((n) => n + 1)}>
+            <Icon name="repeat" size={20} />
+          </button>
+        </>
+      )}
       {offline && (
         <span class="rmap-note" role="status">
           {text.offline}

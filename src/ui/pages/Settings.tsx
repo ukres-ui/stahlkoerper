@@ -13,6 +13,7 @@ import { date, grams, kcal, num, time } from '../../i18n/format';
 import { map as mapText } from '../../i18n/map.de';
 import { href, navigate, route } from '../../app/router';
 import { requestPersistence, storageInfo, textFile } from '../../services/share';
+import { DEFAULT_SYNC_URL } from '../../services/sync-config';
 import { sounds, unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { germanVoices, speak, unlockSpeech } from '../../services/speech';
@@ -140,7 +141,8 @@ function AccountSection() {
             </div>
           </>
         )}
-        {(!serverConfigured() || !who) && <ServerField />}
+        {/* The built-in address needs no input; a field for it would only be a puzzle. */}
+        {(!DEFAULT_SYNC_URL || !serverConfigured()) && <ServerField />}
       </div>
       {sheet && <AccountSheet initialMode={sheet} onClose={() => setSheet(undefined)} />}
       {recovery && who && <RecoverySheet name={who.name} hasKey={who.recovery} onClose={() => setRecovery(false)} />}

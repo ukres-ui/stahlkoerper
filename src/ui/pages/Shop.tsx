@@ -15,6 +15,7 @@ import { toast } from '../components/overlay';
 import { Icon } from '../design/icons';
 import { confetti, type ConfettiStyle } from '../fx/confetti';
 import { flyFunken } from '../fx/funken';
+import { useSession } from '../remember';
 import { burstAt } from '../fx/sparks';
 
 const BENCHES: readonly Bench[] = ['shield', 'accent', 'flame', 'confetti', 'title', 'sound'];
@@ -134,7 +135,7 @@ export function ShopPage() {
   const { funken } = derived.value;
   const { pieces, balance, shields } = usePieces();
   const state = profile.value.shop;
-  const [bench, setBench] = useState<Bench>('accent');
+  const [bench, setBench] = useSession<Bench>('shop-bench', 'accent');
   const [picked, setPicked] = useState<Partial<Record<Bench, string>>>({});
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const [moment, setMoment] = useState<'' | 'fly' | 'strike' | 'stamp'>('');

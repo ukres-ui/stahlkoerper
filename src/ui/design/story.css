@@ -340,23 +340,21 @@
   width: 100%;
 }
 .bz-athlete {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   max-width: 100%;
   max-height: 30vh;
-  fill: none;
-  stroke-linecap: round;
 }
-.bz-athlete .limb {
-  stroke: #a9b8cb;
+.bz-athlete-gl {
+  position: absolute;
+  inset: 0;
 }
-.bz-athlete .hot {
-  stroke: var(--accent);
-}
-.bz-athlete .skull {
-  fill: #c9d5e4;
-}
-.bz-athlete .floor {
-  stroke: var(--line-strong);
-  stroke-width: 0.025;
+.bz-athlete-gl canvas {
+  width: 100%;
+  height: 100%;
+  cursor: inherit;
 }
 .bz-stage {
   filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 40%, transparent));
@@ -388,8 +386,13 @@
 .bz-part {
   position: relative;
 }
-.bz-part > svg {
-  opacity: 0.2;
+.bz-thing {
+  display: block;
+  object-fit: contain;
+}
+.bz-part > img {
+  opacity: 0.25;
+  filter: grayscale(1);
 }
 .bz-part > span {
   position: absolute;

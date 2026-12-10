@@ -1,13 +1,15 @@
 /** GPS recording of runs, walks and rides (chapter 7.2 and 7.3). */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { profile } from '../../data/store';
+import { appData, derived, profile } from '../../data/store';
 import { clearDraft, getDraft, saveCardio, saveDraft, setFlag } from '../../data/repo';
-import { toDayKey } from '../../domain/dates';
+import { toDayKey, weekStart } from '../../domain/dates';
 import { cardioKcal, DEFAULT_WEIGHT_KG, paceSecPerKm, speedKmh } from '../../domain/energy';
 import { bestKilometre, GPS, simplify, Tracker, type GpsKind } from '../../domain/geo';
 import { parseGpx } from '../../domain/gpx';
+import { journeyAt, stopsPassed, totalKm } from '../../domain/journey';
 import type { RoutePoint } from '../../domain/types';
 import { cardio as cardioText, cardioKind, common, rpe as rpeText, run as text } from '../../i18n/de';
+import { cardioUi, journeyStops } from '../../i18n/cardio.de';
 import { clock, fixed, num, paceShort } from '../../i18n/format';
 import { back, navigate, route, setLeaveGuard } from '../../app/router';
 import { busy } from '../../app/state';
@@ -15,13 +17,22 @@ import { phoneGps, replayGps, type GeoError, type Position, type PositionSource 
 import { sounds, unlockAudio } from '../../services/audio';
 import { speak, unlockSpeech } from '../../services/speech';
 import { keepScreenOn } from '../../services/wakelock';
-import { Banner, Button, IconButton, Segmented, Stat } from '../components/base';
+import { haptics } from '../../services/haptics';
+import { Banner, Button, CountUp, IconButton, Stat } from '../components/base';
 import { confirmDialog, toast } from '../components/overlay';
 import { Countdown } from '../components/Countdown';
 import { HoldButton } from '../components/HoldButton';
 import { MapView } from '../components/MapView';
 import { NearbyMap } from '../components/NearbyMap';
 import { Icon } from '../design/icons';
+import { confetti } from '../fx/confetti';
+import { Cheer, type CheerData } from '../cardio/Cheer';
+import { weekGoalKm, weekSums } from '../cardio/goal';
+import { GoalRoad } from '../cardio/GoalRoad';
+import { LegBar } from '../cardio/Journey';
+import { KindChoice } from '../cardio/KindCards';
+import { newRecords } from '../cardio/records';
+import { Splits } from '../cardio/Splits';
 
 interface RunDraft {
   kind: GpsKind;
@@ -59,6 +70,7 @@ export function RunPage() {
   pausedRef.current = paused;
   const lastAnnounce = useRef(0);
   const saving = useRef(false);
+  const [cheer, setCheer] = useState<CheerData>();
 
   const seconds = () => (elapsed.current + (stageRef.current === 'running' && !pausedRef.current ? Date.now() - since.current : 0)) / 1000;
 
@@ -83,6 +95,37 @@ export function RunPage() {
     });
   }, []);
 
+  /** Shouts for what the last stretch has reached. Display and voice only, nothing is counted here. */
+  const celebrate = (fromM: number, toM: number, doneKm?: number, splitSec?: number) => {
+    const before = totalKm(appData.value.cardio);
+    const city = stopsPassed(before + fromM / 1000, before + toM / 1000).pop();
+    const week = weekSums(weekStart(derived.value.today)).km;
+    const goal = weekGoalKm.value;
+    const goalReached = week + fromM / 1000 < goal && week + toM / 1000 >= goal;
+    if (!city && !goalReached && doneKm === undefined) return;
+    const name = city && journeyStops[city.id].name;
+    const kmLine = doneKm === undefined ? undefined : `${cardioUi.cheerKm(doneKm)} ${cardioUi.cheerSplit(clock(splitSec!))}`;
+    const big = !!name || goalReached;
+    setCheer({
+      id: Date.now(),
+      title: name ? cardioUi.cheerCity(name) : goalReached ? cardioUi.cheerGoal : cardioUi.cheerKm(doneKm!),
+      sub: big ? kmLine : cardioUi.cheerSplit(clock(splitSec!)),
+      word: cardioUi.cheers[(doneKm ?? 0) % cardioUi.cheers.length]!,
+    });
+    // Queued behind the kilometre announcement.
+    if (name) speak(cardioUi.cheerCitySay(name), { interrupt: false });
+    if (goalReached) speak(cardioUi.cheerGoal, { interrupt: false });
+    if (big) haptics.record();
+    else haptics.success();
+    confetti({ count: big ? 110 : 45, style: 'sparks', origin: 'center' });
+  };
+
+  useEffect(() => {
+    if (!cheer) return;
+    const timer = setTimeout(() => setCheer(undefined), 4200);
+    return () => clearTimeout(timer);
+  }, [cheer]);
+
   // One position watch for the whole page: it shows signal quality and records while running.
   useEffect(() => {
     if (stage === 'summary') return;
@@ -93,15 +136,21 @@ export function RunPage() {
         if (stageRef.current !== 'running' || pausedRef.current) return;
         raw.current.push(pauseBreak.current ? { ...p, afterPause: true } : p);
         pauseBreak.current = false;
+        const before = tracker.current.state.distanceM;
+        let doneKm: number | undefined;
+        let splitSec: number | undefined;
         for (const event of tracker.current.add(p)) {
           if (event.type === 'split') {
             sounds.success();
             speak(text.announceKm(event.km!, paceShort(event.splitSec)));
+            doneKm = event.km;
+            splitSec = event.splitSec;
           }
           if (event.type === 'autoPause') speak(text.autoPaused);
           if (event.type === 'autoResume') speak(text.announceResume);
           if (event.type === 'gap') toast(text.gap);
         }
+        celebrate(before, tracker.current.state.distanceM, doneKm, splitSec);
         setTick((t) => t + 1);
       },
       (e) => setError(e),
@@ -212,7 +261,7 @@ export function RunPage() {
     // A second tap while saving would store the run twice.
     if (saving.current) return;
     saving.current = true;
-    if (total < 30 && state.distanceM < 50) {
+    if (!worthSaving) {
       toast(text.tooShort);
     } else {
       const movingSeconds = moving || Math.round(total);
@@ -250,6 +299,25 @@ export function RunPage() {
     back('ausdauer');
   };
 
+  const worthSaving = total >= 30 || state.distanceM >= 50;
+  const records =
+    stage === 'summary' && worthSaving
+      ? newRecords(appData.value.cardio, {
+          kind,
+          distanceM: Math.round(state.distanceM),
+          movingSeconds: moving || Math.round(total),
+          bestKmSec: bestKilometre(state.points),
+        })
+      : [];
+
+  useEffect(() => {
+    if (stage !== 'summary') return;
+    setCheer(undefined);
+    if (!records.length) return;
+    const timer = setTimeout(() => confetti({ count: 120 }), 500);
+    return () => clearTimeout(timer);
+  }, [stage]);
+
   const ready = accuracy !== undefined && accuracy <= GPS.readyAccuracyM;
   const averagePace = paceSecPerKm(moving, state.distanceM);
   const currentPace = tracker.current.currentPace(Date.now());
@@ -261,7 +329,7 @@ export function RunPage() {
           <IconButton icon="close" label={common.close} onClick={() => back('ausdauer')} />
           <h1>{text.title}</h1>
         </header>
-        <div class="fs-body stack enter">
+        <div class="fs-body run-ready stack enter">
           {draft && (
             <Banner
               action={
@@ -293,29 +361,19 @@ export function RunPage() {
               {text.resumeDraft}
             </Banner>
           )}
-          <h2>{text.choose}</h2>
-          <Segmented
-            label={text.choose}
-            value={kind}
-            onChange={setKind}
-            options={[
-              { value: 'run', label: cardioKind.run },
-              { value: 'walk', label: cardioKind.walk },
-              { value: 'bike', label: cardioKind.bike },
-            ]}
-          />
+          <KindChoice value={kind} onChange={setKind} label={text.choose} />
           <div class={`gps-signal${ready ? ' ready' : ''}`}>
             <div class="radar" aria-hidden="true">
               <i />
               <i />
-              <Icon name="map" size={30} />
+              <Icon name="target" size={22} />
             </div>
-            <p class="lead" aria-live="polite">
-              {error ? text.error[error] : accuracy === undefined ? text.signalWait : ready ? text.signalGood : text.signal(accuracy)}
-            </p>
-            {accuracy !== undefined && !error && <p class="muted small">{text.signal(accuracy)}</p>}
+            <div>
+              <p aria-live="polite">{error ? text.error[error] : accuracy === undefined ? text.signalWait : ready ? text.signalGood : text.signal(accuracy)}</p>
+              {ready && !error && <p class="muted small">{text.signal(accuracy)}</p>}
+            </div>
           </div>
-          <NearbyMap height={230} />
+          <NearbyMap height={270} />
           <Banner>{text.honest}</Banner>
           <details class="small muted">
             <summary>{text.simulateTitle}</summary>
@@ -376,14 +434,40 @@ export function RunPage() {
   }
 
   if (stage === 'summary') {
+    const route = simplify(state.points);
+    const doneKm = state.distanceM / 1000;
+    const weekBefore = weekSums(weekStart(derived.value.today)).km;
+    const tourBefore = totalKm(appData.value.cardio);
+    const tour = journeyAt(tourBefore + doneKm);
+    const goal = weekGoalKm.value;
     return (
-      <main class="page enter">
-        <h1>{text.summary}</h1>
-        <div class="panel">
-          <MapView points={simplify(state.points)} track={state.points} />
+      <main class="page enter run-summary">
+        <div class="done-hero" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}art/hero-run.webp)` }}>
+          <h1>{text.summary}</h1>
+          <p>
+            <b>
+              <CountUp value={doneKm} digits={2} duration={1400} />
+            </b>
+            <span>km</span>
+          </p>
         </div>
-        <div class="grid-2">
-          <Stat value={fixed(state.distanceM / 1000, 2)} label={`${text.distance} (km)`} />
+        {records.length > 0 && (
+          <ul class="records">
+            {records.map((r, i) => (
+              <li key={r.id} style={{ animationDelay: `${500 + i * 140}ms` }}>
+                <Icon name="trophy" size={28} />
+                <span>
+                  <small>{cardioUi.newRecord}</small>
+                  {cardioUi.records[r.id]}
+                </span>
+                <b class="num">{r.value}</b>
+              </li>
+            ))}
+          </ul>
+        )}
+        {worthSaving && !appData.value.cardio.some((c) => c.source === 'gps') && <Banner tone="good">{cardioUi.firstRecording}</Banner>}
+        {route.length > 1 && <MapView points={route} track={state.points} height={340} replay />}
+        <div class="grid-3 run-stats">
           <Stat value={clock(total)} label={text.time} />
           {kind === 'bike' ? (
             <Stat value={num(speedKmh(moving, state.distanceM) ?? 0, 1)} label={text.speed} />
@@ -392,6 +476,31 @@ export function RunPage() {
           )}
           <Stat value={`${num(state.elevationGainM)} m`} label={cardioText.elevation} />
         </div>
+        {state.splitsSec.length > 0 && (
+          <section class="section">
+            <h3>{cardioText.splits}</h3>
+            <Splits splits={state.splitsSec} />
+          </section>
+        )}
+        {worthSaving && (
+          <section class="section">
+            <div class="section-head">
+              <h3>{cardioUi.progress}</h3>
+              <span class="gain num">{cardioUi.plusKm(doneKm)}</span>
+            </div>
+            <div class="goal-card">
+              <p class="goal-figure">
+                <b class="num">{fixed(weekBefore + doneKm, 1)}</b>
+                <span>{cardioUi.goalOf(goal)}</span>
+              </p>
+              <GoalRoad km={weekBefore + doneKm} goal={goal} from={weekBefore} />
+            </div>
+            <div class="panel">
+              <p class="journey-next">{tour.next ? cardioUi.journeyNext(tour.toNext, journeyStops[tour.next.id].name) : cardioUi.journeyDone}</p>
+              <LegBar km={tourBefore + doneKm} from={tourBefore} />
+            </div>
+          </section>
+        )}
         <h3>{rpeText[rating ?? 0] || text.effortQuestion}</h3>
         <div class="rpe" role="group">
           {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
@@ -410,6 +519,7 @@ export function RunPage() {
     );
   }
 
+  const nextKm = Math.floor(state.distanceM / 1000) + 1;
   return (
     <main class="fullscreen run">
       <header class="page-head">
@@ -418,14 +528,23 @@ export function RunPage() {
           {error ? '!' : accuracy !== undefined ? `±${accuracy} m` : '…'}
         </span>
       </header>
-      <div class="fs-body stack">
+      <div class={`fs-body run-live${paused || state.autoPaused ? ' halted' : ''}`}>
         {error && <Banner tone="warn">{text.error[error]}</Banner>}
         <div class="run-main">
           <b class="mega">{fixed(state.distanceM / 1000, 2)}</b>
           <span class="muted">km</span>
         </div>
-        <div class="grid-3">
-          <Stat value={clock(total)} label={text.time} />
+        <div class="next-km">
+          <div class="next-km-line">
+            <i style={{ transform: `scaleX(${(state.distanceM % 1000) / 1000})` }} />
+          </div>
+          <span class="small muted num">{cardioUi.nextKm(Math.ceil(nextKm * 1000 - state.distanceM), nextKm)}</span>
+        </div>
+        <div class="run-numbers">
+          <div class="stat time">
+            <b>{clock(total)}</b>
+            <span>{text.time}</span>
+          </div>
           {kind === 'bike' ? (
             <>
               <Stat value={currentPace ? num(3600 / currentPace, 1) : '–'} label={text.speed} />
@@ -438,12 +557,10 @@ export function RunPage() {
             </>
           )}
         </div>
-        <div class="panel">
-          {points.length ? <MapView points={points} height={200} live /> : <NearbyMap height={200} />}
-        </div>
         {state.lapTimesSec.length > 0 && (
-          <p class="center muted">{text.lapSaved(state.lapTimesSec.length, clock(state.lapTimesSec[state.lapTimesSec.length - 1]!))}</p>
+          <p class="center muted small">{text.lapSaved(state.lapTimesSec.length, clock(state.lapTimesSec[state.lapTimesSec.length - 1]!))}</p>
         )}
+        <div class="run-map">{points.length ? <MapView points={points} height="100%" live /> : <NearbyMap height={190} />}</div>
       </div>
       <footer class="fs-actions row run-controls">
         <button
@@ -467,6 +584,7 @@ export function RunPage() {
           <span class="tiny muted">{text.holdStop}</span>
         </div>
       </footer>
+      {cheer && <Cheer data={cheer} kind={kind} />}
     </main>
   );
 }

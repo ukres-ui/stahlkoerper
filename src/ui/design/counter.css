@@ -188,55 +188,22 @@
 
 /* ---------- Placement drawing ---------- */
 .placement {
+  margin: var(--sp-2) 0;
+  overflow: hidden;
+  border-radius: var(--r-control);
+  /* A dark tile in both themes, like the other rendered pictures. */
+  background: radial-gradient(circle at 50% 40%, #263145, #121720 80%);
+  text-align: center;
+}
+.placement img {
+  display: block;
   width: 100%;
   height: auto;
-  margin: var(--sp-2) 0;
 }
-.placement-cone {
-  fill: color-mix(in srgb, var(--steel) 16%, transparent);
-  animation: breathe-soft 3s ease-in-out infinite;
-}
-@keyframes breathe-soft {
-  50% {
-    opacity: 0.45;
-  }
-}
-.placement-floor {
-  stroke: var(--line-strong);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.placement-phone rect {
-  fill: var(--raised);
-  stroke: var(--steel);
-  stroke-width: 2.5;
-}
-.placement-phone circle {
-  fill: var(--steel);
-}
-.placement-body {
-  transform-origin: 130px 104px;
-  animation: mini-pushup 2.6s ease-in-out infinite;
-}
-@keyframes mini-pushup {
-  50% {
-    transform: rotate(9deg);
-  }
-}
-.placement-body circle {
-  fill: var(--accent);
-}
-.placement-body path {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.placement text {
-  fill: var(--muted);
-  font-family: var(--font-body);
-  font-size: 13px;
+.placement figcaption {
+  padding-bottom: var(--sp-2);
+  color: #a9b4c4;
+  font-size: var(--fs-s);
 }
 
 /* ---------- Beat ---------- */

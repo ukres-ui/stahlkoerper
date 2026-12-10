@@ -11,6 +11,7 @@ import { Button } from '../components/base';
 import { AccountSheet } from '../components/AccountSheet';
 import { RankCrest } from './Crest';
 import { ArenaTop, Avatar, css, Hollow } from './parts';
+import { Art } from '../design/icons';
 
 type State = { kind: 'loading' | 'noAccount' | 'offline' | 'error' } | { kind: 'ok'; board: WorldRanking };
 
@@ -34,19 +35,9 @@ function useWorld() {
   return { state, retry: () => setRound((r) => r + 1) };
 }
 
-/** A globe from code for the screens without a list. */
+/** The painted world map for the screens without a list. */
 export function Globe() {
-  return (
-    <svg class="ar-globe" viewBox="0 0 120 120" width="132" height="132" aria-hidden="true">
-      <circle class="orbit" cx="60" cy="60" r="55" />
-      <circle class="ball" cx="60" cy="60" r="40" />
-      <g class="lines">
-        <ellipse class="spin" cx="60" cy="60" rx="18" ry="40" />
-        <ellipse class="spin late" cx="60" cy="60" rx="18" ry="40" />
-        <path d="M22 46 H98 M22 74 H98 M20 60 H100" />
-      </g>
-    </svg>
-  );
+  return <Art name="map" size={132} class="ar-globe" />;
 }
 
 function Podium({ entries }: { entries: WorldEntry[] }) {

@@ -1,5 +1,4 @@
 /** Setting up a rated duel: format, the face-off and how to find the opponent. */
-import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { arenaProfile, arenaRank, arenaStanding, findBotOpponent } from '../../data/arena';
 import { account, serverConfigured } from '../../data/account';
@@ -11,7 +10,7 @@ import { arenaStory } from '../../i18n/arena-story.de';
 import { arenaUi as text } from '../../i18n/arena.de';
 import { num } from '../../i18n/format';
 import { AccountSheet } from '../components/AccountSheet';
-import { Icon } from '../design/icons';
+import { Art, Icon } from '../design/icons';
 import { fightHash } from './contract';
 import { RankCrest } from './Crest';
 import { VsBolt } from './HubView';
@@ -24,32 +23,8 @@ export function lastFormat(): MatchFormat {
   return saved && MATCH_FORMATS.includes(saved) ? saved : 'sprint';
 }
 
-export const FORMAT_ART: Record<MatchFormat, JSX.Element> = {
-  // Stopwatch with speed lines.
-  sprint: (
-    <g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="28" cy="27" r="15" />
-      <path d="M28 18 v9 l6 4 M23 6 h10 M28 6 v6 M40 14 l3-3" />
-      <path d="M2 21 h7 M1 28 h8 M3 35 h7" />
-    </g>
-  ),
-  // A heartbeat that keeps going.
-  marathon: (
-    <g fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M2 26 h9 l4-13 8 24 6-18 4 7 h13" />
-      <path d="M31 8 c6-4 14-1 14 6" opacity="0.5" />
-    </g>
-  ),
-  // The finish flag.
-  race: (
-    <g>
-      <path d="M10 5 v38" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" fill="none" />
-      <path d="M12 8 C20 4 26 14 42 9 V28 C28 33 21 22 12 27 Z" fill="currentColor" opacity="0.28" />
-      <path d="M12 8 C20 4 26 14 42 9 V28 C28 33 21 22 12 27 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" />
-      <path d="M12 17 C18 14 21 17 27 18 V9 M27 18 V27 M27 18 C32 21 37 20 42 18" fill="none" stroke="currentColor" stroke-width="2.6" />
-    </g>
-  ),
-};
+/** Painted picture per format: stopwatch, running shoe (keep going), finish flag. */
+export const FORMAT_ART: Record<MatchFormat, string> = { sprint: 'metronome', marathon: 'run', race: 'flag' };
 
 export function FormatPicker({ value, onChange }: { value: MatchFormat; onChange: (f: MatchFormat) => void }) {
   return (
@@ -67,9 +42,7 @@ export function FormatPicker({ value, onChange }: { value: MatchFormat; onChange
             onChange(f);
           }}
         >
-          <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
-            {FORMAT_ART[f]}
-          </svg>
+          <Art name={FORMAT_ART[f]} size={46} />
           <strong>{arenaStory.formats[f].name}</strong>
           <span>{text.duel.formatShort[f]}</span>
         </button>

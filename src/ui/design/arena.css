@@ -97,6 +97,11 @@
 .ar-stars .on {
   color: var(--gold);
 }
+/* Stars not won yet, also when they are painted pictures. */
+.ar-stars img:not(.on) {
+  filter: grayscale(1) brightness(0.6);
+  opacity: 0.55;
+}
 
 /* ====================================================================== */
 /* Hub                                                                      */
@@ -1161,8 +1166,9 @@
 .ar-formats button:active {
   scale: 0.95;
 }
-.ar-formats button svg {
+.ar-formats button .ic3d {
   margin-bottom: 4px;
+  filter: saturate(0.45) brightness(0.8);
 }
 .ar-formats strong {
   font-family: var(--font-display);
@@ -1179,7 +1185,8 @@
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 26%, var(--surface)), color-mix(in srgb, var(--accent) 8%, var(--surface)));
   box-shadow: inset 0 -4px 0 var(--accent);
 }
-.ar-formats button[aria-checked='true'] svg {
+.ar-formats button[aria-checked='true'] .ic3d {
+  filter: none;
   animation: impact 420ms var(--ease-impact);
 }
 .ar-rule {
@@ -2474,41 +2481,11 @@ a.ar-hint {
 
 /* ---------- World ranking ---------- */
 .ar-globe {
-  color: var(--steel);
-}
-.ar-globe .orbit {
-  fill: none;
-  stroke: var(--line-strong);
-  stroke-width: 1.5;
-  stroke-dasharray: 3 9;
-  transform-origin: 60px 60px;
-  animation: spin 24s linear infinite;
-}
-.ar-globe .ball {
-  fill: color-mix(in srgb, var(--steel) 16%, transparent);
-  stroke: currentColor;
-  stroke-width: 2.5;
-}
-.ar-globe .lines {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  opacity: 0.7;
-}
-.ar-globe .spin {
-  transform-origin: 60px 60px;
   animation: ar-globe 4s ease-in-out infinite;
 }
-.ar-globe .spin.late {
-  animation-delay: -2s;
-}
 @keyframes ar-globe {
-  0%,
-  100% {
-    transform: scaleX(2.1);
-  }
   50% {
-    transform: scaleX(0.1);
+    transform: translateY(-6px) rotate(-3deg);
   }
 }
 .ar-loading {

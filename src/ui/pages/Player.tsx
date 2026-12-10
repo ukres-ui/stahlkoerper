@@ -40,6 +40,7 @@ import { buildWorkout, stepDetail } from '../workout';
 import { CameraCounter } from '../counter/CameraCounter';
 import { ExerciseCamera, type CameraOutcome } from '../practice/ExerciseCamera';
 import { isPerSide, storedReps } from '../practice/plan';
+import { keep, recall } from '../remember';
 
 /** What the camera knows about a set beyond its number. */
 type CameraData = Pick<SetLog, 'source' | 'validReps' | 'invalidReps' | 'quality' | 'minElbowAngle' | 'bodyLineScore' | 'repTimes' | 'cameraCount'>;
@@ -489,8 +490,12 @@ function Runner({ initial }: { initial: PlayerState }) {
   const [state, setState] = useState(initial);
   const [paused, setPaused] = useState(false);
   const [camera, setCamera] = useState(false);
-  // Programs use the camera wherever it can help; otherwise it stays on once it was chosen.
-  const [auto, setAuto] = useState(() => !!program(initial.key));
+  // Programs use the camera wherever it can help; whoever turned it on or off keeps that choice.
+  const [auto, setAuto] = useState(() => recall('player-camera', !!program(initial.key)));
+  const chooseAuto = (on: boolean) => {
+    setAuto(on);
+    keep('player-camera', on);
+  };
   const [round, setRound] = useState(0);
   const latest = useRef(state);
   latest.current = state;
@@ -507,6 +512,11 @@ function Runner({ initial }: { initial: PlayerState }) {
     busy.value = true;
     const release = keepScreenOn();
     setLeaveGuard(async () => {
+      // No finished step yet: nothing to ask about.
+      if (!Object.keys(latest.current.results).length) {
+        await clearDraft('player');
+        return true;
+      }
       const ok = await confirmDialog({ title: text.quit, text: text.quitText, confirm: text.quitConfirm, cancel: text.quitDiscard });
       if (ok) await saveWorkout(latest.current);
       return ok;
@@ -604,8 +614,8 @@ function Runner({ initial }: { initial: PlayerState }) {
   };
 
   const quit = async () => {
-    const ok = await confirmDialog({ title: text.quit, text: text.quitText, confirm: text.quitConfirm, cancel: text.quitDiscard });
-    if (!ok) return;
+    const started = !!Object.keys(latest.current.results).length;
+    if (started && !(await confirmDialog({ title: text.quit, text: text.quitText, confirm: text.quitConfirm, cancel: text.quitDiscard }))) return;
     setLeaveGuard(undefined);
     const current = latest.current;
     if (!Object.keys(current.results).length) {
@@ -628,10 +638,15 @@ function Runner({ initial }: { initial: PlayerState }) {
   const halted = paused || dialogOpen();
 
   const takeCamera = () => {
-    setAuto(true);
+    chooseAuto(true);
     setCamera(true);
   };
   const dropCamera = () => {
+    chooseAuto(false);
+    setCamera(false);
+  };
+  /** The camera did not work: off for this workout, but not forgotten. */
+  const cameraFailed = () => {
     setAuto(false);
     setCamera(false);
   };
@@ -646,7 +661,7 @@ function Runner({ initial }: { initial: PlayerState }) {
           target={step.reps}
           workout
           onCancel={dropCamera}
-          onFallback={dropCamera}
+          onFallback={cameraFailed}
           onDone={(count) => {
             setCamera(false);
             void complete({ reps: count.reps, seconds: 0 }, count);
@@ -671,7 +686,7 @@ function Runner({ initial }: { initial: PlayerState }) {
         workout
         onDone={finished}
         onCancel={dropCamera}
-        onFallback={dropCamera}
+        onFallback={cameraFailed}
       />
     );
   }
@@ -737,7 +752,7 @@ function Runner({ initial }: { initial: PlayerState }) {
             >
               {state.steps.some((s, i) => i > state.index && s.phase === 'main' && hasCamera(s.exerciseId)) && (
                 <div class="full">
-                  <Switch label={practiceText.cameraSwitch} checked={auto} onChange={setAuto} />
+                  <Switch label={practiceText.cameraSwitch} checked={auto} onChange={chooseAuto} />
                 </div>
               )}
             </Rest>

@@ -18,6 +18,7 @@ import {
   type TimerPlan,
 } from '../../domain/intervals';
 import { cardio, common, timer as text } from '../../i18n/de';
+import { cardioUi } from '../../i18n/cardio.de';
 import { clock, duration } from '../../i18n/format';
 import { back, route, setLeaveGuard } from '../../app/router';
 import { busy } from '../../app/state';
@@ -31,10 +32,13 @@ import { Countdown } from '../components/Countdown';
 import { TimerRing } from '../components/TimerRing';
 import { confetti } from '../fx/confetti';
 import { Icon } from '../design/icons';
+import { RunPath } from '../cardio/RunPath';
 
 interface Choice {
   title: string;
   plan: TimerPlan;
+  /** One line that says what happens in this timer. */
+  info?: string;
   /** Set for sessions of the learn-to-run program. */
   program?: { week: number; session: number };
 }
@@ -108,22 +112,27 @@ function Picker({ onStart }: { onStart: (choice: Choice) => void }) {
   const [name, setName] = useState('');
   const [open, setOpen] = useState(false);
 
+  const rounds = (t: SimpleTimer) => cardioUi.timerRounds(t.rounds, t.workSec, t.restSec);
   const builtIn: Choice[] = [
     ...(Object.keys(PRESETS) as PresetId[]).map((id) => ({
       title: cardio.presets[id],
+      info: id === 'beginner' ? cardioUi.timerBeginner(PRESETS[id].rounds) : rounds(PRESETS[id]),
       plan: simpleTimer(id, PRESETS[id], ...PRESET_ACTIVITY[id]),
     })),
-    { title: cardio.presets.pyramid, plan: pyramidTimer() },
+    { title: cardio.presets.pyramid, info: cardioUi.timerPyramid, plan: pyramidTimer() },
   ];
   const samePreset = presets.value.find((p) => (Object.keys(custom) as (keyof SimpleTimer)[]).every((k) => p[k] === custom[k]));
-  const own: (Choice & { id: string })[] = presets.value.map((p) => ({ id: p.id, title: p.name, plan: simpleTimer(p.id, p) }));
+  const own: (Choice & { id: string })[] = presets.value.map((p) => ({ id: p.id, title: p.name, info: rounds(p), plan: simpleTimer(p.id, p) }));
   const customPlan = simpleTimer('custom', custom);
 
   const card = (choice: Choice) => (
-    <button type="button" class="timer-card panel" onClick={() => onStart(choice)}>
-      <span class="row between">
-        <span class="item-title">{choice.title}</span>
-        <span class="muted num">{duration(totalSeconds(choice.plan))}</span>
+    <button type="button" class="timer-card" onClick={() => onStart(choice)}>
+      <span class="timer-card-head">
+        <span class="grow">
+          <b>{choice.title}</b>
+          <span class="small muted">{choice.info}</span>
+        </span>
+        <span class="timer-card-time num">{duration(totalSeconds(choice.plan))}</span>
       </span>
       <Shape plan={choice.plan} />
     </button>
@@ -135,6 +144,9 @@ function Picker({ onStart }: { onStart: (choice: Choice) => void }) {
         <IconButton icon="left" label={common.back} onClick={() => back('ausdauer')} />
         <h1>{cardio.timers}</h1>
       </header>
+      <div class="timer-hero" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}art/hero-hiit.webp)` }}>
+        <h2>{cardioUi.timerPick}</h2>
+      </div>
       {builtIn.map((c) => (
         <div key={c.plan.id}>{card(c)}</div>
       ))}
@@ -362,11 +374,16 @@ function Runner({ choice, resume, onExit }: { choice: Choice; resume?: TimerDraf
 
   if (stage === 'done') {
     return (
-      <main class="page enter center">
-        <Icon name="trophy" size={64} class="accent impact" />
+      <main class="page enter center timer-done" style={{ backgroundImage: `linear-gradient(rgb(10 14 20 / 0.2), var(--bg) 78%), url(${import.meta.env.BASE_URL}art/hero-hiit.webp)` }}>
+        <span class="timer-trophy impact">
+          <Icon name="trophy" size={72} />
+        </span>
         <h1>{text.done}</h1>
         <p class="muted">{choice.title}</p>
-        <Stat value={clock(spent.current)} label={text.total} />
+        <div class="timer-total">
+          <Stat value={clock(spent.current)} label={text.total} />
+        </div>
+        <p>{cardioUi.timerDoneSub}</p>
         <p class="small muted">{text.savedNote}</p>
         <Button variant="primary" big block icon="check" onClick={onExit}>
           {common.done}
@@ -395,7 +412,14 @@ function Runner({ choice, resume, onExit }: { choice: Choice; resume?: TimerDraf
           <b class="timer-number">{clock(Math.ceil(position.left))}</b>
           {segment.round && <span class="muted">{text.round(segment.round, segment.rounds!)}</span>}
         </TimerRing>
-        {following && <p class="muted">{text.next(`${text.activity[following.activity]} ${clock(following.seconds)}`)}</p>}
+        {segment.round && (
+          <div class="round-pips" aria-hidden="true">
+            {Array.from({ length: segment.rounds! }, (_, i) => (
+              <i key={i} class={i + 1 < segment.round! || (i + 1 === segment.round && segment.kind === 'rest') ? 'done' : i + 1 === segment.round ? 'on' : ''} />
+            ))}
+          </div>
+        )}
+        {following && <p class={`next-chip ${following.kind}`}>{text.next(`${text.activity[following.activity]} ${clock(following.seconds)}`)}</p>}
         <div class="timer-progress">
           <Shape plan={choice.plan} />
           <i style={{ transform: `scaleX(${1 - position.elapsed / total})` }} />
@@ -475,6 +499,7 @@ export function TimerPage() {
           <h1>{cardio.learn}</h1>
         </header>
         <p class="lead">{choice.title}</p>
+        {choice.program && <RunPath week={choice.program.week} sessionsDone={choice.program.session - 1} />}
         <Shape plan={choice.plan} />
         <p class="muted">{duration(totalSeconds(choice.plan))}</p>
         <p class="small">{cardio.learnAbout}</p>

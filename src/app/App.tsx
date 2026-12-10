@@ -37,6 +37,9 @@ const ShopPage = lazy(() => import('../ui/pages/Shop').then((m) => m.ShopPage));
 const ArenaPage = lazy(() => import('../ui/arena/ArenaPage').then((m) => m.ArenaPage));
 const FightPage = lazy(() => import('../ui/arena/fight/FightPage').then((m) => m.FightPage));
 const PracticePage = lazy(() => import('../ui/practice/PracticePage').then((m) => m.PracticePage));
+const AlarmPage = lazy(() => import('../ui/alarm/AlarmPage').then((m) => m.AlarmPage));
+const PetPage = lazy(() => import('../ui/pet/PetPage').then((m) => m.PetPage));
+const MusclePage = lazy(() => import('../ui/muscles/MusclePage').then((m) => m.MusclePage));
 
 const PAGES: Record<string, () => ComponentChildren> = {
   heute: () => <HomePage />,
@@ -60,6 +63,9 @@ const PAGES: Record<string, () => ComponentChildren> = {
   arena: () => <ArenaPage />,
   kampf: () => <FightPage />,
   ueben: () => <PracticePage />,
+  wecker: () => <AlarmPage />,
+  drache: () => <PetPage />,
+  muskeln: () => <MusclePage />,
 };
 
 /** Pages that work before the first setup is finished. */

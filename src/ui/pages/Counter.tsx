@@ -1,5 +1,5 @@
 /** Counting a single set with camera, beat or touch (chapter 6 and 8.5). */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { appData, derived } from '../../data/store';
 import { addSet } from '../../data/repo';
 import { ALL_PUSHUPS, exercise, RECORD_PUSHUPS } from '../../domain/exercises';
@@ -19,6 +19,7 @@ import { TapCounter } from '../counter/TapCounter';
 import { TempoCounter } from '../counter/TempoCounter';
 import { SetReview } from '../counter/SetReview';
 import type { CountResult } from '../counter/types';
+import { keep, recall } from '../remember';
 
 type Mode = 'camera' | 'tempo' | 'tap';
 
@@ -39,14 +40,22 @@ export function CounterPage() {
   const mode = (calibration ? 'camera' : params.get('mode')) as Mode | null;
   const record = params.get('record') === '1';
   const requested = params.get('ex');
-  const exerciseId = requested && ALL_PUSHUPS.has(requested) ? requested : 'pushup_std';
+  // The variant counted last is preselected, but only on the chooser, where it can be seen and changed.
+  const usual = record || mode ? 'pushup_std' : recall('variant', 'pushup_std');
+  const wanted = requested ?? usual;
+  const exerciseId = ALL_PUSHUPS.has(wanted) ? wanted : 'pushup_std';
   const [result, setResult] = useState<CountResult>();
   const d = derived.value;
+  const counted = useRef(0);
+  const track = (reps: number) => {
+    counted.current = reps;
+  };
 
   useEffect(() => {
     if (!mode) return;
     busy.value = true;
-    setLeaveGuard(() => confirmDialog({ title: text.quit, text: text.quitText, danger: true }));
+    // Nothing counted yet means nothing to lose: no question.
+    setLeaveGuard(async () => !counted.current || confirmDialog({ title: text.quit, text: text.quitText, danger: true }));
     return () => {
       busy.value = false;
       setLeaveGuard(undefined);
@@ -76,6 +85,7 @@ export function CounterPage() {
       cameraCount: r.cameraCount,
       tempoMs: r.tempoMs,
     });
+    if (!record && !calibration) keep('variant', exerciseId);
     toast(text.saved(r.reps));
     leave();
   };
@@ -84,6 +94,7 @@ export function CounterPage() {
     unlockAudio();
     unlockSpeech();
     setResult(undefined);
+    keep('count-mode', next);
     navigate('zaehler', { mode: next, ex: exerciseId, record: record ? 1 : undefined }, { replace: true });
   };
 
@@ -109,17 +120,21 @@ export function CounterPage() {
         onDone={(r) => void save(r)}
         onCancel={leave}
         onFallback={go}
+        onCount={track}
       />
     );
   }
-  if (mode === 'tap') return <TapCounter onDone={setResult} onCancel={leave} />;
-  if (mode === 'tempo') return <TempoCounter onDone={setResult} onCancel={leave} />;
+  if (mode === 'tap') return <TapCounter onDone={setResult} onCancel={leave} onCount={track} />;
+  if (mode === 'tempo') return <TempoCounter onDone={setResult} onCancel={leave} onCount={track} />;
 
   const modes: [Mode, IconName, string][] = [
     ['camera', 'camera', text.cameraAbout],
     ['tempo', 'metronome', text.tempoAbout],
     ['tap', 'tap', text.tapAbout],
   ];
+  // The way of counting used last is on top and highlighted.
+  const lastMode = recall<Mode>('count-mode', 'camera');
+  modes.sort(([a], [b]) => Number(b === lastMode) - Number(a === lastMode));
 
   return (
     <main class="fullscreen">
@@ -152,8 +167,8 @@ export function CounterPage() {
         </div>
         <h2>{text.chooseMode}</h2>
         {modes.map(([id, icon, about]) => (
-          <button key={id} type="button" class={`mode-card${id === 'camera' ? ' forged' : ' panel'}`} onClick={() => go(id)}>
-            <Icon name={icon} size={34} class={id === 'camera' ? 'accent' : 'steel'} />
+          <button key={id} type="button" class={`mode-card${id === lastMode ? ' forged' : ' panel'}`} onClick={() => go(id)}>
+            <Icon name={icon} size={34} class={id === lastMode ? 'accent' : 'steel'} />
             <span class="grow">
               <span class="item-title">{text.modes[id]}</span>
               <span class="item-sub">{about}</span>

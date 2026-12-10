@@ -160,16 +160,18 @@
   filter: drop-shadow(0 0 10px var(--steel));
 }
 .glass-line {
-  fill: none;
-  stroke: var(--line-strong);
-  stroke-width: 3;
+  stroke: color-mix(in srgb, var(--steel) 55%, var(--line-strong));
+  stroke-width: 2;
   stroke-linejoin: round;
+}
+ellipse.glass-line {
+  fill: none;
 }
 .water-level {
   transition: transform 900ms var(--ease-impact);
 }
 .wave {
-  fill: var(--steel);
+  fill: url(#glass-water);
   animation: wave-flow 2.4s linear infinite;
 }
 .wave.back {

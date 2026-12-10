@@ -10,13 +10,15 @@ import { Button, IconButton } from '../components/base';
 import { Countdown } from '../components/Countdown';
 import { confirmDialog, dialogOpen } from '../components/overlay';
 import type { CountResult } from './types';
+import { keep, recall } from '../remember';
 
-export function TempoCounter({ target, onDone, onCancel }: { target?: number; onDone: (r: CountResult) => void; onCancel: () => void }) {
-  const [seconds, setSeconds] = useState(3);
+export function TempoCounter({ target, onDone, onCancel, onCount }: { target?: number; onDone: (r: CountResult) => void; onCancel: () => void; onCount?: (reps: number) => void }) {
+  const [seconds, setSeconds] = useState(() => recall('tempo', 3));
   const [stage, setStage] = useState<'setup' | 'countdown' | 'running'>('setup');
   const [count, setCount] = useState(0);
   const [phase, setPhase] = useState<'down' | 'up'>('down');
   const counted = useRef(0);
+  useEffect(() => onCount?.(count), [count]);
 
   useEffect(() => keepScreenOn(), []);
 
@@ -85,6 +87,7 @@ export function TempoCounter({ target, onDone, onCancel }: { target?: number; on
             onClick={() => {
               unlockAudio();
               unlockSpeech();
+              keep('tempo', seconds);
               setStage('countdown');
             }}
           >

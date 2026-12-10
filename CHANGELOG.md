@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 1.3.0: push-up alarm clock, ember dragon with loot chests, 3D muscle map, new home and endurance screens, painted icons and 3D exercise pictures everywhere, smarter defaults and fewer repeated questions.
 - Hotfix 1.2.1: painted rank crests, small enemies and day pictures, nearby map, no repeated camera prompt in the installed iPhone app, "already saved" instead of saving twice, visible 3D button, shortcuts to quests.
 - Update 2: duel arena with bots, bosses, ranks and league, expanded Stahl-Bilanz with a shareable card, new coin and backgrounds, consistency fixes, fairer repetition quality score.
 - Update 1 of the night work: account creation hardened with readable errors, own-voice recording as WAV, music keeps playing, better barcode amounts (ml, water, own products), map with streets and forests, daily goals follow age, weight and progress, new Funken display and forge shop, exercises can be started directly with camera coaching.

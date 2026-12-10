@@ -1,0 +1,37 @@
+/** German texts of the 3D muscle map. */
+import { num, plural } from './format';
+
+export const muscleText = {
+  title: 'Muskelkarte',
+  cardTitle: 'Deine Muskeln',
+  cardOpen: 'In 3D drehen',
+  cardHot: (names: string[]) =>
+    names.length === 1 ? `${names[0]} glüht gerade.` : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]} sind am heißesten.`,
+  cardWarm: 'Die ersten Muskeln werden warm.',
+  cardEmpty: 'Noch alles kalt. Nach dem ersten Satz leuchten sie auf.',
+  front: 'Vorne',
+  back: 'Hinten',
+  hint: 'Wischen dreht, antippen wählt aus',
+  loading: 'Figur wird geladen',
+  noGl: 'Dein Browser zeigt hier kein 3D. Die Liste darunter geht trotzdem.',
+  levels: ['kalt', 'angewärmt', 'warm', 'heiß', 'glühend'],
+  scaleCold: 'kalt',
+  scaleHot: 'glühend',
+  summary: (warm: number, total: number) => `${warm} von ${total} Muskeln waren in den letzten 7 Tagen dran.`,
+  summaryEmpty: 'In den letzten 7 Tagen war noch kein Muskel dran.',
+  stillCold: 'Noch kalt',
+  allWarm: 'Alles war dran. Stark!',
+  sets: (n: number) => plural(n, 'Satz', 'Sätze'),
+  reps: (n: number) => `${num(n)} Wiederholungen`,
+  minutes: (seconds: number) => `${num(seconds / 60, seconds < 600 ? 1 : 0)} Minuten halten`,
+  inWeek: 'in 7 Tagen',
+  trains: 'Übungen dafür',
+  done: (n: number) => `${plural(n, 'Satz', 'Sätze')} in 7 Tagen`,
+  notDone: 'lange nicht gemacht',
+  start: 'Starten',
+  startName: (name: string) => `${name} starten`,
+  unselect: 'Auswahl aufheben',
+  all: 'Alle Muskeln',
+  cardio: 'Kondition',
+  cardioMinutes: (n: number) => `${num(n)} min`,
+};

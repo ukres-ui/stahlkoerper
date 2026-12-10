@@ -793,3 +793,9 @@ select.input {
 .overlay.center-dialog {
   z-index: 75;
 }
+
+/* A painted icon has no line colour to turn grey: "off" is done with a filter. */
+img.ic3d.muted {
+  filter: grayscale(1);
+  opacity: 0.45;
+}

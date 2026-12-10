@@ -11,6 +11,7 @@ import { Button, Chips, Empty, Field, Stepper, TextInput, NumberInput } from '..
 import { Sheet, toast, undoToast } from '../components/overlay';
 import { Icon, type IconName } from '../design/icons';
 import { KIND_ICON } from '../pages/Cardio';
+import { useSession } from '../remember';
 
 type Filter = 'all' | 'sets' | 'sessions' | 'cardio' | 'body';
 
@@ -153,7 +154,7 @@ function SessionSheet({ session, onClose }: { session: WorkoutSession; onClose: 
 }
 
 export function HistoryTab() {
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useSession<Filter>('history-filter', 'all');
   const [limit, setLimit] = useState(40);
   const [open, setOpen] = useState<Item>();
   const data = appData.value;

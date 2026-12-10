@@ -297,19 +297,29 @@ export function CustomFoodSheet({
     if (!name.trim()) return setError(text.needName);
     if (v.kcal === undefined) return setError(text.needKcal);
     if (basis === 'serving' && !serving) return setError(text.needServing);
+    // The same name again means the same food: update it instead of keeping two.
+    const twin = initial
+      ? undefined
+      : foods.value.find(
+          (f) =>
+            f.source === 'custom' &&
+            f.name.toLowerCase() === name.trim().toLowerCase() &&
+            (f.brand ?? '').toLowerCase() === brand.trim().toLowerCase(),
+        );
     const item = await saveFood({
       // Corrections of built-in or online food become an own entry with the same id.
-      id: initial?.id,
+      id: initial?.id ?? twin?.id,
+      createdAt: twin?.createdAt,
       name: name.trim(),
       brand: brand.trim() || undefined,
-      barcode: code.trim() || undefined,
+      barcode: code.trim() || twin?.barcode,
       per100,
       servingG: serving,
       packageG: initial?.packageG,
       unit: initial?.unit,
       water: (initial?.water && per100.kcal <= 2) || undefined,
       source: 'custom',
-      favorite: initial?.favorite,
+      favorite: initial?.favorite ?? twin?.favorite,
       implausible,
     });
     toast(common.saved);
@@ -401,6 +411,20 @@ export function QuickSheet({
   const [target, setTarget] = useState<Meal>(entry?.meal ?? meal);
   const saving = useRef(false);
 
+  const again = new Map<string, FoodEntry>();
+  if (!entry) {
+    for (let i = appData.value.food.length - 1; i >= 0 && again.size < 5; i--) {
+      const e = appData.value.food[i]!;
+      if (e.foodId === 'quick' && e.name !== text.quickDefault && !again.has(e.name)) again.set(e.name, e);
+    }
+  }
+  const take = (label: string) => {
+    const e = again.get(label)!;
+    setName(e.name);
+    setEnergy(Math.round(e.snapshot.kcal));
+    setProtein(e.snapshot.protein || undefined);
+  };
+
   const save = async () => {
     if (!energy || saving.current) return;
     saving.current = true;
@@ -419,6 +443,18 @@ export function QuickSheet({
 
   return (
     <Sheet title={text.quickTitle} onClose={onClose}>
+      {again.size > 0 && (
+        <div class="stack-s">
+          <p class="small muted">{text.quickAgain}</p>
+          <Chips
+            label={text.quickAgain}
+            scroll
+            options={[...again.values()].map((e) => ({ value: e.name, label: `${e.name}, ${kcal(e.snapshot.kcal)}` }))}
+            selected={[name]}
+            onToggle={take}
+          />
+        </div>
+      )}
       <Field label={text.quickName} hint={common.optional}>
         <TextInput value={name} onCommit={setName} label={text.quickName} />
       </Field>
@@ -430,7 +466,8 @@ export function QuickSheet({
             unit="kcal"
             max={9999}
             label={text.kcal}
-            autoFocus={!entry}
+            // With something to take again, the keyboard must not hide it.
+            autoFocus={!entry && !again.size}
             clearOnError
           />
         </Field>
@@ -485,11 +522,22 @@ export function SearchSheet({ day, meal, onClose }: { day: DayKey; meal: Meal; o
     const id = appData.value.food[i]!.foodId;
     if (id !== 'quick' && !recentIds.includes(id)) recentIds.push(id);
   }
-  const favorites = foods.value.filter((f) => f.favorite);
+  // What is usually eaten at this meal comes first, most frequent first.
+  const times = new Map<string, number>();
+  for (const e of appData.value.food) if (e.meal === meal && e.foodId !== 'quick') times.set(e.foodId, (times.get(e.foodId) ?? 0) + 1);
+  const usual = [...times]
+    .filter(([, n]) => n > 1)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id]) => known.get(id))
+    .filter((f): f is FoodItem => !!f)
+    .slice(0, 5);
+  const shown = new Set(usual.map((f) => f.id));
   const recent = [
-    ...favorites,
+    ...foods.value.filter((f) => f.favorite),
     ...recentIds.map((id) => known.get(id)).filter((f): f is FoodItem => !!f && !f.favorite),
-  ].slice(0, 16);
+  ]
+    .filter((f) => !shown.has(f.id))
+    .slice(0, 14);
 
   const preferred = new Set(recentIds);
   const searching = query.trim().length > 1;
@@ -543,6 +591,16 @@ export function SearchSheet({ day, meal, onClose }: { day: DayKey; meal: Meal; o
         <IconButton icon="barcode" label={text.scan} href={href('scanner', { meal, day })} />
       </div>
 
+      {!searching && usual.length > 0 && (
+        <>
+          <h3>{text.usual(mealText[meal])}</h3>
+          <div class="list">
+            {usual.map((f) => (
+              <Row key={f.id} item={f} onPick={setPicked} />
+            ))}
+          </div>
+        </>
+      )}
       {!searching && recent.length > 0 && (
         <>
           <h3>{text.recent}</h3>

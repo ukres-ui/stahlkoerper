@@ -1,5 +1,4 @@
 /** All curves: push-ups, forecast, activity, muscles, endurance, body and food. */
-import { useState } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
 import { addDays, diffDays, lastDays, weekStart } from '../../domain/dates';
 import { exercise, type Muscle } from '../../domain/exercises';
@@ -13,6 +12,7 @@ import { Chips, Meter, Section } from '../components/base';
 import { BarChart, LineChart, type Band, type Point } from '../charts/Charts';
 import { Heatmap } from '../charts/Heatmap';
 import { MuscleMap } from '../charts/MuscleMap';
+import { useSession } from '../remember';
 
 type Range = '28' | '84' | '365' | 'all';
 const RANGES: Range[] = ['28', '84', '365', 'all'];
@@ -87,7 +87,7 @@ function RecordCurve({ range }: { range: Range }) {
 }
 
 export function ChartsTab() {
-  const [range, setRange] = useState<Range>('84');
+  const [range, setRange] = useSession<Range>('chart-range', '84');
   const d = derived.value;
   const data = appData.value;
   const p = profile.value;
