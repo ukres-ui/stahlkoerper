@@ -7,7 +7,7 @@ device.
 
 Vite, Preact with signals, TypeScript (strict, `noUncheckedIndexedAccess`), Dexie, vite-plugin-pwa (Workbox).
 Camera counting uses MediaPipe Tasks Vision, barcode reading uses the native `BarcodeDetector` or ZXing as
-WebAssembly. Maps are optional and drawn with Leaflet; without them the route is drawn as plain SVG.
+WebAssembly. Routes are shown on OpenStreetMap raster tiles with Leaflet (can be switched off; then the route is drawn as plain SVG).
 
 ## Layers
 
@@ -56,7 +56,7 @@ until the user accepts the update, and the prompt is hidden during a running ses
 
 ## Security
 
-The production build adds a Content-Security-Policy meta tag: own origin only, plus `world.openfoodfacts.org`,
+The production build adds a Content-Security-Policy meta tag: own origin only, plus `world.openfoodfacts.org` (and `de.openfoodfacts.org` as the second route for barcode lookups),
 `images.openfoodfacts.org` and `tile.openstreetmap.org`. Texts from imports and from Open Food Facts are always
 rendered as text. Imports are validated field by field and size limited (`domain/backup.ts`).
 

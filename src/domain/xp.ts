@@ -45,9 +45,11 @@ export interface XpInput {
   dayType: (day: DayKey) => DayPlanType;
   /** Maximum on a given day, used for quest difficulty. */
   maxOn: (day: DayKey) => number;
+  /** Goals of a day (domain/goals.ts), so past quests are judged by the goals that applied then. */
+  goalsOn?: (day: DayKey) => QuestContext['goals'];
 }
 
-export function computeXp({ data, badges, today, dayType, maxOn }: XpInput): XpResult {
+export function computeXp({ data, badges, today, dayType, maxOn, goalsOn }: XpInput): XpResult {
   const entries: XpEntry[] = [];
   const add = (day: DayKey, amount: number, reason: XpReason, refId?: string) => {
     if (amount > 0) entries.push({ day, amount: Math.round(amount), reason, refId });
@@ -106,7 +108,7 @@ export function computeXp({ data, badges, today, dayType, maxOn }: XpInput): XpR
   const days = [...index.keys()].filter((day) => day <= today).sort();
   const weeks = new Set<DayKey>();
   for (const day of days) {
-    const ctx: QuestContext = { max: maxOn(day), dayType: dayType(day), foodEnabled: data.profile.foodEnabled };
+    const ctx: QuestContext = { max: maxOn(day), dayType: dayType(day), foodEnabled: data.profile.foodEnabled, goals: goalsOn?.(day) };
     for (const quest of dailyQuests(data, index, day, ctx, analysis.implausible)) {
       if (quest.done) add(day, GAME.xp.quest, 'quest', quest.id);
     }

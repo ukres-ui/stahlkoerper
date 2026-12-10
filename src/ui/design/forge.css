@@ -1,0 +1,826 @@
+/* Funken as an object (Glut-Münze, counter, purse) and the Schmiede with its stage and workbenches. */
+
+:root {
+  /* The currency keeps its own glow, whatever accent colour is equipped. */
+  --glut: #ff9a3d;
+  --glut-hot: #ffd27a;
+  --glut-deep: #c9431a;
+  --glut-ink: #ffb463;
+  --board-hi: #3a4658;
+  --board-lo: #1c232d;
+}
+:root[data-theme='light'] {
+  --glut-ink: #a8430a;
+  --board-hi: #a9b5c4;
+  --board-lo: #7f8da1;
+}
+
+/* ---------- Glut-Münze ---------- */
+.glut-coin {
+  display: block;
+  flex: none;
+  filter: drop-shadow(0 0 5px rgb(255 138 61 / 0.45));
+}
+.glut-coin-glow {
+  animation: glut-glimmer 3.4s ease-in-out infinite;
+}
+@keyframes glut-glimmer {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.95; }
+}
+
+.funken-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--coin, 28px) * 0.3);
+  color: inherit;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--coin, 28px) * 0.86);
+  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+.funken-coin {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+/* Ring that leaves the coin on a gain. */
+.funken-coin::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--glut-hot);
+  opacity: 0;
+  pointer-events: none;
+}
+.funken-counter.gain .funken-coin {
+  animation: coin-gain 0.7s var(--ease-impact);
+}
+.funken-counter.gain .funken-coin::after {
+  animation: coin-ring 0.8s var(--ease-out);
+}
+.funken-counter.gain .funken-num {
+  animation: num-gain 0.8s var(--ease-out);
+}
+.funken-counter.spend .funken-coin {
+  animation: coin-spend 0.5s var(--ease);
+}
+@keyframes coin-gain {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.32) rotate(-8deg); filter: brightness(1.5); }
+  100% { transform: scale(1); }
+}
+@keyframes coin-ring {
+  0% { opacity: 0.9; transform: scale(0.9); }
+  100% { opacity: 0; transform: scale(2.1); }
+}
+@keyframes num-gain {
+  0% { color: var(--glut-hot); transform: translateY(2px); }
+  100% { transform: none; }
+}
+@keyframes coin-spend {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.82) translateY(2px); filter: brightness(0.8); }
+  100% { transform: scale(1); }
+}
+
+/* A Funke on its way (fx/funken.ts). */
+.funke-fly {
+  position: fixed;
+  z-index: 90;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6d6 0 30%, #ffb34d 55%, #ff7a2e 100%);
+  box-shadow: 0 0 10px 2px rgb(255 150 60 / 0.75);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* ---------- Home: the purse ---------- */
+.funken-purse {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 56px;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  color: inherit;
+  text-decoration: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--plate-hi) 55%, var(--surface)), var(--surface));
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  transition: transform var(--t-quick) var(--ease);
+}
+/* Glowing edge at the bottom, as if the strip came out of the fire. */
+.funken-purse::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--glut-deep), var(--glut) 30%, transparent 72%);
+  opacity: 0.8;
+}
+.funken-purse:active {
+  transform: scale(0.985);
+}
+.purse-mid {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-left: var(--sp-3);
+  border-left: 1px solid var(--line);
+}
+.purse-tier {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.purse-tier b {
+  color: var(--text);
+  font-weight: 600;
+}
+.purse-hint {
+  line-height: 1.1;
+  font-size: var(--fs-s);
+  font-weight: 600;
+  color: var(--glut-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.purse-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--sp-3);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-s);
+  color: var(--text);
+  background: var(--raised);
+  border-radius: 6px;
+}
+.funken-purse.ready .purse-go {
+  background: var(--glut);
+  color: #1a0f08;
+}
+.heat-pips {
+  display: flex;
+  gap: 3px;
+}
+.heat-pips i {
+  width: 16px;
+  height: 4px;
+  background: var(--line);
+  transform: skewX(-20deg);
+}
+.heat-pips i.on {
+  background: color-mix(in srgb, var(--glut-deep), var(--glut-hot) calc(var(--i) * 20%));
+}
+
+/* ---------- Schmiede: purse in the page head ---------- */
+.purse-top {
+  min-height: 44px;
+  padding: 0 var(--sp-3) 0 var(--sp-2);
+  background: var(--surface);
+  border-radius: var(--r-chip);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* ---------- Stage ---------- */
+.forge-stage {
+  position: relative;
+  margin: calc(var(--sp-2) * -1) calc(var(--sp-4) * -1) 0;
+  background: radial-gradient(120% 90% at 50% 0%, #1a212b 0%, #0d1117 62%, #080a0e 100%);
+  color: #eef2f7;
+  overflow: hidden;
+}
+.forge-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sign-text {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 19px;
+  letter-spacing: 0.04em;
+  fill: #f1d7a0;
+}
+.sign-text.none {
+  fill: #55647a;
+}
+.plate-text {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 10.5px;
+  fill: #f1d7a0;
+}
+
+/* Fire */
+.fs-flame-a,
+.fs-flame-b {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.fs-flame-a {
+  animation: fs-lick 1.7s ease-in-out infinite;
+}
+.fs-flame-b {
+  animation: fs-lick 1.25s ease-in-out infinite reverse;
+}
+@keyframes fs-lick {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  30% { transform: scale(0.94, 1.07) skewX(-3deg); }
+  62% { transform: scale(1.05, 0.95) skewX(3deg); }
+}
+.fs-fireglow {
+  animation: fs-breathe 3.4s ease-in-out infinite;
+}
+.fs-hot {
+  animation: fs-breathe 2.6s ease-in-out infinite;
+}
+@keyframes fs-breathe {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+.fs-piece {
+  filter: drop-shadow(0 0 6px rgb(255 255 255 / 0.35));
+}
+/* Sparks that rise in the hearth. */
+.fs-embers circle {
+  animation: fs-ember 2.8s linear infinite;
+}
+.fs-embers circle:nth-child(2) { animation-delay: -0.9s; animation-duration: 3.4s; }
+.fs-embers circle:nth-child(3) { animation-delay: -1.7s; }
+.fs-embers circle:nth-child(4) { animation-delay: -2.3s; animation-duration: 2.3s; }
+@keyframes fs-ember {
+  0% { transform: translate(0, 30px); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(6px, -50px); opacity: 0; }
+}
+
+/* What the chosen workbench changes stands in the light, the rest steps back. */
+.fs-spot {
+  transition: cx 0.45s var(--ease), cy 0.45s var(--ease), r 0.45s var(--ease);
+}
+.fs-sign,
+.fs-shields,
+.fs-esse,
+.fs-anvil {
+  transition: opacity 0.3s var(--ease);
+}
+.forge-scene[data-focus='flame'] :is(.fs-sign, .fs-shields),
+.forge-scene[data-focus='accent'] :is(.fs-sign, .fs-shields),
+.forge-scene[data-focus='title'] .fs-shields,
+.forge-scene[data-focus='shield'] .fs-sign,
+.forge-scene[data-focus='confetti'] .fs-shields,
+.forge-scene[data-focus='sound'] :is(.fs-sign, .fs-shields) {
+  opacity: 0.45;
+}
+.forge-scene[data-focus='confetti'] .fs-sign {
+  opacity: 0.15;
+}
+.fs-bits,
+.fs-rings {
+  opacity: 0;
+  transition: opacity 0.25s var(--ease);
+}
+.forge-scene[data-focus='confetti'] .fs-bits,
+.forge-scene[data-focus='sound'] .fs-rings {
+  opacity: 1;
+}
+.forge-scene[data-focus='confetti'] .bit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fs-bit 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.29s);
+}
+@keyframes fs-bit {
+  0%, 100% { transform: translateY(3px) rotate(-8deg); }
+  50% { transform: translateY(-6px) rotate(10deg); }
+}
+.forge-scene[data-focus='sound'] .fs-rings path {
+  animation: fs-ring 1.5s ease-out infinite;
+}
+.forge-scene[data-focus='sound'] .fs-rings path:nth-child(2) { animation-delay: 0.18s; }
+.forge-scene[data-focus='sound'] .fs-rings path:nth-child(3) { animation-delay: 0.36s; }
+@keyframes fs-ring {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0.12; }
+}
+.forge-scene[data-focus='shield'] .fs-shields .held {
+  filter: drop-shadow(0 0 6px rgb(116 180 236 / 0.8));
+}
+
+/* The purchase: the hammer comes down on the workpiece. */
+.fs-hammer {
+  transform-box: view-box;
+  transform-origin: 300px 196px;
+}
+.fs-flash {
+  opacity: 0;
+  pointer-events: none;
+}
+.forge-stage.strike .fs-hammer {
+  animation: fs-strike 0.62s both;
+}
+.forge-stage.strike .fs-flash {
+  animation: fs-flash 0.5s 0.22s var(--ease-out) both;
+}
+.forge-stage.strike .forge-scene {
+  animation: fs-shake 0.3s 0.24s var(--ease);
+}
+.forge-stage.strike .fs-piece {
+  animation: fs-squash 0.4s 0.22s var(--ease-impact);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+@keyframes fs-strike {
+  0% { transform: translate(0, 0) rotate(0deg); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  30% { transform: translate(-14px, -74px) rotate(24deg); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4); }
+  38% { transform: translate(-22px, -64px) rotate(-58deg); }
+  44% { transform: translate(-22px, -64px) rotate(-58deg); animation-timing-function: var(--ease-out); }
+  60% { transform: translate(-18px, -70px) rotate(-40deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+@keyframes fs-flash {
+  0% { opacity: 0; transform: scale(0.4); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+.fs-flash {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes fs-shake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(0, 4px); }
+  55% { transform: translate(0, -2px); }
+}
+@keyframes fs-squash {
+  0% { transform: scale(1.08, 0.6); filter: brightness(2.2); }
+  100% { transform: scale(1, 1); }
+}
+
+/* Name, state and the one action */
+.stage-info {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4) var(--sp-4);
+  min-height: 104px;
+}
+.stage-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.stage-text h2 {
+  font-size: var(--fs-xl);
+  line-height: 1.05;
+}
+.stage-text p {
+  color: #9eabbc;
+  line-height: 1.3;
+}
+.stage-state {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: var(--r-chip);
+  background: rgb(255 255 255 / 0.08);
+  color: #c3cedb;
+}
+.stage-state.equipped {
+  background: color-mix(in srgb, var(--glut) 22%, transparent);
+  color: var(--glut-hot);
+}
+.stage-state.buy,
+.stage-state.poor {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+.stage-cta {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+}
+.forge-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 132px;
+  min-height: 64px;
+  padding: 6px var(--sp-4);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-l);
+  color: #1a0f08;
+  background: linear-gradient(180deg, #ffb357, #ff7a2e);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  transition: transform var(--t-quick) var(--ease), filter var(--t-quick) var(--ease);
+}
+.forge-btn:active {
+  transform: scale(0.96) translateY(2px);
+  filter: brightness(1.15);
+}
+.forge-btn:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px #fff;
+}
+.forge-btn.equip {
+  background: #eef2f7;
+  color: #121821;
+}
+.forge-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-m);
+  font-variant-numeric: tabular-nums;
+}
+.forge-btn .glut-coin {
+  filter: none;
+}
+.forge-poor {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 132px;
+  padding: 10px var(--sp-3);
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  color: #c3cedb;
+}
+.forge-poor .forge-price {
+  justify-content: center;
+}
+.poor-bar {
+  height: 5px;
+  background: rgb(255 255 255 / 0.12);
+  overflow: hidden;
+}
+.poor-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--glut-deep), var(--glut));
+}
+.poor-text {
+  font-size: var(--fs-xs);
+  text-align: center;
+  white-space: nowrap;
+}
+.forge-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 var(--sp-3);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-l);
+  color: var(--glut-hot);
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  rotate: -4deg;
+}
+.forge-stamp.full {
+  color: #9fd0fb;
+}
+/* The stamp waits for the hammer. */
+.forge-stage:is(.fly, .strike) .forge-stamp {
+  opacity: 0;
+}
+.forge-stage.stamp .forge-stamp {
+  animation: stamp-in 0.5s var(--ease-impact) both;
+}
+@keyframes stamp-in {
+  0% { transform: scale(2.2) rotate(8deg); opacity: 0; }
+  55% { transform: scale(0.94) rotate(0deg); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+/* ---------- Workbenches ---------- */
+.benches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: calc(var(--sp-5) * -1) calc(var(--sp-4) * -1) 0;
+  background: #080a0e;
+  border-bottom: 3px solid var(--plate-hi);
+}
+.bench-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 58px;
+  padding: 6px 0 5px;
+  color: #8793a5;
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: color var(--t-quick) var(--ease), background var(--t-quick) var(--ease);
+}
+.bench-tab[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--bg);
+  box-shadow: inset 0 3px 0 var(--glut);
+}
+.bench-tab[aria-pressed='true'] svg {
+  color: var(--glut);
+  animation: tab-hop 0.4s var(--ease-impact);
+}
+.bench-tab:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -3px;
+}
+.bench-dot {
+  position: absolute;
+  top: 7px;
+  right: calc(50% - 19px);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--glut-hot);
+  box-shadow: 0 0 6px var(--glut);
+}
+
+/* ---------- Shelf ---------- */
+.shelf {
+  margin-top: calc(var(--sp-3) * -1);
+}
+.shelf-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--sp-2);
+  row-gap: var(--sp-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.shelf-row li {
+  position: relative;
+  display: flex;
+  animation: piece-in 0.32s var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 35ms);
+}
+@keyframes piece-in {
+  0% { opacity: 0; transform: translateY(8px); }
+}
+/* The board every piece stands on. Neighbours touch, so a row reads as one shelf. */
+.shelf-row li::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--sp-2) * -0.5);
+  right: calc(var(--sp-2) * -0.5);
+  top: 66px;
+  height: 7px;
+  background: linear-gradient(180deg, var(--board-hi), var(--board-lo));
+  box-shadow: 0 5px 8px rgb(0 0 0 / 0.28);
+  pointer-events: none;
+}
+.piece {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 2px 4px;
+  color: inherit;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.piece-art {
+  width: 78px;
+  height: 54px;
+  margin-bottom: 14px;
+  transition: transform var(--t-base) var(--ease-impact);
+}
+.piece:active .piece-art {
+  transform: scale(0.94);
+}
+.piece[aria-pressed='true'] .piece-art {
+  transform: translateY(-5px) scale(1.1);
+}
+/* A chosen piece is lit from the board. */
+.piece[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 30px;
+  height: 36px;
+  background: radial-gradient(60% 100% at 50% 100%, color-mix(in srgb, var(--glut) 55%, transparent), transparent);
+  pointer-events: none;
+}
+.piece:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.piece-name {
+  font-size: var(--fs-s);
+  font-weight: 600;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.piece.poor .piece-art {
+  filter: saturate(0.45) brightness(0.8);
+}
+.piece.poor .piece-name {
+  color: var(--muted);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 0 8px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  border-radius: var(--r-chip);
+  color: var(--muted);
+}
+.tag.price {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--glut-ink);
+  background: color-mix(in srgb, var(--glut) 14%, transparent);
+}
+.tag.price .glut-coin {
+  filter: none;
+}
+.tag.price.poor {
+  color: var(--muted);
+  background: var(--raised);
+}
+.tag.on {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.tag.have {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.piece.fresh .tag {
+  color: var(--glut-ink);
+  box-shadow: inset 0 0 0 1px var(--glut);
+}
+
+/* ---------- Heat of the streak ---------- */
+.heat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+.heat-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.heat-mult {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-l);
+  color: var(--glut-ink);
+}
+.heat-bar {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.heat-bar li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.heat-bar i {
+  height: 12px;
+  background: var(--raised);
+  transform: skewX(-16deg);
+}
+.heat-bar li.done i,
+.heat-bar li.now i {
+  background: color-mix(in srgb, var(--glut-deep), var(--glut-hot) calc(var(--h) * 20%));
+}
+.heat-bar li.now i {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--glut) 70%, transparent);
+  animation: fs-breathe 2.4s ease-in-out infinite;
+}
+.heat-bar li.now .heat-name {
+  color: var(--text);
+  font-weight: 600;
+}
+.heat-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.heat-from {
+  font-variant-numeric: tabular-nums;
+}
+.heat-week {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.rivets {
+  display: flex;
+  gap: 6px;
+}
+.rivets i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.25);
+}
+.rivets i.on {
+  background: radial-gradient(circle at 40% 35%, var(--glut-hot), var(--glut) 55%, var(--glut-deep));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--glut) 60%, transparent);
+}
+.forge-notes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-embers circle, .glut-coin-glow, .fs-flame-a, .fs-flame-b, .fs-fireglow, .fs-hot, .heat-bar li.now i,
+  .forge-scene .bit, .forge-scene .fs-rings path, .shelf-row li, .bench-tab svg,
+  .funken-counter .funken-coin, .funken-counter .funken-coin::after, .funken-counter .funken-num,
+  .forge-stage .fs-hammer, .forge-stage .fs-flash, .forge-stage .forge-scene, .forge-stage .fs-piece, .forge-stage .forge-stamp {
+    animation: none !important;
+  }
+}
+:root[data-motion='reduced'] :is(.fs-embers circle, .glut-coin-glow, .fs-flame-a, .fs-flame-b, .fs-fireglow, .fs-hot, .heat-bar li.now i, .forge-scene .bit, .forge-scene .fs-rings path, .shelf-row li, .bench-tab svg, .funken-coin, .funken-coin::after, .funken-num, .fs-hammer, .fs-flash, .forge-scene, .fs-piece, .forge-stamp) {
+  animation: none !important;
+}
+
+/* ---------- Daily goals: the quiet "why" ---------- */
+.goal-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--sp-2);
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-1) 0;
+  text-align: left;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.goal-note-link {
+  color: var(--steel);
+  font-weight: 600;
+}
+.goal-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0;
+}
+.goal-list dt {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.goal-list dt b {
+  font-family: var(--font-display);
+  font-size: var(--fs-l);
+}
+.goal-list dd {
+  margin: 2px 0 0;
+  font-size: var(--fs-s);
+  color: var(--muted);
+}

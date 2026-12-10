@@ -12,18 +12,28 @@
  * compare-and-set, so a very rare race is possible; the app then merges both copies on the next round trip.
  *
  * Settings (wrangler.toml): the KV binding DATA, and optionally ALLOWED_ORIGIN (the web address of the app).
+ *
+ * Everything below /arena/v1/ (live duels, world ranking, weekly league) lives in arena.js.
  */
+/* global Response, URL, crypto */
+import { handleArena } from './arena.js';
+
+// Durable Object classes have to be exported from the main module.
+export { Lobby, Ranking, Room } from './arena.js';
+
 const MAX_BYTES = 6_000_000;
 
 export default {
   async fetch(request, env) {
     const allowed = env.ALLOWED_ORIGIN || 'https://ukres-ui.github.io';
     const origin = request.headers.get('Origin') || '';
+    // The whole host name: `http://localhost.example.com` is a foreign web page.
+    const local = /^http:\/\/localhost(:\d+)?$/.test(origin);
     const cors = {
       // The local dev server passes the origin check below, so the browser needs its own origin echoed back too.
-      'Access-Control-Allow-Origin': origin === allowed || origin.startsWith('http://localhost') ? origin : allowed,
-      'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, If-Match',
+      'Access-Control-Allow-Origin': origin === allowed || local ? origin : allowed,
+      'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, If-Match, Authorization',
       'Access-Control-Max-Age': '86400',
       Vary: 'Origin',
     };
@@ -32,9 +42,18 @@ export default {
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     // Only the app itself may use the server from a browser.
-    if (origin && origin !== allowed && !origin.startsWith('http://localhost')) return reply({ error: 'origin' }, 403);
+    if (origin && origin !== allowed && !local) return reply({ error: 'origin' }, 403);
 
-    const match = new URL(request.url).pathname.match(/^\/v1\/([0-9a-f]{64})$/);
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith('/arena/v1/')) {
+      try {
+        return await handleArena(request, env, pathname.slice('/arena/v1/'.length), reply);
+      } catch {
+        return reply({ error: 'server' }, 500);
+      }
+    }
+
+    const match = pathname.match(/^\/v1\/([0-9a-f]{64})$/);
     if (!match) return reply({ error: 'not found' }, 404);
     const id = match[1];
 

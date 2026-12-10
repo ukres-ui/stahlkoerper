@@ -15,6 +15,7 @@ import type {
   WaterLog,
   WorkoutSession,
 } from '../domain/types';
+import type { ArenaProfileRow, CampaignRow, LeagueWeekRow, MatchRecord } from '../domain/arena/types';
 
 export interface Draft {
   id: 'player' | 'run' | 'counter' | 'timer';
@@ -50,6 +51,10 @@ export type StahlDb = Dexie & {
   drafts: EntityTable<Draft, 'id'>;
   meta: EntityTable<Meta, 'key'>;
   offQueue: EntityTable<QueuedBarcode, 'id'>;
+  arenaProfile: EntityTable<ArenaProfileRow, 'id'>;
+  arenaMatches: EntityTable<MatchRecord, 'id'>;
+  arenaCampaign: EntityTable<CampaignRow, 'id'>;
+  arenaLeague: EntityTable<LeagueWeekRow, 'id'>;
 };
 
 export const DB_NAME = 'stahlkoerper';
@@ -78,6 +83,13 @@ export function createDb(name = DB_NAME): StahlDb {
     drafts: 'id',
     meta: 'key',
     offQueue: 'id',
+  });
+  // Arena: settings, match history, campaign progress and league weeks. Nothing to convert, the tables start empty.
+  db.version(2).stores({
+    arenaProfile: 'id',
+    arenaMatches: 'id, at, day',
+    arenaCampaign: 'id',
+    arenaLeague: 'id',
   });
   return db;
 }

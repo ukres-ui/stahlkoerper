@@ -2,19 +2,24 @@
  * The workout player (chapter 8.4). Every finished set is saved at once; a draft lets an
  * interrupted workout continue where it stopped.
  */
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
 import { addSet, clearDraft, getDraft, remove, saveDraft, saveProfile, saveSession, updateSession } from '../../data/repo';
 import { newId } from '../../data/db';
 import { stepsKcal, stretching, warmup, estimateMinutes, type WorkoutStep } from '../../domain/workouts';
 import { ALL_PUSHUPS } from '../../domain/exercises';
+import { hasCamera } from '../../domain/exercise-track/specs';
+import { buildProgram, program } from '../../domain/programs';
 import { toDayKey } from '../../domain/dates';
 import { DEFAULT_WEIGHT_KG } from '../../domain/energy';
-import { energyTargets, trainingBonus } from '../../domain/nutrition';
+import { trainingBonus } from '../../domain/nutrition';
 import { outlook, pushHistory } from '../../domain/plan';
-import type { SessionPlanSnapshot, WristPain } from '../../domain/types';
+import type { SessionPlanSnapshot, SetLog, WristPain } from '../../domain/types';
 import { common, player as text, rpe as rpeText } from '../../i18n/de';
 import { exerciseName, exerciseText } from '../../i18n/exercises.de';
+import { coach, programName } from '../../i18n/coach.de';
+import { practice as practiceText } from '../../i18n/practice.de';
 import { clock, duration, kcal } from '../../i18n/format';
 import { back, href, navigate, route, setLeaveGuard } from '../../app/router';
 import { busy } from '../../app/state';
@@ -22,7 +27,7 @@ import { sounds, unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { speak, stopSpeaking, unlockSpeech } from '../../services/speech';
 import { keepScreenOn } from '../../services/wakelock';
-import { Button, CountUp, IconButton, Stat, Stepper } from '../components/base';
+import { Button, CountUp, IconButton, Stat, Stepper, Switch } from '../components/base';
 import { confirmDialog, Sheet, dialogOpen } from '../components/overlay';
 import { Countdown } from '../components/Countdown';
 import { SpeechChip } from '../components/SpeechChip';
@@ -33,7 +38,11 @@ import { confetti } from '../fx/confetti';
 import { burstAt } from '../fx/sparks';
 import { buildWorkout, stepDetail } from '../workout';
 import { CameraCounter } from '../counter/CameraCounter';
-import type { CountResult } from '../counter/types';
+import { ExerciseCamera, type CameraOutcome } from '../practice/ExerciseCamera';
+import { isPerSide, storedReps } from '../practice/plan';
+
+/** What the camera knows about a set beyond its number. */
+type CameraData = Pick<SetLog, 'source' | 'validReps' | 'invalidReps' | 'quality' | 'minElbowAngle' | 'bodyLineScore' | 'repTimes' | 'cameraCount'>;
 
 interface StepResult {
   setId?: string;
@@ -84,6 +93,14 @@ async function saveWorkout(current: PlayerState) {
   });
 }
 
+/** A planned workout or one of the ready-made programs. */
+function buildAny(key: string): ReturnType<typeof buildWorkout> {
+  const info = program(key);
+  if (!info) return buildWorkout(key, derived.value, profile.value);
+  const workout = buildProgram(key);
+  return workout && { title: programName(info.key, info.minutes), workout };
+}
+
 async function initialState(): Promise<PlayerState | undefined> {
   const params = route.value.params;
   const draft = await getDraft<PlayerState>('player');
@@ -97,7 +114,7 @@ async function initialState(): Promise<PlayerState | undefined> {
   if (draft) await saveWorkout(draft);
   const key = params.get('w') ?? 'push';
   const d = derived.value;
-  const built = buildWorkout(key, d, profile.value);
+  const built = buildAny(key);
   if (!built) return undefined;
   const warm = params.get('warm') !== '0' && key !== 'mobility';
   const stretch = params.get('stretch') !== '0' && key !== 'mobility' && key !== 'test';
@@ -154,7 +171,7 @@ function useCountdown(seconds: number, running: boolean, onDone: () => void, onS
   return { left, add };
 }
 
-function TimedStep({ step, paused, onDone }: { step: WorkoutStep; paused: boolean; onDone: (seconds: number) => void }) {
+function TimedStep({ step, paused, onDone, onCamera }: { step: WorkoutStep; paused: boolean; onDone: (seconds: number) => void; onCamera: () => void }) {
   const total = step.seconds ?? 30;
   const { left } = useCountdown(
     total,
@@ -181,9 +198,16 @@ function TimedStep({ step, paused, onDone }: { step: WorkoutStep; paused: boolea
         <b class="timer-number">{Math.ceil(left)}</b>
         <span class="muted">{common.seconds}</span>
       </TimerRing>
-      <Button variant="quiet" onClick={() => onDone(Math.round(total - left))}>
-        {common.done}
-      </Button>
+      <div class="row-s">
+        {hasCamera(step.exerciseId) && (
+          <Button icon="camera" onClick={onCamera}>
+            {coach.withCamera}
+          </Button>
+        )}
+        <Button variant="quiet" onClick={() => onDone(Math.round(total - left))}>
+          {common.done}
+        </Button>
+      </div>
     </>
   );
 }
@@ -202,7 +226,6 @@ function RepStep({
   const [reps, setReps] = useState(target);
   const [tapped, setTapped] = useState(0);
   const [tapping, setTapping] = useState(false);
-  const isPush = ALL_PUSHUPS.has(step.exerciseId);
 
   const tap = (event: PointerEvent) => {
     const next = tapped + 1;
@@ -242,7 +265,7 @@ function RepStep({
         >
           {text.setDone}
         </Button>
-        {isPush && (
+        {hasCamera(step.exerciseId) && (
           <div class="grid-2">
             <Button small icon="camera" onClick={onCamera}>
               {text.useCamera}
@@ -279,12 +302,14 @@ function Rest({
   paused,
   onDone,
   onRepeat,
+  children,
 }: {
   seconds: number;
   next: WorkoutStep;
   paused: boolean;
   onDone: () => void;
   onRepeat?: () => void;
+  children?: ComponentChildren;
 }) {
   const { left, add } = useCountdown(seconds, !paused, onDone, (s) => {
     if (s <= 3 && s > 0) sounds.tick();
@@ -325,6 +350,7 @@ function Rest({
           <p class="item-sub">{stepDetail(next)}</p>
         </div>
       </div>
+      {children}
     </>
   );
 }
@@ -393,7 +419,7 @@ function Summary({ state }: { state: PlayerState }) {
           {next && <p class="small">{needRating ? text.review.askRpe : text.review.outlook[next]}</p>}
           {p.foodEnabled && (
             <p class="small muted">
-              {text.review.food(bonus, energyTargets(p).protein)} <a href={href('essen')}>{text.review.foodLink}</a>
+              {text.review.food(bonus, d.goals.proteinG)} <a href={href('essen')}>{text.review.foodLink}</a>
             </p>
           )}
         </section>
@@ -463,6 +489,8 @@ function Runner({ initial }: { initial: PlayerState }) {
   const [state, setState] = useState(initial);
   const [paused, setPaused] = useState(false);
   const [camera, setCamera] = useState(false);
+  // Programs use the camera wherever it can help; otherwise it stays on once it was chosen.
+  const [auto, setAuto] = useState(() => !!program(initial.key));
   const [round, setRound] = useState(0);
   const latest = useRef(state);
   latest.current = state;
@@ -519,7 +547,7 @@ function Runner({ initial }: { initial: PlayerState }) {
     }
   };
 
-  async function complete(result: { reps?: number; seconds: number }, count?: CountResult) {
+  async function complete(result: { reps?: number; seconds: number }, count?: CameraData) {
     // A double tap on "done" must not store the set twice.
     if (completing.current) return;
     completing.current = true;
@@ -530,7 +558,7 @@ function Runner({ initial }: { initial: PlayerState }) {
     }
   }
 
-  async function record(result: { reps?: number; seconds: number }, count?: CountResult) {
+  async function record(result: { reps?: number; seconds: number }, count?: CameraData) {
     unlockAudio();
     let setId: string | undefined;
     if (step.phase === 'main' && (result.reps || result.seconds > 3)) {
@@ -599,18 +627,51 @@ function Runner({ initial }: { initial: PlayerState }) {
   // Also true for the question that appears when swiping back.
   const halted = paused || dialogOpen();
 
-  if (camera) {
+  const takeCamera = () => {
+    setAuto(true);
+    setCamera(true);
+  };
+  const dropCamera = () => {
+    setAuto(false);
+    setCamera(false);
+  };
+  const automatic = auto && state.stage === 'work' && step.phase === 'main' && hasCamera(step.exerciseId);
+
+  if (camera || automatic) {
+    if (ALL_PUSHUPS.has(step.exerciseId)) {
+      return (
+        <CameraCounter
+          key={`${state.index}-${round}`}
+          exerciseId={step.exerciseId}
+          target={step.reps}
+          workout
+          onCancel={dropCamera}
+          onFallback={dropCamera}
+          onDone={(count) => {
+            setCamera(false);
+            void complete({ reps: count.reps, seconds: 0 }, count);
+          }}
+        />
+      );
+    }
+    const sides = !step.seconds && isPerSide(step.exerciseId) ? 2 : 1;
+    const finished = (o: CameraOutcome) => {
+      setCamera(false);
+      const data: CameraData = { source: 'camera', quality: o.quality || undefined, bodyLineScore: o.formScore, repTimes: o.repTimes.length ? o.repTimes : undefined };
+      if (step.seconds) return void complete({ seconds: Math.round(o.held ? o.holdSeconds : o.elapsedSeconds) }, data);
+      const reps = storedReps(step.exerciseId, o.reps);
+      void complete({ reps, seconds: 0 }, { ...data, validReps: reps, cameraCount: storedReps(step.exerciseId, Math.max(0, o.reps - o.manual)) });
+    };
     return (
-      <CameraCounter
+      <ExerciseCamera
+        key={`${state.index}-${round}`}
         exerciseId={step.exerciseId}
-        target={step.reps}
+        goal={step.seconds ? { seconds: step.seconds } : { reps: (step.reps ?? 10) * sides }}
+        sub={<span>{step.side ? `${text.step(state.index + 1, state.steps.length)}, ${coach.sideHint[step.side]}` : text.step(state.index + 1, state.steps.length)}</span>}
         workout
-        onCancel={() => setCamera(false)}
-        onFallback={() => setCamera(false)}
-        onDone={(count) => {
-          setCamera(false);
-          void complete({ reps: count.reps, seconds: 0 }, count);
-        }}
+        onDone={finished}
+        onCancel={dropCamera}
+        onFallback={dropCamera}
       />
     );
   }
@@ -660,9 +721,9 @@ function Runner({ initial }: { initial: PlayerState }) {
               </h2>
               <p class="muted small center cue">{exerciseText[step.exerciseId].cues[round % exerciseText[step.exerciseId].cues.length]}</p>
               {step.seconds ? (
-                <TimedStep step={step} paused={halted} onDone={(seconds) => void complete({ seconds })} />
+                <TimedStep step={step} paused={halted} onDone={(seconds) => void complete({ seconds })} onCamera={takeCamera} />
               ) : (
-                <RepStep step={step} onDone={(reps) => void complete({ reps, seconds: 0 })} onCamera={() => setCamera(true)} />
+                <RepStep step={step} onDone={(reps) => void complete({ reps, seconds: 0 })} onCamera={takeCamera} />
               )}
             </>
           )}
@@ -673,7 +734,13 @@ function Runner({ initial }: { initial: PlayerState }) {
               paused={halted}
               onDone={() => void goTo(state.index + 1)}
               onRepeat={state.results[state.index] ? () => void repeat() : undefined}
-            />
+            >
+              {state.steps.some((s, i) => i > state.index && s.phase === 'main' && hasCamera(s.exerciseId)) && (
+                <div class="full">
+                  <Switch label={practiceText.cameraSwitch} checked={auto} onChange={setAuto} />
+                </div>
+              )}
+            </Rest>
           )}
         </div>
       )}

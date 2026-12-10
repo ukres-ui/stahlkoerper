@@ -1206,6 +1206,10 @@ export const importer = {
     checkins: 'Ruhetage',
     badges: 'Abzeichen',
     presets: 'Timer',
+    arenaProfile: 'Arena-Profil',
+    arenaMatches: 'Duelle',
+    arenaCampaign: 'Boss-Fortschritt',
+    arenaLeague: 'Wochenliga',
   },
   duplicates: (n: number) => `${plural(n, 'Eintrag ist', 'Einträge sind')} schon vorhanden.`,
   skipped: (n: number) => `${plural(n, 'unlesbarer Eintrag wird', 'unlesbare Einträge werden')} übersprungen.`,
@@ -1296,7 +1300,7 @@ export const info = {
   off: 'Produktdaten: Open Food Facts, Open Database License (ODbL).',
   foods: 'Basisdatenbank: Max Rubner-Institut, Bundeslebensmittelschlüssel (BLS) 4.0, Lizenz CC BY 4.0, DOI 10.25826/Data20251217-134202-0. Auswahl und Kurznamen von Stahlkörper, Nährwerte gerundet. Portionsgrößen sind grobe Richtwerte.',
   poses: 'Die Übungsfigur ist selbst gezeichnet und ersetzt keine Anleitung durch eine Fachperson.',
-  map: 'Karten: © OpenStreetMap-Mitwirkende (ODbL).',
+  map: 'Karten bei Läufen: © OpenStreetMap-Mitwirkende. Die Kartendaten stehen unter der Open Database License (ODbL).',
   libsTitle: 'Verwendete Bausteine',
   licenseTexts: 'Alle Lizenztexte',
   libs: [
@@ -1333,7 +1337,7 @@ export const privacy = {
       'Produktsuche',
       'Beim Scannen oder Online-Suchen gehen nur die Barcode-Nummer oder deine Suchwörter an world.openfoodfacts.org. Dabei sieht der Dienst wie jede Webseite deine IP-Adresse.',
     ],
-    ['Karten', 'Nur wenn du Kartenbilder einschaltest, lädt die App Kacheln von openstreetmap.org. Der Dienst erkennt dabei den ungefähren Kartenausschnitt.'],
+    ['Karten', 'Bei Läufen lädt die App Kartenbilder von openstreetmap.org. Der Dienst sieht dabei deine IP-Adresse und den ungefähren Kartenausschnitt, aber nicht deine Strecke. In den Einstellungen kannst du die Karte abschalten, dann wird nichts geladen.'],
     ['Hosting', 'Die App-Dateien kommen von GitHub Pages. GitHub protokolliert dabei wie üblich Zugriffe.'],
     ['Tracking', 'Es gibt keine Analyse-, Werbe- oder Statistikdienste. Eine Sicherheitsregel im Browser blockiert alle anderen Verbindungen.'],
     ['Löschen', 'Unter Einstellungen kannst du alles löschen oder als Datei mitnehmen.'],
@@ -1361,7 +1365,16 @@ export const update = {
   apply: 'Jetzt aktualisieren',
   offlineReady: 'Bereit für den Betrieb ohne Internet.',
   whatsNew: 'Neu in dieser Version',
-  notes: ['Erste Version: Plan bis 100, Kamera-Zähler, Läufe, Essen mit Scan, Abzeichen und Statistik.'],
+  notes: [
+    'Konto anlegen ist robuster und sagt, woran es liegt, wenn etwas nicht klappt.',
+    'Eigene Stimme aufnehmen überarbeitet, und deine Musik soll besser weiterlaufen.',
+    'Barcodes: Getränke in Millilitern, schnelle Mengen, fehlende Produkte selbst anlegen.',
+    'Beim Laufen zeigt die Karte Straßen und Wälder.',
+    'Tagesziele passen sich an Alter, Gewicht und deinen Fortschritt an.',
+    'Schmiede und Funken sehen neu aus.',
+    'Übungen direkt starten, mit Kamera-Tipps zur Haltung.',
+    'Die Arena mit Duellen und Bossen kommt mit dem nächsten Update.',
+  ],
 };
 
 export const share = {

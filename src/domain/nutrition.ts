@@ -67,13 +67,30 @@ export function proteinTarget(profile: Profile, weightKg = profile.weightKg): nu
   return Math.round(weightKg * clamp(profile.proteinPerKg, NUTRITION.proteinMin, NUTRITION.proteinMax));
 }
 
-export function energyTargets(profile: Profile, weightKg = profile.weightKg, year = new Date().getFullYear()): EnergyTargets {
+/** Values from the automatic goals (domain/goals.ts): measured activity and the protein goal that grew with the user. */
+export interface AutoEnergy {
+  activity: number;
+  protein: number;
+}
+
+/**
+ * Reference energy for growing bodies at light activity (rounded from the D-A-CH reference values). Minors never get
+ * less than this and never a deficit: the number is an orientation, not a budget.
+ */
+export function minorFloorKcal(age: number | undefined, sex: Sex | undefined): number {
+  const older = age !== undefined && age >= 15;
+  if (sex === 'm') return older ? 2600 : 2300;
+  if (sex === 'w') return older ? 2000 : 1900;
+  return older ? 2300 : 2100;
+}
+
+export function energyTargets(profile: Profile, weightKg = profile.weightKg, year = new Date().getFullYear(), auto?: AutoEnergy): EnergyTargets {
   const minor = isMinor(profile, year);
   const age = ageFrom(profile.birthYear, year);
-  const protein = proteinTarget(profile, weightKg);
+  const protein = auto && !profile.proteinTargetOverride ? auto.protein : proteinTarget(profile, weightKg);
   const mode: CalorieMode = minor ? 'maintain' : profile.calorieMode;
 
-  if (minor) {
+  if (minor && !auto) {
     return { personal: false, protein, mode, belowBmr: false, floored: false, belowFloor: false, minor };
   }
 
@@ -81,7 +98,28 @@ export function energyTargets(profile: Profile, weightKg = profile.weightKg, yea
   let total: number | undefined;
   if (weightKg && profile.heightCm && age) {
     base = bmr(weightKg, profile.heightCm, age, profile.sex ?? 'x');
-    total = base * activityFactor(profile.trainingDays.length);
+    total = base * (auto ? auto.activity : activityFactor(profile.trainingDays.length));
+  }
+
+  if (minor) {
+    // Never below the reference for the age, never a deficit, no manual override.
+    const floor = minorFloorKcal(age, profile.sex);
+    const kcal = Math.round(Math.max(floor, total ?? floor) / 50) * 50;
+    const fat = Math.round((kcal * 0.3) / 9);
+    return {
+      personal: total !== undefined,
+      kcal,
+      protein,
+      carbs: Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4)),
+      fat,
+      bmr: base ? Math.round(base) : undefined,
+      tdee: total ? Math.round(total) : undefined,
+      mode,
+      belowBmr: false,
+      floored: false,
+      belowFloor: false,
+      minor,
+    };
   }
 
   let kcal: number;

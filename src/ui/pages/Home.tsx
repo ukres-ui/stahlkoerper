@@ -7,7 +7,7 @@ import { weekReport } from '../../domain/derived';
 import { rankIndex } from '../../domain/level';
 import { microSetReps, PLAN } from '../../domain/plan';
 import { estimateMinutes, workoutFor, type Workout } from '../../domain/workouts';
-import { proteinTarget, sumEntries } from '../../domain/nutrition';
+import { sumEntries } from '../../domain/nutrition';
 import { addDays, diffDays, weekday } from '../../domain/dates';
 import { hashString, sum } from '../../domain/util';
 import { LEARN_RUN_SESSIONS } from '../../domain/intervals';
@@ -42,8 +42,10 @@ import { Logo } from '../components/Logo';
 import { PlateDial } from '../components/PlateDial';
 import { Climb } from '../components/Climb';
 import { Rings, type Ring } from '../components/Rings';
+import { GoalNotes } from '../components/GoalNotes';
 import { ReportSheet } from '../components/ReportSheet';
 import { ReportBanners } from '../components/ReportBanner';
+import { HomeFunken } from '../components/HomeFunken';
 import { Icon } from '../design/icons';
 import { Embers } from '../fx/Embers';
 import { burstAt } from '../fx/sparks';
@@ -140,19 +142,7 @@ function Header() {
 }
 
 function FunkenBar() {
-  const { funken } = derived.value;
-  return (
-    <a class="funken-bar" href={href('schmiede')} aria-label={`${shopText.homeBar(funken.balance)}. ${shopText.homeBarHint}`}>
-      <Icon key={funken.balance} name="bolt" size={24} filled class="bolt zap" />
-      <strong>{num(funken.balance)}</strong>
-      <span class="muted small">{shopText.funken}</span>
-      <span class="tier small">
-        <strong class="accent">{shopText.tiers[funken.tier.id]}</strong>
-        <br />
-        <span class="muted">{shopText.mult(funken.tier.mult)}</span>
-      </span>
-    </a>
-  );
+  return <HomeFunken />;
 }
 
 function LevelBar() {
@@ -492,14 +482,17 @@ function Goals() {
   const p = profile.value;
   const data = appData.value;
   const pushToday = d.stats.pushByDay.get(d.today) ?? 0;
-  const pushGoal = d.todayPlan.type === 'push' && !d.push.blocked ? d.push.total : 0;
+  const pushDay = d.todayPlan.type === 'push' && !d.push.blocked;
+  // Push-up days follow the plan, other training days get a small extra goal that grows with the best set.
+  const pushGoal = pushDay ? d.push.total : d.todayPlan.vacation ? 0 : d.goals.pushups;
   const minutes =
     (sum(data.sessions.filter((s) => s.day === d.today).map((s) => s.activeSeconds)) +
       sum(data.cardio.filter((c) => c.day === d.today).map((c) => c.movingSeconds))) /
     60;
   const water = sum(data.water.filter((w) => w.day === d.today).map((w) => w.ml));
   const protein = sumEntries(data.food.filter((f) => f.day === d.today)).protein;
-  const proteinGoal = proteinTarget(p);
+  const proteinGoal = d.goals.proteinG;
+  const waterGoal = d.goals.waterMl;
 
   const rings: Ring[] = [
     {
@@ -528,15 +521,16 @@ function Goals() {
     rings.push({
       label: text.goalWater,
       value: water,
-      max: p.waterGoalMl,
+      max: waterGoal,
       color: 'var(--steel)',
-      text: `${num(water / 1000, 1)} / ${num(p.waterGoalMl / 1000, 1)} l`,
+      text: `${num(water / 1000, 1)} / ${num(waterGoal / 1000, 1)} l`,
     });
   }
   return (
     <Section title={text.goals}>
       <div class="panel">
         <Rings rings={rings} />
+        <GoalNotes food={p.foodEnabled} pushPlan={pushDay} />
       </div>
     </Section>
   );

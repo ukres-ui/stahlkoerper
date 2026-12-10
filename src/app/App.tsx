@@ -34,6 +34,9 @@ const InfoPage = lazy(() => import('../ui/pages/Info').then((m) => m.InfoPage));
 const PrivacyPage = lazy(() => import('../ui/pages/Info').then((m) => m.PrivacyPage));
 const DesignPage = lazy(() => import('../ui/pages/Design').then((m) => m.DesignPage));
 const ShopPage = lazy(() => import('../ui/pages/Shop').then((m) => m.ShopPage));
+const ArenaPage = lazy(() => import('../ui/arena/ArenaPage').then((m) => m.ArenaPage));
+const FightPage = lazy(() => import('../ui/arena/fight/FightPage').then((m) => m.FightPage));
+const PracticePage = lazy(() => import('../ui/practice/PracticePage').then((m) => m.PracticePage));
 
 const PAGES: Record<string, () => ComponentChildren> = {
   heute: () => <HomePage />,
@@ -54,6 +57,9 @@ const PAGES: Record<string, () => ComponentChildren> = {
   datenschutz: () => <PrivacyPage />,
   design: () => <DesignPage />,
   schmiede: () => <ShopPage />,
+  arena: () => <ArenaPage />,
+  kampf: () => <FightPage />,
+  ueben: () => <PracticePage />,
 };
 
 /** Pages that work before the first setup is finished. */

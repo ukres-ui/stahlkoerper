@@ -24,6 +24,7 @@ import { coreLevelFor } from './workouts';
 import { addDays, toDayKey, weekStart } from './dates';
 import { RECORD_PUSHUPS } from './exercises';
 import { GAME } from './gamification.config';
+import { bestBefore, goalDays, goalTimeline, type DayGoals } from './goals';
 import { boughtShieldsByDay, computeFunken, computeWeekStreak, type Funken, type WeekStreak } from './shop';
 
 export interface StoredBadge {
@@ -39,6 +40,9 @@ export interface Derived {
   funken: Funken;
   /** Weeks in a row with enough training. */
   weekStreak: WeekStreak;
+  /** Today's goals for energy, protein, water and extra push-ups, with the reasons. */
+  goals: DayGoals;
+  goalsOn: (day: DayKey) => DayGoals;
   metrics: MetricValues;
   /** All badges that are currently fulfilled. */
   fulfilled: Set<string>;
@@ -75,6 +79,13 @@ export function computeDerived(data: AppData, stored: StoredBadge[], today: DayK
     boughtShields: boughtShieldsByDay(shopLog),
     onDay: (day, current) => streakByDay.set(day, current),
   });
+
+  // Goals of every week, replayed from the history. Badges count the days on which the goal of that day was reached.
+  const index = indexByDay(data);
+  const goals = goalTimeline({ data, index, today, implausible: stats.implausibleSets, trainingDays: stats.trainingDays, maxOn: bestBefore(data, stats.implausibleSets) });
+  const reached = goalDays(index, goals, stats.implausibleSets);
+  stats.proteinGoalDays = reached.protein;
+  stats.waterGoalDays = reached.water;
 
   const metrics: MetricValues = {
     record: stats.record,
@@ -134,6 +145,7 @@ export function computeDerived(data: AppData, stored: StoredBadge[], today: DayK
     today,
     dayType: (day) => planFor(data.plan, day).type,
     maxOn,
+    goalsOn: goals.on,
   });
 
   const planProfile: PlanProfile = {
@@ -149,14 +161,15 @@ export function computeDerived(data: AppData, stored: StoredBadge[], today: DayK
 
   const testPoints = tests.map((t) => ({ day: t.day, max: t.reps }));
   const forecastResult = forecast(testPoints, today);
-  const index = indexByDay(data);
 
   return {
     today,
     stats,
     streak,
-    funken: computeFunken(xp.byDay, streakByDay, streak.current, streak.longest, shopLog),
+    funken: computeFunken(xp.byDay, streakByDay, streak.current, streak.longest, shopLog, data.bonusFunken),
     weekStreak: computeWeekStreak(stats.trainingDays, data.plan, today),
+    goals: goals.today,
+    goalsOn: goals.on,
     metrics,
     fulfilled,
     badgeTimes,
@@ -170,7 +183,7 @@ export function computeDerived(data: AppData, stored: StoredBadge[], today: DayK
     todayPlan,
     week: planWeek(data.plan, today),
     // The same maximum as in computeXp, so a quest shown as done also pays out.
-    quests: dailyQuests(data, index, today, { max: maxOn(today), dayType: todayPlan.type, foodEnabled: data.profile.foodEnabled }, stats.implausibleSets),
+    quests: dailyQuests(data, index, today, { max: maxOn(today), dayType: todayPlan.type, foodEnabled: data.profile.foodEnabled, goals: goals.today }, stats.implausibleSets),
     challenge: weeklyChallenge(data, index, today, maxOn(weekStart(today)), stats.implausibleSets, firstRunDay(data)),
     forecast: forecastResult,
     coreLevel: data.profile.coreLevel ?? coreLevelFor(stats.longestPlankSec),

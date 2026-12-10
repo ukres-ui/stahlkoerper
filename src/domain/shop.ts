@@ -112,6 +112,8 @@ export function computeFunken(
   currentStreak: number,
   longestStreak: number,
   log: readonly ShopEntry[],
+  /** Funken earned outside of XP (arena rewards, see domain/arena/rewards.ts). */
+  extra = 0,
 ): Funken {
   const byDay = new Map<DayKey, number>();
   let earned = 0;
@@ -123,7 +125,7 @@ export function computeFunken(
   }
   let milestoneBonus = 0;
   for (const [days, bonus] of MILESTONE_BONUS) if (longestStreak >= days) milestoneBonus += bonus;
-  earned += milestoneBonus;
+  earned += milestoneBonus + Math.max(0, Math.round(extra));
   const spent = log.reduce((sum, e) => sum + (itemById(e.id)?.price ?? 0), 0);
   return { earned, spent, balance: Math.max(0, earned - spent), byDay, milestoneBonus, tier: tierFor(currentStreak), next: nextTier(currentStreak) };
 }
@@ -201,4 +203,15 @@ export function computeWeekStreak(
   }
   result.current = current;
   return result;
+}
+
+/** The most valuable look the balance is enough for and that is not owned yet (shields are no look). */
+export function bestAffordable(shop: ShopState | undefined, balance: number): ShopItem | undefined {
+  const owned = ownedIds(shop);
+  let best: ShopItem | undefined;
+  for (const item of ITEMS) {
+    if (!item.slot || owned.has(item.id) || item.price > balance) continue;
+    if (!best || item.price > best.price) best = item;
+  }
+  return best;
 }

@@ -5,33 +5,25 @@ import { addFoodEntry, saveFood, updateFoodEntry } from '../../data/repo';
 import { builtinFoods } from '../../data/builtin-foods';
 import { searchFoods } from '../../domain/food-search';
 import { isImplausibleFood, per100FromServing, portion } from '../../domain/nutrition';
+import { suggestAmount, type AmountPick } from '../../domain/quantity';
 import { MEALS, type DayKey, type FoodEntry, type FoodItem, type Meal, type Per100 } from '../../domain/types';
 import { common, food as text, meal as mealText } from '../../i18n/de';
+import { amountText, barcode as scanText } from '../../i18n/barcode.de';
 import { grams, kcal, num } from '../../i18n/format';
 import { online } from '../../app/state';
 import { href } from '../../app/router';
-import { searchProducts, type OffProduct } from '../../services/off';
+import { searchProducts } from '../../services/off';
 import { sounds } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { Banner, Button, Chips, Field, IconButton, NumberInput, Segmented, TextInput } from '../components/base';
 import { Sheet, toast } from '../components/overlay';
 import { Icon } from '../design/icons';
+import { QuickPicks, WaterQuick } from './AmountPicker';
+import { offToFood } from './lookup';
 
-export function offToFood(p: OffProduct): FoodItem {
-  return {
-    id: `off:${p.barcode}`,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    name: p.name,
-    brand: p.brand,
-    barcode: p.barcode,
-    per100: p.per100,
-    servingG: p.servingG,
-    imageUrl: p.imageUrl,
-    source: 'off',
-    implausible: p.implausible,
-  };
-}
+export { offToFood };
+
+const PRESETS = { g: [50, 100, 150, 200, 300], ml: [200, 250, 330, 500, 750, 1000] } as const;
 
 export function MacroLine({ values }: { values: { kcal: number; protein: number; carbs: number; fat: number } }) {
   return (
@@ -80,14 +72,25 @@ export function AmountSheet({
   const [current, setCurrent] = useState(item);
   // An existing entry keeps its own values until they are corrected here.
   const per100 = entry && current === item ? entry.snapshot : current.per100;
-  const lastGrams = useMemo(() => [...appData.value.food].reverse().find((e) => e.foodId === item.id)?.grams, [item.id]);
-  const [amount, setAmount] = useState<number | undefined>(entry?.grams ?? lastGrams ?? item.servingG ?? 100);
+  const unit = current.unit ?? 'g';
+  const lastGrams = useMemo(
+    () => [...appData.value.food].reverse().find((e) => e.foodId === item.id)?.grams,
+    [item.id],
+  );
+  // Package or portion is preselected where that is the likely amount, so one tap on "add" is enough.
+  const start = useMemo(() => suggestAmount({ ...item, last: entry?.grams ?? lastGrams }), [item, entry, lastGrams]);
+  const [amount, setAmount] = useState<number | undefined>(start.amount);
+  const [pick, setPick] = useState<AmountPick>(start.pick);
+  /** The number field was asked for by a tap, so it may take the focus. */
+  const [typing, setTyping] = useState(false);
+  const [asWater, setAsWater] = useState(!entry && !!item.water);
+  const hasPicks = !!(current.packageG || current.servingG);
   const [target, setTarget] = useState<Meal>(entry?.meal ?? meal);
   const [favorite, setFavorite] = useState(!!foods.value.find((f) => f.id === item.id)?.favorite);
   const [correct, setCorrect] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const presets = [current.servingG, 50, 100, 150, 200, 300].filter((v, i, all): v is number => !!v && all.indexOf(v) === i);
+  const presets = PRESETS[unit].filter((v) => v !== current.servingG && v !== current.packageG);
 
   const save = async () => {
     if (!amount || saving) return;
@@ -97,7 +100,15 @@ export function AmountSheet({
     } else {
       // Keep scanned and online products on the device, so they are found without network.
       if (current.source === 'off' && !foods.value.some((f) => f.id === current.id)) await saveFood(current);
-      await addFoodEntry({ day, at: Date.now(), foodId: current.id, grams: amount, meal: target, snapshot: current.per100, name: current.name });
+      await addFoodEntry({
+        day,
+        at: Date.now(),
+        foodId: current.id,
+        grams: amount,
+        meal: target,
+        snapshot: current.per100,
+        name: current.name,
+      });
       toast(text.added(current.name));
     }
     sounds.water();
@@ -129,35 +140,93 @@ export function AmountSheet({
     );
   }
 
+  const origin = (
+    <p class="muted small row-s">
+      {current.brand && <span>{current.brand},</span>}
+      <span>{text.source[current.source]}</span>
+    </p>
+  );
+
+  if (asWater) {
+    return (
+      <Sheet title={current.name} onClose={onClose}>
+        {origin}
+        <WaterQuick item={current} day={day} onCounted={onDone ?? onClose} onMeal={() => setAsWater(false)} />
+      </Sheet>
+    );
+  }
+
   return (
     <Sheet title={current.name} onClose={onClose}>
-      <p class="muted small row-s">
-        {current.brand && <span>{current.brand},</span>}
-        <span>{text.source[current.source]}</span>
-      </p>
-      {current.imageUrl && profile.value.offLookup && <img class="food-image" src={current.imageUrl} alt="" loading="lazy" />}
+      {origin}
+      {current.imageUrl && profile.value.offLookup && (
+        <img class="food-image" src={current.imageUrl} alt="" loading="lazy" />
+      )}
       {current.implausible && (
-        <Banner tone="warn" action={<Button small onClick={() => setCorrect(true)}>{text.correct}</Button>}>
+        <Banner
+          tone="warn"
+          action={
+            <Button small onClick={() => setCorrect(true)}>
+              {text.correct}
+            </Button>
+          }
+        >
           {text.implausible}
         </Banner>
       )}
-      <Field label={text.amount}>
-        <NumberInput value={amount} onChange={setAmount} unit="g" min={1} max={5000} label={text.amount} clearOnError />
-      </Field>
-      <Chips
-        label={text.amount}
-        scroll
-        options={presets.map((g) => ({ value: String(g), label: g === current.servingG ? text.portion(g) : grams(g) }))}
-        selected={[String(amount)]}
-        onToggle={(v) => setAmount(Number(v))}
-      />
+      {hasPicks && (
+        <QuickPicks
+          item={current}
+          pick={pick}
+          amount={amount}
+          onPick={(next, size) => {
+            setPick(next);
+            if (size) setAmount(size);
+            setTyping(next === 'custom');
+          }}
+        />
+      )}
+      {(pick === 'custom' || !hasPicks) && (
+        <>
+          <Field label={text.amount}>
+            <NumberInput
+              value={amount}
+              onChange={setAmount}
+              unit={unit}
+              min={1}
+              max={5000}
+              label={text.amount}
+              autoFocus={typing}
+              clearOnError
+            />
+          </Field>
+          <Chips
+            label={text.amount}
+            scroll
+            options={presets.map((v) => ({ value: String(v), label: amountText(v, unit) }))}
+            selected={[String(amount)]}
+            onToggle={(v) => setAmount(Number(v))}
+          />
+        </>
+      )}
       <MacroLine values={portion(per100, amount ?? 0)} />
       <p class="muted tiny center">
-        {text.per100}: {kcal(per100.kcal)}, {text.protein} {grams(per100.protein)}
+        {scanText.per100(unit)}: {kcal(per100.kcal)}, {text.protein} {grams(per100.protein)}
       </p>
+      {!entry && current.water && (
+        <Button variant="quiet" block icon="water" onClick={() => setAsWater(true)}>
+          {scanText.asWater}
+        </Button>
+      )}
       <Segmented label={text.mealLabel} value={target} onChange={setTarget} options={mealOptions} />
       <div class="row">
-        <IconButton icon="heart" label={text.favorite} pressed={favorite} filled={favorite} onClick={() => void toggleFavorite()} />
+        <IconButton
+          icon="heart"
+          label={text.favorite}
+          pressed={favorite}
+          filled={favorite}
+          onClick={() => void toggleFavorite()}
+        />
         <IconButton icon="edit" label={text.correct} onClick={() => setCorrect(true)} />
         {onDelete && <IconButton icon="trash" label={common.delete} onClick={onDelete} />}
         <Button variant="primary" class="grow" disabled={!amount || saving} onClick={() => void save()}>
@@ -236,6 +305,9 @@ export function CustomFoodSheet({
       barcode: code.trim() || undefined,
       per100,
       servingG: serving,
+      packageG: initial?.packageG,
+      unit: initial?.unit,
+      water: (initial?.water && per100.kcal <= 2) || undefined,
       source: 'custom',
       favorite: initial?.favorite,
       implausible,
@@ -278,7 +350,13 @@ export function CustomFoodSheet({
         ]}
       />
       <Field label={text.servingSize} hint={basis === '100' ? common.optional : undefined}>
-        <NumberInput value={serving} onChange={setServing} unit="g" max={3000} label={text.servingSize} />
+        <NumberInput
+          value={serving}
+          onChange={setServing}
+          unit={initial?.unit ?? 'g'}
+          max={3000}
+          label={text.servingSize}
+        />
       </Field>
       <div class="grid-2">
         {fields.map(([key, label, unit]) => (
@@ -317,7 +395,9 @@ export function QuickSheet({
   const [name, setName] = useState(entry?.name ?? '');
   const factor = entry ? entry.grams / 100 : 1;
   const [energy, setEnergy] = useState<number | undefined>(entry && Math.round(entry.snapshot.kcal * factor));
-  const [protein, setProtein] = useState<number | undefined>(entry && (Math.round(entry.snapshot.protein * factor * 10) / 10 || undefined));
+  const [protein, setProtein] = useState<number | undefined>(
+    entry && (Math.round(entry.snapshot.protein * factor * 10) / 10 || undefined),
+  );
   const [target, setTarget] = useState<Meal>(entry?.meal ?? meal);
   const saving = useRef(false);
 
@@ -344,7 +424,15 @@ export function QuickSheet({
       </Field>
       <div class="grid-2">
         <Field label={text.kcal}>
-          <NumberInput value={energy} onChange={setEnergy} unit="kcal" max={9999} label={text.kcal} autoFocus={!entry} clearOnError />
+          <NumberInput
+            value={energy}
+            onChange={setEnergy}
+            unit="kcal"
+            max={9999}
+            label={text.kcal}
+            autoFocus={!entry}
+            clearOnError
+          />
         </Field>
         <Field label={text.protein} hint={common.optional}>
           <NumberInput value={protein} onChange={setProtein} unit="g" max={500} label={text.protein} />
@@ -370,7 +458,7 @@ function Row({ item, onPick }: { item: FoodItem; onPick: (item: FoodItem) => voi
         </span>
         <span class="item-sub">
           {item.brand ? `${item.brand}, ` : ''}
-          {kcal(item.per100.kcal)} {text.per100}
+          {kcal(item.per100.kcal)} {scanText.per100(item.unit ?? 'g')}
         </span>
       </span>
       <Icon name="plus" size={20} class="muted" />
@@ -398,7 +486,10 @@ export function SearchSheet({ day, meal, onClose }: { day: DayKey; meal: Meal; o
     if (id !== 'quick' && !recentIds.includes(id)) recentIds.push(id);
   }
   const favorites = foods.value.filter((f) => f.favorite);
-  const recent = [...favorites, ...recentIds.map((id) => known.get(id)).filter((f): f is FoodItem => !!f && !f.favorite)].slice(0, 16);
+  const recent = [
+    ...favorites,
+    ...recentIds.map((id) => known.get(id)).filter((f): f is FoodItem => !!f && !f.favorite),
+  ].slice(0, 16);
 
   const preferred = new Set(recentIds);
   const searching = query.trim().length > 1;
@@ -417,7 +508,8 @@ export function SearchSheet({ day, meal, onClose }: { day: DayKey; meal: Meal; o
     }
   };
 
-  if (picked) return <AmountSheet item={picked} day={day} meal={meal} onClose={() => setPicked(undefined)} onDone={onClose} />;
+  if (picked)
+    return <AmountSheet item={picked} day={day} meal={meal} onClose={() => setPicked(undefined)} onDone={onClose} />;
   if (creating) {
     return (
       <CustomFoodSheet

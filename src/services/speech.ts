@@ -18,6 +18,24 @@ let voice: SpeechSynthesisVoice | undefined;
 let preferredName: string | undefined;
 let baseRate = 1.05;
 let pending = 0;
+let unlocked = false;
+let activeTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** True when the system voice is busy. Asked before `cancel()`, so a silent app never touches the voice at all. */
+const voiceBusy = () => {
+  try {
+    return pending > 0 || speechSynthesis.speaking || speechSynthesis.pending;
+  } catch {
+    return pending > 0;
+  }
+};
+
+/** The 'transient' audio session of a spoken sentence. Ends by itself: iOS sometimes never reports the end. */
+function markActive(active: boolean) {
+  clearTimeout(activeTimer);
+  setVoiceActive(active);
+  if (active) activeTimer = setTimeout(() => setVoiceActive(false), 20_000);
+}
 
 export const speechAvailable = () => typeof speechSynthesis !== 'undefined';
 
@@ -70,13 +88,19 @@ if (speechAvailable()) {
   speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
   // A page that goes to the background must not keep talking.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') stopSpeaking();
+    if (document.visibilityState !== 'visible') {
+      stopSpeaking();
+      unlocked = false;
+    }
   });
 }
 
 /** iOS only speaks after a first call from a user gesture. Does nothing in the tones mode: it would pause the music. */
 export function unlockSpeech(force = false) {
   if (!speechAvailable() || (mode === 'tones' && !force)) return;
+  // Once is enough. Every silent sentence takes the audio focus for a moment, which stops other apps' music.
+  if (unlocked && !force) return;
+  unlocked = true;
   const silent = new SpeechSynthesisUtterance(' ');
   silent.volume = 0;
   speechSynthesis.speak(silent);
@@ -113,9 +137,10 @@ export function speak(text: string, options: { interrupt?: boolean; rate?: numbe
   const clip = clipFor(text, options.context);
   if (clip) {
     const interrupt = options.interrupt ?? true;
-    if (interrupt && pending > 0) {
+    if (interrupt && pending > 0 && speechAvailable()) {
       speechSynthesis.cancel();
       pending = 0;
+      markActive(false);
     }
     void playClip(clip, { interrupt });
     return;
@@ -125,7 +150,7 @@ export function speak(text: string, options: { interrupt?: boolean; rate?: numbe
   if (!options.force && mode === 'key' && options.priority === 'count') return;
   if (options.interrupt ?? true) {
     stopClip();
-    speechSynthesis.cancel();
+    if (voiceBusy()) speechSynthesis.cancel();
     pending = 0;
   }
   if (speechSynthesis.paused) speechSynthesis.resume();
@@ -135,9 +160,9 @@ export function speak(text: string, options: { interrupt?: boolean; rate?: numbe
   utterance.rate = Math.min(1.6, Math.max(0.7, (options.rate ?? 1.05) * (baseRate / 1.05)));
   const finished = () => {
     pending = Math.max(0, pending - 1);
-    if (pending === 0) setVoiceActive(false);
+    if (pending === 0) markActive(false);
   };
-  utterance.onstart = () => setVoiceActive(true);
+  utterance.onstart = () => markActive(true);
   utterance.onend = finished;
   utterance.onerror = finished;
   pending++;
@@ -146,9 +171,10 @@ export function speak(text: string, options: { interrupt?: boolean; rate?: numbe
 
 function stopSystemVoice() {
   if (!speechAvailable()) return;
-  speechSynthesis.cancel();
+  // Nothing to stop: leave the system voice alone. In the music mode it is then never touched.
+  if (voiceBusy()) speechSynthesis.cancel();
   pending = 0;
-  setVoiceActive(false);
+  markActive(false);
 }
 
 export function stopSpeaking() {

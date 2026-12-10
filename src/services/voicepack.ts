@@ -92,6 +92,24 @@ export async function deleteAllClips(): Promise<void> {
   clipKeys.value = new Set();
 }
 
+/**
+ * Decodes with an offline context where possible: warming the clips at app start must not create or wake the
+ * live audio context, which would take the audio session before the first tap.
+ */
+async function decodeStored(data: ArrayBuffer): Promise<AudioBuffer | undefined> {
+  const Offline: typeof OfflineAudioContext | undefined =
+    typeof OfflineAudioContext !== 'undefined' ? OfflineAudioContext : (globalThis as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext;
+  if (Offline) {
+    try {
+      return await new Offline(1, 1, 44100).decodeAudioData(data.slice(0));
+    } catch {
+      /* try the live context */
+    }
+  }
+  const ctx = audioContext();
+  return ctx ? ctx.decodeAudioData(data.slice(0)) : undefined;
+}
+
 async function decodeClip(key: string): Promise<AudioBuffer | undefined> {
   const cached = buffers.get(key);
   if (cached) return cached;
@@ -99,9 +117,9 @@ async function decodeClip(key: string): Promise<AudioBuffer | undefined> {
   if (!pending) {
     pending = (async () => {
       const stored = await readClip(key);
-      const ctx = audioContext();
-      if (!stored || !ctx) return undefined;
-      const buffer = await ctx.decodeAudioData(await stored.blob.arrayBuffer());
+      if (!stored) return undefined;
+      const buffer = await decodeStored(await stored.blob.arrayBuffer());
+      if (!buffer) return undefined;
       // The clip may have been replaced or deleted while it was decoded.
       if (!clipKeys.peek().has(key)) return undefined;
       buffers.set(key, buffer);

@@ -3,7 +3,9 @@
  * server which holds name and code. Whoever has the key can read name and code, so it is as secret as the code itself.
  * Same server, same rules as the data: the server only sees an address and scrambled bytes.
  */
+import { SyncFailure, isConnectionReason, reasonOf, step } from './account-failure';
 import { deriveIdentity, open, seal, type Identity } from './crypto';
+import { call, entryUrl, isEmptyEntry, readObject, statusFailure } from './sync-http';
 
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const KEY_CHARS = 24;
@@ -11,6 +13,7 @@ export const RECOVERY_ITERATIONS = 20_000;
 
 /** Like XXXX-XXXX-XXXX-XXXX-XXXX-XXXX: easy to copy by hand, no letters that look alike. */
 export function newRecoveryKey(): string {
+  if (typeof crypto === 'undefined' || typeof crypto.getRandomValues !== 'function') throw new SyncFailure('insecure', 'no crypto');
   const bytes = crypto.getRandomValues(new Uint8Array(15));
   let value = 0;
   let bits = 0;
@@ -53,47 +56,55 @@ export type RecoveryResult = 'ok' | 'none' | 'offline' | 'error';
 interface Options {
   url: string;
   fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+  /** Gets the reason of a failure ('offline' or 'error'), so the screen can explain it. */
+  onFailure?: (error: unknown) => void;
 }
 
-const address = (url: string, id: string) => `${url.replace(/\/+$/, '')}/v1/${id}`;
-const failed = (error: unknown): 'offline' | 'error' => (error instanceof TypeError ? 'offline' : 'error');
+function failed(options: Options, error: unknown): 'offline' | 'error' {
+  options.onFailure?.(error);
+  return isConnectionReason(reasonOf(error)) ? 'offline' : 'error';
+}
 
 export async function storeRecovery(options: Options, identity: Identity, note: RecoveryNote): Promise<RecoveryResult> {
-  const request = options.fetchImpl ?? fetch;
   try {
-    const response = await request(address(options.url, identity.id), {
-      method: 'PUT',
-      headers: { 'If-Match': '0', 'Content-Type': 'text/plain' },
-      body: await seal(identity.key, JSON.stringify(note)),
-    });
-    return response.ok ? 'ok' : 'error';
+    const response = await call(
+      entryUrl(options.url, identity.id),
+      { method: 'PUT', headers: { 'If-Match': '0', 'Content-Type': 'text/plain' }, body: await seal(identity.key, JSON.stringify(note)) },
+      options,
+    );
+    if (!response.ok) throw statusFailure(response);
+    return 'ok';
   } catch (error) {
-    return failed(error);
+    return failed(options, error);
   }
 }
 
 export async function readRecovery(options: Options, identity: Identity): Promise<{ result: 'ok'; note: RecoveryNote } | { result: Exclude<RecoveryResult, 'ok'> }> {
-  const request = options.fetchImpl ?? fetch;
   try {
-    const response = await request(address(options.url, identity.id), { headers: { Accept: 'application/json' } });
-    if (response.status === 404) return { result: 'none' };
-    if (!response.ok) return { result: 'error' };
-    const body = (await response.json()) as { blob: string };
-    const note = JSON.parse(await open(identity.key, body.blob)) as Partial<RecoveryNote>;
-    if (typeof note.name !== 'string' || typeof note.code !== 'string') return { result: 'error' };
+    const response = await call(entryUrl(options.url, identity.id), { headers: { Accept: 'application/json' } }, options);
+    if (response.status === 404) {
+      if (await isEmptyEntry(response)) return { result: 'none' };
+      throw new SyncFailure('answer', 'status 404, no sync server');
+    }
+    if (!response.ok) throw statusFailure(response);
+    const body = await readObject(response);
+    if (typeof body.blob !== 'string') throw new SyncFailure('answer', 'no blob');
+    const note = (await step('unreadable', async () => JSON.parse(await open(identity.key, body.blob as string)) as unknown)) as Partial<RecoveryNote> | null;
+    if (!note || typeof note.name !== 'string' || typeof note.code !== 'string') throw new SyncFailure('unreadable', 'no recovery note');
     return { result: 'ok', note: { name: note.name, code: note.code } };
   } catch (error) {
-    return { result: failed(error) };
+    return { result: failed(options, error) };
   }
 }
 
 /** Removes an older recovery note, so a lost old key stops working. */
 export async function deleteRecovery(options: Options, id: string): Promise<RecoveryResult> {
-  const request = options.fetchImpl ?? fetch;
   try {
-    const response = await request(address(options.url, id), { method: 'DELETE' });
-    return response.ok || response.status === 404 ? 'ok' : 'error';
+    const response = await call(entryUrl(options.url, id), { method: 'DELETE' }, options);
+    if (!response.ok && response.status !== 404) throw statusFailure(response);
+    return 'ok';
   } catch (error) {
-    return failed(error);
+    return failed(options, error);
   }
 }

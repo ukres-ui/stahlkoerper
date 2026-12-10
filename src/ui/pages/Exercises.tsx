@@ -1,16 +1,31 @@
-/** Exercise school: search, figure from every side, cues and mistakes (chapter 6). */
+/**
+ * Exercise school (chapter 6). Tapping an exercise starts it right away; the figure from every side,
+ * cues and mistakes sit behind the info sign.
+ */
 import { useState } from 'preact/hooks';
 import { profile } from '../../data/store';
-import { ALL_PUSHUPS, EXERCISES, exercise, isAvailable, type ExerciseFamily, type ExerciseId } from '../../domain/exercises';
+import { EXERCISES, exercise, isAvailable, type ExerciseFamily, type ExerciseId } from '../../domain/exercises';
+import { hasCamera } from '../../domain/exercise-track/specs';
+import { coach } from '../../i18n/coach.de';
 import { common, equipment as equipmentText, library as text } from '../../i18n/de';
 import { exerciseText, familyName, muscleName } from '../../i18n/exercises.de';
 import { num } from '../../i18n/format';
+import { practice as practiceText } from '../../i18n/practice.de';
 import { href, route } from '../../app/router';
+import { unlockAudio } from '../../services/audio';
+import { unlockSpeech } from '../../services/speech';
 import { Button, Chips, Empty, Page, Section, Switch } from '../components/base';
 import { Icon } from '../design/icons';
 import { Figure, FigureThumb } from '../figure/Figure';
+import '../design/practice.css';
 
 const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+
+/** iPhones only allow sound after a tap: use the one that starts the exercise. */
+function prime() {
+  unlockAudio();
+  unlockSpeech();
+}
 
 function Detail({ id }: { id: ExerciseId }) {
   const ex = exercise(id)!;
@@ -37,6 +52,9 @@ function Detail({ id }: { id: ExerciseId }) {
           <Icon name="rotate" size={14} /> {text.rotate}
         </p>
       </div>
+      <Button variant="primary" big block icon={hasCamera(id) ? 'camera' : 'play'} href={href('ueben', { id })} onClick={prime}>
+        {coach.startDirect(t.name)}
+      </Button>
       <p class="lead">{t.desc}</p>
       <Section title={text.muscles}>
         <div class="chips">
@@ -73,11 +91,6 @@ function Detail({ id }: { id: ExerciseId }) {
       </p>
       {linked(ex.easier ? [ex.easier] : [], text.easier)}
       {linked(ex.harder ?? [], text.harder)}
-      {ALL_PUSHUPS.has(id) && (
-        <Button variant="primary" block icon="camera" href={href('zaehler', { ex: id })}>
-          {text.try}
-        </Button>
-      )}
     </Page>
   );
 }
@@ -120,20 +133,39 @@ export function ExercisesPage() {
         onToggle={setFamily}
       />
       <Switch label={text.onlyMine} checked={mine} onChange={setMine} />
+      <div class="small muted">
+        <p>{coach.schoolHint}</p>
+        <p class="px-legend">
+          <Icon name="camera" size={16} class="accent" />
+          {practiceText.cameraMark}
+        </p>
+      </div>
       {list.length === 0 && <Empty icon="search" title={text.empty} />}
       <div class="exercise-grid">
-        {list.map((ex) => (
-          <a key={ex.id} class="exercise-card" href={href('uebungen', { id: ex.id })}>
-            <FigureThumb id={ex.id} size={92} />
-            <span class="item-title">{exerciseText[ex.id].name}</span>
-            <span class="item-sub">
-              {ex.muscles
-                .slice(0, 2)
-                .map((m) => muscleName[m])
-                .join(', ')}
-            </span>
-          </a>
-        ))}
+        {list.map((ex) => {
+          const name = exerciseText[ex.id].name;
+          return (
+            <div key={ex.id} class="exercise-card px-card">
+              <a class="px-card-go" href={href('ueben', { id: ex.id })} aria-label={coach.startDirect(name)} onClick={prime} />
+              <FigureThumb id={ex.id} size={92} />
+              <span class="item-title">{name}</span>
+              <span class="item-sub">
+                {ex.muscles
+                  .slice(0, 2)
+                  .map((m) => muscleName[m])
+                  .join(', ')}
+              </span>
+              {hasCamera(ex.id) && (
+                <span class="px-card-cam" role="img" aria-label={practiceText.cameraMark}>
+                  <Icon name="camera" size={16} />
+                </span>
+              )}
+              <a class="px-card-info" href={href('uebungen', { id: ex.id })} aria-label={coach.details(name)}>
+                <Icon name="info" size={20} />
+              </a>
+            </div>
+          );
+        })}
       </div>
     </Page>
   );

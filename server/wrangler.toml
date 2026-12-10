@@ -9,3 +9,20 @@ ALLOWED_ORIGIN = "https://ukres-ui.github.io"
 [[kv_namespaces]]
 binding = "DATA"
 id = "REPLACE_WITH_KV_ID"
+
+# Arena: live duels, world ranking, weekly league (arena.js). SQLite-backed objects run on the free plan.
+[[durable_objects.bindings]]
+name = "RANKING"
+class_name = "Ranking"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Ranking", "Lobby", "Room"]

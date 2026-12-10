@@ -89,6 +89,7 @@ export type ExerciseId =
   | 'db_goblet_squat'
   | 'db_lunge'
   | 'kb_swing'
+  | 'wall_sit'
   | 'pullup'
   | 'row_inverted'
   | 'pullup_wide'
@@ -174,6 +175,7 @@ const CATALOG: Record<ExerciseId, Entry> = {
   db_goblet_squat: e('legs', 'reps', 5.5, ['quads', 'glutes'], { easier: 'squat', needs: ['dumbbells'] }),
   db_lunge: e('legs', 'reps', 5.5, ['quads', 'glutes'], { easier: 'lunge', needs: ['dumbbells'], perSide: true }),
   kb_swing: e('legs', 'reps', 8.0, ['glutes', 'hamstrings', 'cardio'], { needs: ['kettlebell'] }),
+  wall_sit: e('legs', 'seconds', 3.5, ['quads', 'glutes'], { easier: 'squat_box', harder: ['squat_jump'] }),
 
   pullup: e('pull', 'reps', 8.0, ['back', 'biceps'], { easier: 'row_inverted', harder: ['pullup_wide'], needs: ['pullup_bar'] }),
   row_inverted: e('pull', 'reps', 5.0, ['back', 'biceps'], { harder: ['pullup'], needs: ['table'] }),

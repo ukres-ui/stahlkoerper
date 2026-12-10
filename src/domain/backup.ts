@@ -22,6 +22,7 @@ import type {
   WorkoutSession,
 } from './types';
 import { toDayKey } from './dates';
+import type { ArenaProfileRow, CampaignRow, LeagueWeekRow, MatchRecord } from './arena/types';
 
 export const BACKUP_SCHEMA = 1;
 
@@ -40,6 +41,10 @@ export interface BackupTables {
   checkins: Checkin[];
   badges: BadgeUnlock[];
   presets: IntervalPreset[];
+  arenaProfile: ArenaProfileRow[];
+  arenaMatches: MatchRecord[];
+  arenaCampaign: CampaignRow[];
+  arenaLeague: LeagueWeekRow[];
 }
 
 export type TableName = keyof BackupTables;
@@ -67,6 +72,10 @@ export const emptyTables = (): BackupTables => ({
   checkins: [],
   badges: [],
   presets: [],
+  arenaProfile: [],
+  arenaMatches: [],
+  arenaCampaign: [],
+  arenaLeague: [],
 });
 
 type Obj = Record<string, unknown>;
@@ -92,6 +101,11 @@ const CHECKS: Record<TableName, (r: Obj) => boolean> = {
   checkins: (r) => isStr(r.id) && isDay(r.day),
   badges: (r) => isStr(r.id) && isStr(r.badgeId) && isNum(r.at),
   presets: (r) => isStr(r.id) && isStr(r.name) && isNum(r.workSec) && isNum(r.rounds),
+  arenaProfile: (r) => r.id === 'me' && typeof r.nickname === 'string' && isNum(r.elo) && isNum(r.rankStep),
+  arenaMatches: (r) =>
+    isStr(r.id) && isNum(r.at) && isDay(r.day) && isObj(r.opponent) && isNum(r.opponent.elo) && isObj(r.result) && isStr(r.result.format) && isStr(r.result.outcome) && isObj(r.result.me) && isObj(r.result.opponent),
+  arenaCampaign: (r) => isStr(r.id) && isNum(r.attempts) && isNum(r.stars),
+  arenaLeague: (r) => isStr(r.id) && isStr(r.tier),
 };
 
 export type ImportError = 'notJson' | 'unknownFormat' | 'newerSchema';

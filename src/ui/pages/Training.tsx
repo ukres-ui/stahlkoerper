@@ -4,14 +4,18 @@ import { derived, profile } from '../../data/store';
 import { saveProfile } from '../../data/repo';
 import { estimateMinutes } from '../../domain/workouts';
 import { RECORD_PUSHUPS } from '../../domain/exercises';
+import { PROGRAMS } from '../../domain/programs';
 import { dayType, home, phaseName, plan as planText, planReason, training as text, wheel } from '../../i18n/de';
 import { LuckyPlate } from '../fx/LuckyPlate';
-import { href } from '../../app/router';
+import { coach } from '../../i18n/coach.de';
+import { practice as practiceText } from '../../i18n/practice.de';
+import { href, route } from '../../app/router';
 import { Button, Chips, Page, Section, Switch } from '../components/base';
 import { Sheet } from '../components/overlay';
 import { Icon, type IconName } from '../design/icons';
 import { FigureThumb } from '../figure/Figure';
 import { buildWorkout, stepDetail, stepName, type WorkoutKey } from '../workout';
+import { ProgramSheet, ProgramsPage, suggestedPrograms, SuggestedList } from '../practice/Programs';
 
 function Preview({ id, onClose }: { id: WorkoutKey; onClose: () => void }) {
   const d = derived.value;
@@ -126,9 +130,14 @@ function Row({ icon, title, sub, onClick, to, accent }: { icon: IconName; title:
 }
 
 export function TrainingPage() {
+  return route.value.params.get('id') === 'programme' ? <ProgramsPage /> : <Overview />;
+}
+
+function Overview() {
   const d = derived.value;
   const [open, setOpen] = useState<WorkoutKey>();
   const [lucky, setLucky] = useState(false);
+  const [programId, setProgramId] = useState<string>();
   const type = d.todayPlan.type;
   const todayKey = (['push', 'core', 'body', 'hiit', 'mobility'] as string[]).includes(type) ? (type as Exclude<WorkoutKey, 'test'>) : undefined;
   const record = d.stats.record;
@@ -159,6 +168,12 @@ export function TrainingPage() {
         </div>
       </Section>
 
+      <Section title={practiceText.suggested}>
+        <SuggestedList programs={suggestedPrograms()} onOpen={setProgramId}>
+          <Row icon="flame" accent title={coach.programs} sub={coach.programsSub(PROGRAMS.length)} to={href('training', { id: 'programme' })} />
+        </SuggestedList>
+      </Section>
+
       <Section title={text.count}>
         <div class="list panel">
           <Row icon="camera" accent title={text.camera} sub={text.cameraSub} to={href('zaehler', { mode: 'camera' })} />
@@ -175,6 +190,7 @@ export function TrainingPage() {
       </div>
 
       {open && <Preview id={open} onClose={() => setOpen(undefined)} />}
+      {programId && <ProgramSheet id={programId} onClose={() => setProgramId(undefined)} />}
       {lucky && <LuckyPlate onClose={() => setLucky(false)} />}
     </Page>
   );

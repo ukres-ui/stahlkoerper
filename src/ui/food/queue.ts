@@ -1,10 +1,11 @@
 /** Barcodes scanned without network are looked up later. */
 import { profile } from '../../data/store';
 import { dropQueued, findByBarcode, queuedBarcodes, saveFood } from '../../data/repo';
+import { barcodeVariants } from '../../domain/barcode';
 import { scanner } from '../../i18n/de';
 import { lookupBarcode } from '../../services/off';
 import { toast } from '../components/overlay';
-import { offToFood } from './sheets';
+import { offToFood } from './lookup';
 
 let running = false;
 
@@ -14,7 +15,7 @@ export async function processBarcodeQueue(): Promise<void> {
   try {
     let found = 0;
     for (const { id } of await queuedBarcodes()) {
-      if (await findByBarcode(id)) {
+      if ((await Promise.all(barcodeVariants(id).map(findByBarcode))).some(Boolean)) {
         await dropQueued(id);
         continue;
       }

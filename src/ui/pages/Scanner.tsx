@@ -1,27 +1,36 @@
 /** Barcode scanner with photo and manual fallback (chapter 8.2 and 8.3). */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { derived, profile } from '../../data/store';
-import { findByBarcode, queueBarcode, setFlag } from '../../data/repo';
+import { derived } from '../../data/store';
+import { setFlag } from '../../data/repo';
 import { mealAt } from '../../domain/food-search';
 import type { FoodItem, Meal } from '../../domain/types';
 import { common, counter, food, scanner as text } from '../../i18n/de';
+import { barcode as quickText } from '../../i18n/barcode.de';
 import { back, navigate, route } from '../../app/router';
 import { attach, CameraFailure, closeCamera, openCamera, setTorch, type CameraError } from '../../services/camera';
 import { createBarcodeReader, type BarcodeReader } from '../../services/barcode';
-import { lookupBarcode } from '../../services/off';
+import type { OffPartial } from '../../services/off';
 import { sounds, unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { Banner, Button, Field, IconButton } from '../components/base';
-import { AmountSheet, CustomFoodSheet, offToFood } from '../food/sheets';
+import { AmountSheet, CustomFoodSheet } from '../food/sheets';
+import { QuickProductSheet } from '../food/QuickProduct';
+import { resolveBarcode, type MissReason } from '../food/lookup';
 import { Icon } from '../design/icons';
 
 type State =
   | { kind: 'scanning' }
   | { kind: 'looking'; code: string }
   | { kind: 'found'; item: FoodItem }
-  | { kind: 'missing'; code: string; message: string; name?: string }
-  | { kind: 'offline'; code: string }
-  | { kind: 'create'; code: string; name?: string };
+  /** `sheet`: the short form opens by itself, the long one on request. */
+  | { kind: 'missing'; code: string; reason: MissReason; known: OffPartial; sheet?: 'quick' | 'full'; name?: string };
+
+const MESSAGE: Record<MissReason, string> = {
+  notFound: text.notFound,
+  incomplete: text.incomplete,
+  lookupOff: food.onlineOff,
+  offline: text.offline,
+};
 
 export function ScannerPage() {
   const params = route.value.params;
@@ -46,22 +55,18 @@ export function ScannerPage() {
     sounds.rep(1);
     haptics.success();
     setState({ kind: 'looking', code });
-    const local = await findByBarcode(code);
-    if (local) {
-      setState({ kind: 'found', item: local });
-    } else if (!profile.value.offLookup) {
-      setState({ kind: 'missing', code, message: food.onlineOff });
-    } else {
-      const result = await lookupBarcode(code);
-      if (result.status === 'found') setState({ kind: 'found', item: offToFood(result.product) });
-      else if (result.status === 'offline') {
-        await queueBarcode(code);
-        setState({ kind: 'offline', code });
-      } else if (result.status === 'incomplete') {
-        setState({ kind: 'missing', code, message: text.incomplete, name: result.name });
-      } else {
-        setState({ kind: 'missing', code, message: text.notFound });
-      }
+    const result = await resolveBarcode(code);
+    if (result.kind === 'found') setState({ kind: 'found', item: result.item });
+    else {
+      const { name, brand, packageG, unit, reason } = result;
+      // Unknown product: the short form opens right away, one tap less. Without network the code is looked up later.
+      setState({
+        kind: 'missing',
+        code,
+        reason,
+        known: { name, brand, packageG, unit },
+        sheet: reason === 'offline' ? undefined : 'quick',
+      });
     }
     void setFlag('usedScanner');
     busyRef.current = false;
@@ -189,7 +194,13 @@ export function ScannerPage() {
             >
               <div class="grow">
                 <Field label={text.manualLabel}>
-                  <input class="input" inputMode="numeric" autocomplete="off" value={manual} onInput={(e) => setManual(e.currentTarget.value)} />
+                  <input
+                    class="input"
+                    inputMode="numeric"
+                    autocomplete="off"
+                    value={manual}
+                    onInput={(e) => setManual(e.currentTarget.value)}
+                  />
                 </Field>
               </div>
               <Button type="submit" small disabled={manual.replace(/\D/g, '').length < 6}>
@@ -227,13 +238,13 @@ export function ScannerPage() {
           </div>
         )}
 
-        {(state.kind === 'missing' || state.kind === 'offline') && (
+        {state.kind === 'missing' && (
           <div class="center-body enter">
-            <Icon name={state.kind === 'offline' ? 'warning' : 'search'} size={56} class="muted" />
-            <p class="lead">{state.kind === 'offline' ? text.offline : state.message}</p>
+            <Icon name={state.reason === 'offline' ? 'warning' : 'search'} size={56} class="muted" />
+            <p class="lead">{MESSAGE[state.reason]}</p>
             <p class="muted num">{state.code}</p>
-            <Button variant="primary" block icon="plus" onClick={() => setState({ kind: 'create', code: state.code, name: state.kind === 'missing' ? state.name : undefined })}>
-              {text.createOwn}
+            <Button variant="primary" block icon="plus" onClick={() => setState({ ...state, sheet: 'quick' })}>
+              {quickText.createQuick}
             </Button>
             <Button block icon="barcode" onClick={again}>
               {text.again}
@@ -256,8 +267,23 @@ export function ScannerPage() {
       </div>
 
       {state.kind === 'found' && <AmountSheet item={state.item} day={day} meal={meal} onClose={again} onDone={leave} />}
-      {state.kind === 'create' && (
-        <CustomFoodSheet barcode={state.code} name={state.name} onClose={again} onSaved={(item) => setState({ kind: 'found', item })} />
+      {state.kind === 'missing' && state.sheet === 'quick' && (
+        <QuickProductSheet
+          code={state.code}
+          reason={state.reason}
+          known={state.known}
+          onClose={() => setState({ ...state, sheet: undefined })}
+          onSaved={(item) => setState({ kind: 'found', item })}
+          onFull={(name) => setState({ ...state, sheet: 'full', name })}
+        />
+      )}
+      {state.kind === 'missing' && state.sheet === 'full' && (
+        <CustomFoodSheet
+          barcode={state.code}
+          name={state.name || state.known.name}
+          onClose={() => setState({ ...state, sheet: 'quick' })}
+          onSaved={(item) => setState({ kind: 'found', item })}
+        />
       )}
     </main>
   );

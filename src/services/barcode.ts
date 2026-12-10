@@ -3,6 +3,8 @@
  * ZXing build served from this app (iPhone Safari has no BarcodeDetector).
  */
 
+import { isValidGtin } from '../domain/barcode';
+
 const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'] as const;
 
 export interface BarcodeReader {
@@ -20,13 +22,7 @@ interface NativeCtor {
 }
 
 /** Check digit of EAN and UPC codes; filters misreads. */
-export function isValidEan(code: string): boolean {
-  if (!/^(\d{8}|\d{12}|\d{13})$/.test(code)) return false;
-  const digits = [...code].map(Number);
-  const check = digits.pop()!;
-  const total = digits.reverse().reduce((sum, d, i) => sum + d * (i % 2 === 0 ? 3 : 1), 0);
-  return (10 - (total % 10)) % 10 === check;
-}
+export const isValidEan = (code: string): boolean => code.length <= 13 && isValidGtin(code);
 
 function wrap(detector: DetectorLike, engine: BarcodeReader['engine']): BarcodeReader {
   return {
@@ -44,7 +40,8 @@ export async function createBarcodeReader(): Promise<BarcodeReader> {
   if (Native) {
     try {
       const supported = await Native.getSupportedFormats();
-      if (supported.includes('ean_13')) return wrap(new Native({ formats: FORMATS.filter((f) => supported.includes(f)) }), 'native');
+      if (supported.includes('ean_13'))
+        return wrap(new Native({ formats: FORMATS.filter((f) => supported.includes(f)) }), 'native');
     } catch {
       /* fall back to ZXing */
     }

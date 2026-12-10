@@ -19,7 +19,7 @@ export const direction = signal<'next' | 'prev' | 'none'>('none');
 export const TABS = ['heute', 'training', 'ausdauer', 'essen', 'fortschritt'] as const;
 export type Tab = (typeof TABS)[number];
 
-export const FULLSCREEN = new Set(['player', 'zaehler', 'lauf', 'scanner', 'timer']);
+export const FULLSCREEN = new Set(['player', 'zaehler', 'lauf', 'scanner', 'timer', 'kampf', 'ueben']);
 
 type Guard = () => Promise<boolean>;
 let guard: Guard | undefined;

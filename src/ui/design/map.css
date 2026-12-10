@@ -1,0 +1,196 @@
+/* Street map under a route (MapView). Tiles come from OpenStreetMap; without them the grid stays. */
+
+.rmap {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  /* Quiet drawing-board grid: this is what shows offline or while tiles load. */
+  background-color: var(--bg-deep);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--line) 60%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--line) 60%, transparent) 1px, transparent 1px);
+  background-size: 34px 34px;
+  background-position: center;
+}
+.rmap-canvas {
+  position: absolute;
+  inset: 0;
+}
+.rmap .leaflet-container {
+  background: transparent;
+  font: inherit;
+  outline-offset: -3px;
+}
+/* A locked map must not swallow the page scroll. */
+.rmap:not(.free) .leaflet-container {
+  cursor: default;
+}
+
+/* Dark theme: turn the bright map into a night map. Inverting and turning the hue back keeps forests green and water blue. */
+:root[data-theme='dark'] .rmap .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(1.5) contrast(0.8) saturate(0.8);
+}
+:root[data-theme='light'] .rmap .leaflet-tile-pane {
+  filter: saturate(0.92) contrast(0.98);
+}
+
+/* ---------- The run ---------- */
+.rmap .rmap-casing {
+  stroke: #0b0f15;
+  stroke-opacity: 0.82;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rmap .rmap-line {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-opacity: 1;
+}
+.rmap .rmap-line.solid {
+  stroke: var(--accent);
+}
+:root[data-theme='light'] .rmap .rmap-line.solid {
+  stroke: #e8501c;
+}
+.rmap:not(.live) .leaflet-overlay-pane,
+.rmap:not(.live) .leaflet-marker-pane {
+  animation: fade-in 420ms var(--ease) both;
+}
+
+.rmap-pin {
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.55);
+}
+.rmap-pin.start {
+  background: #23b37d;
+}
+/* Finish: a small chequered flag disc. */
+.rmap-pin.finish {
+  background: repeating-conic-gradient(#11161d 0 25%, #f4f6f9 0 50%) 50% / 8px 8px;
+  border-color: var(--accent);
+}
+.rmap-pin.km {
+  display: grid;
+  place-items: center;
+  border-width: 2px;
+  border-color: #11161d;
+  background: #f4f6f9;
+  color: #11161d;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Current position: pulse ring, dot and a wedge for the heading. */
+.rmap-pos i {
+  position: absolute;
+  inset: 13px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: shockwave 1.8s var(--ease-out) infinite;
+}
+.rmap-pos b {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--dir, 0deg));
+  transition: transform 500ms var(--ease);
+}
+.rmap-pos b::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  margin-left: -8px;
+  border: 8px solid transparent;
+  border-top-width: 0;
+  border-bottom: 13px solid var(--accent);
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6));
+}
+.rmap-pos.still b {
+  display: none;
+}
+.rmap-pos::after {
+  content: '';
+  position: absolute;
+  inset: 13px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: var(--accent);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
+}
+
+/* ---------- Things on top of the map ---------- */
+.rmap .leaflet-container .leaflet-control-attribution {
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 8px 0 0 0;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.rmap .leaflet-container .leaflet-control-attribution a {
+  color: var(--text);
+  text-decoration: none;
+}
+.rmap-note,
+.rmap-legend {
+  position: absolute;
+  z-index: 1000;
+  left: 8px;
+  padding: 3px 10px;
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.rmap-note {
+  top: 8px;
+  color: var(--muted);
+}
+.rmap-legend {
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rmap-legend i {
+  width: 44px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgb(47 127 214), rgb(246 190 58), rgb(255 77 46));
+}
+.rmap-lock {
+  position: absolute;
+  z-index: 1000;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  color: var(--text);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.35);
+  transition: transform var(--t-quick) var(--ease);
+}
+.rmap-lock:active {
+  transform: scale(0.92);
+}
+.rmap-lock[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.rmap.free {
+  box-shadow: 0 0 0 2px var(--accent);
+}

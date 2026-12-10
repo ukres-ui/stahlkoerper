@@ -7,6 +7,7 @@ import '../ui/design/pages.css';
 import { db } from '../data/db';
 import { refresh } from '../data/store';
 import { ensureBaseRows } from '../data/repo';
+import { refreshArena } from '../data/arena';
 import { startAccount } from '../data/account';
 import { App } from './App';
 import { Failure } from './Failure';
@@ -21,6 +22,8 @@ async function boot() {
     // First the base rows and migrations, then the screens read the result.
     await ensureBaseRows();
     await refresh();
+    // Arena rewards are part of the Funken balance, so they are loaded before the first screen.
+    await refreshArena().catch(() => undefined);
   } catch (error) {
     render(<Failure error={error} database />, root);
     return;

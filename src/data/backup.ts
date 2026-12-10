@@ -7,6 +7,7 @@ import { db } from './db';
 import { appData, foods, importGeneration, presets, refresh, templates } from './store';
 import { defaultProfile } from './defaults';
 import { setFlag, setMeta } from './repo';
+import { refreshArena } from './arena';
 
 const NAMES = Object.keys(emptyTables()) as TableName[];
 
@@ -117,6 +118,7 @@ export async function applyImport(parsed: ParsedImport, mode: 'merge' | 'replace
   // Before the new data arrives on screen.
   importGeneration.value++;
   await refresh();
+  await refreshArena();
 }
 
 /**
@@ -138,6 +140,7 @@ export async function applyMerged(merged: Backup): Promise<void> {
   });
   importGeneration.value++;
   await refresh();
+  await refreshArena();
 }
 
 export async function csvFiles(): Promise<{ name: string; content: string }[]> {

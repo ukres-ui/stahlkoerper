@@ -19,7 +19,7 @@ import { Banner, Button, IconButton, Segmented, Stat } from '../components/base'
 import { confirmDialog, toast } from '../components/overlay';
 import { Countdown } from '../components/Countdown';
 import { HoldButton } from '../components/HoldButton';
-import { RouteView } from '../components/RouteView';
+import { MapView } from '../components/MapView';
 import { Icon } from '../design/icons';
 
 interface RunDraft {
@@ -378,7 +378,7 @@ export function RunPage() {
       <main class="page enter">
         <h1>{text.summary}</h1>
         <div class="panel">
-          <RouteView points={simplify(state.points)} />
+          <MapView points={simplify(state.points)} track={state.points} />
         </div>
         <div class="grid-2">
           <Stat value={fixed(state.distanceM / 1000, 2)} label={`${text.distance} (km)`} />
@@ -437,7 +437,7 @@ export function RunPage() {
           )}
         </div>
         <div class="panel">
-          <RouteView points={points} height={180} live />
+          <MapView points={points} height={200} live />
         </div>
         {state.lapTimesSec.length > 0 && (
           <p class="center muted">{text.lapSaved(state.lapTimesSec.length, clock(state.lapTimesSec[state.lapTimesSec.length - 1]!))}</p>

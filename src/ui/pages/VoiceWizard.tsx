@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Phrase } from '../../domain/voice-phrases';
 import { voicepack as text } from '../../i18n/voicepack.de';
 import { unlockAudio } from '../../services/audio';
-import { MicError, makeClip, startRecording, type ClipResult, type Recording } from '../../services/voice-recorder';
+import { MicError, makeRecordedClip, startRecording, type ClipResult, type Recording } from '../../services/voice-recorder';
 import { playSamples, saveClip, stopClip } from '../../services/voicepack';
 import { Banner, Button, Meter } from '../components/base';
 import { haptics } from '../../services/haptics';
@@ -70,10 +70,16 @@ export function VoiceWizard({ queue, single, more, onMore, onExit }: WizardProps
       setStage('recording');
       const result = await active.done;
       recording.current = undefined;
-      if (!alive.current || !result) return;
-      setStage('processing');
-      const made = await makeClip(result.blob, true);
       if (!alive.current) return;
+      if (!result) return setStage('ready');
+      if ('problem' in result) {
+        haptics.warning();
+        setMessage(text.noMic[result.problem]);
+        setStage('mic');
+        return;
+      }
+      setStage('processing');
+      const made = makeRecordedClip(result.samples, result.sampleRate);
       if (!made.ok) {
         haptics.warning();
         setMessage(problemText(made));
@@ -84,7 +90,9 @@ export function VoiceWizard({ queue, single, more, onMore, onExit }: WizardProps
       setStage('review');
       playSamples(made.samples, made.sampleRate);
     } catch (error) {
+      recording.current = undefined;
       if (!alive.current) return;
+      haptics.warning();
       setMessage(text.noMic[error instanceof MicError ? error.problem : 'failed']);
       setStage('mic');
     }
@@ -101,7 +109,14 @@ export function VoiceWizard({ queue, single, more, onMore, onExit }: WizardProps
 
   const keep = async () => {
     if (!clip || !phrase) return;
-    await saveClip(phrase.key, clip.blob, clip.ms);
+    try {
+      await saveClip(phrase.key, clip.blob, clip.ms);
+    } catch {
+      haptics.warning();
+      setMessage(text.saveFailed);
+      setStage('problem');
+      return;
+    }
     haptics.success();
     setSaved((n) => n + 1);
     next();

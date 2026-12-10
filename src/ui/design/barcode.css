@@ -1,0 +1,156 @@
+/* Scanned products: quick amount tiles, water with one tap, the short "new product" form. */
+
+.qty-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.qty-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 96px;
+  padding: var(--sp-3);
+  overflow: hidden;
+  text-align: left;
+  color: var(--muted);
+  background: linear-gradient(160deg, var(--plate-hi), var(--plate-lo));
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  /* The cut corner of a stamped steel tag. */
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  transition:
+    transform var(--t-quick) var(--ease),
+    border-color var(--t-quick) var(--ease),
+    color var(--t-quick) var(--ease);
+}
+.qty-tile strong {
+  margin-top: auto;
+  font-family: var(--font-display);
+  font-size: var(--fs-s);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+.qty-tile .num {
+  font-family: var(--font-display);
+  font-size: var(--fs-l);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text);
+  white-space: nowrap;
+}
+.qty-tile::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent-deep), var(--accent), var(--accent-hot));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--t-base) var(--ease-out);
+}
+.qty-tile:active {
+  transform: scale(0.96);
+}
+.qty-tile:focus-visible {
+  outline: 3px solid var(--steel);
+  outline-offset: -3px;
+}
+.qty-tile[aria-pressed='true'] {
+  color: var(--accent-hot);
+  border-color: var(--accent);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--plate-hi), var(--plate-lo));
+}
+.qty-tile[aria-pressed='true']::after {
+  transform: scaleX(1);
+}
+/* The hint inside the "own amount" tile is a sentence, not a number. */
+.qty-tile .qty-hint {
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+}
+
+.qty-custom {
+  align-items: stretch;
+}
+.qty-custom .btn {
+  min-height: 52px;
+}
+
+/* Water: the tiles themselves are the action, so they look like buttons that fill up. */
+.water-quick .qty-tile {
+  color: var(--steel);
+  border-color: var(--steel-dim);
+  background:
+    linear-gradient(180deg, transparent 45%, color-mix(in srgb, var(--steel) 20%, transparent)),
+    linear-gradient(160deg, var(--plate-hi), var(--plate-lo));
+}
+.water-quick .qty-tile::after {
+  background: var(--steel);
+  transform: scaleX(1);
+  opacity: 0.7;
+}
+.water-quick .qty-tile:active {
+  background:
+    linear-gradient(180deg, transparent 5%, color-mix(in srgb, var(--steel) 34%, transparent)),
+    linear-gradient(160deg, var(--plate-hi), var(--plate-lo));
+}
+.water-quick .qty-tile[aria-pressed='true'] {
+  color: var(--steel);
+  border-color: var(--steel);
+}
+.water-note,
+.quick-lead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  max-width: none;
+  padding: var(--sp-3);
+  border-radius: var(--r-control);
+  font-size: var(--fs-s);
+}
+.water-note {
+  color: var(--text);
+  background: color-mix(in srgb, var(--steel) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--steel) 40%, transparent);
+}
+.water-note svg {
+  flex: none;
+  color: var(--steel);
+}
+.quick-lead {
+  background: var(--bg-deep);
+  border: 1px dashed var(--line-strong);
+}
+.quick-lead svg {
+  flex: none;
+  color: var(--accent);
+}
+
+@media (max-width: 360px) {
+  .qty-tile {
+    padding: var(--sp-2);
+  }
+  .qty-tile .num {
+    font-size: var(--fs-m);
+  }
+}
+
+:root[data-motion='reduced'] .qty-tile,
+:root[data-motion='reduced'] .qty-tile::after {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qty-tile,
+  .qty-tile::after {
+    transition: none;
+  }
+}

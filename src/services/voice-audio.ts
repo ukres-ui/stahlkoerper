@@ -204,6 +204,40 @@ export function processClip(channels: ArrayLike<number>[], sampleRate: number, o
   return { ok: true, samples, sampleRate, ms, gain };
 }
 
+/** Clips are stored with at least this sample rate. Plenty for a voice, and half the size of a 48 kHz recording. */
+export const STORE_RATE = 22050;
+
+/**
+ * Lowers the sample rate by a whole factor (48000 to 24000, 96000 to 24000, 44100 to 22050), with a low-pass
+ * filter first so high tones do not fold back as noise. Rates that are already low stay as they are.
+ */
+export function reduceRate(samples: Float32Array, sampleRate: number, minRate = STORE_RATE): { samples: Float32Array; sampleRate: number } {
+  const factor = Math.floor(sampleRate / minRate);
+  if (factor < 2 || !samples.length) return { samples, sampleRate };
+  // Windowed sinc, cut a little below the new half rate.
+  const half = 8 * factor;
+  const cutoff = 0.45 / factor;
+  const taps = new Float32Array(2 * half + 1);
+  let sum = 0;
+  for (let i = -half; i <= half; i++) {
+    const x = 2 * Math.PI * cutoff * i;
+    const sinc = i === 0 ? 1 : Math.sin(x) / x;
+    const window = 0.5 + 0.5 * Math.cos((Math.PI * i) / (half + 1));
+    taps[i + half] = sinc * window;
+    sum += taps[i + half]!;
+  }
+  const out = new Float32Array(Math.floor(samples.length / factor));
+  for (let j = 0; j < out.length; j++) {
+    const centre = j * factor;
+    const from = Math.max(0, centre - half);
+    const to = Math.min(samples.length - 1, centre + half);
+    let value = 0;
+    for (let i = from; i <= to; i++) value += samples[i]! * taps[i - centre + half]!;
+    out[j] = value / sum;
+  }
+  return { samples: out, sampleRate: sampleRate / factor };
+}
+
 /** 16-bit PCM mono WAV, 44 byte header. Plays everywhere, whatever codec the recorder used. */
 export function encodeWav16(samples: Float32Array, sampleRate: number): Uint8Array {
   const dataBytes = samples.length * 2;

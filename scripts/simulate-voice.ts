@@ -32,9 +32,11 @@ import {
   peakOf,
   processClip,
   readWavHeader,
+  reduceRate,
   rms,
   trimSilence,
 } from '../src/services/voice-audio';
+import { makeRecordedClip, micSupport, type MicProblem } from '../src/services/voice-recorder';
 import { formWarning, invalidReason, counter, player, run, settings, timer } from '../src/i18n/de';
 import { voicepack } from '../src/i18n/voicepack.de';
 
@@ -266,6 +268,47 @@ const ev = new DataView(extremes.buffer);
 check('WAV: full scale and clamping', ev.getInt16(44, true) === 32767 && ev.getInt16(46, true) === -32768 && ev.getInt16(48, true) === 32767 && ev.getInt16(50, true) === -32768 && ev.getInt16(52, true) === 0 && ev.getInt16(54, true) === 16384);
 check('WAV: no WAV is no WAV', readWavHeader(new Uint8Array(100)) === undefined && readWavHeader(new Uint8Array(10)) === undefined && decodeWav16(new Uint8Array(100)) === undefined);
 check('WAV: empty clip is a valid file', readWavHeader(encodeWav16(new Float32Array(0), SR))?.dataBytes === 0);
+
+// ---------- A recording from the microphone: raw samples in, stored WAV out ----------
+
+for (const rate of [48000, 44100, 16000]) {
+  const ms = (n: number) => Math.round((n / 1000) * rate);
+  const raw = new Float32Array(ms(120 + 600 + 700 + 1500));
+  // the thump of the tap, a quiet room, 700 ms of voice, the silence that ends the recording
+  for (let i = 0; i < ms(60); i++) raw[i] = 0.7 * Math.sin(i * 0.9);
+  for (let i = 0; i < raw.length; i++) raw[i]! += 0.002 * Math.sin(i * 1.7);
+  for (let i = ms(720); i < ms(1420); i++) raw[i]! += 0.2 * Math.sin((2 * Math.PI * 180 * i) / rate) * (0.6 + 0.4 * Math.sin(i / 300));
+  const made = makeRecordedClip(raw, rate);
+  const bytes = made.ok ? new Uint8Array(await made.blob.arrayBuffer()) : new Uint8Array(0);
+  const head = readWavHeader(bytes);
+  const decoded = decodeWav16(bytes);
+  check(
+    `recording at ${rate} Hz: silence cut at both ends, stored as mono 16-bit WAV`,
+    made.ok && made.blob.type === 'audio/wav' && near(made.ms, 700 + 2 * PAD_MS, 40) && !!head && head.channels === 1 && head.bits === 16 && head.format === 1 && head.sampleRate === (rate === 16000 ? 16000 : rate / 2) && made.sampleRate === head.sampleRate && !!decoded && decoded.samples.length === made.samples.length && near(peakOf(decoded.samples), TARGET_PEAK, 0.06),
+    made.ok ? `${made.ms} ms, ${head?.sampleRate} Hz, ${bytes.length} bytes` : made.problem,
+  );
+}
+const toneAt = (hz: number, rate: number) => Float32Array.from({ length: rate }, (_, i) => 0.5 * Math.sin((2 * Math.PI * hz * i) / rate));
+const middle = (x: Float32Array) => x.subarray(Math.floor(x.length / 4), Math.floor((x.length * 3) / 4));
+const low = reduceRate(toneAt(1000, 48000), 48000);
+const high = reduceRate(toneAt(15000, 48000), 48000);
+check('rate: 48000 becomes 24000, a voice tone keeps its level', low.sampleRate === 24000 && low.samples.length === 24000 && near(peakOf(middle(low.samples)), 0.5, 0.01), `peak ${peakOf(middle(low.samples)).toFixed(3)}`);
+check('rate: tones above the new range are filtered out, not folded back', peakOf(middle(high.samples)) < 0.02, `peak ${peakOf(middle(high.samples)).toFixed(4)}`);
+check('rate: 96000 becomes 24000, 44100 becomes 22050', reduceRate(toneAt(500, 96000), 96000).sampleRate === 24000 && reduceRate(toneAt(500, 44100), 44100).sampleRate === 22050);
+const keep16 = toneAt(500, 16000);
+check('rate: low rates and empty clips stay as they are', reduceRate(keep16, 16000).samples === keep16 && reduceRate(toneAt(500, 32000), 32000).sampleRate === 32000 && reduceRate(new Float32Array(0), 48000).samples.length === 0);
+const quietRoom = new Float32Array(48000 * 3);
+for (let i = 0; i < quietRoom.length; i++) quietRoom[i] = 0.001 * Math.sin(i * 1.3);
+const nothing = makeRecordedClip(quietRoom, 48000);
+check('recording: a quiet room is "silent"', !nothing.ok && nothing.problem === 'silent');
+const tooLong = new Float32Array(48000 * 8);
+for (let i = 96000; i < tooLong.length - 96000; i++) tooLong[i] = 0.3 * Math.sin(i * 0.05);
+const longRecording = makeRecordedClip(tooLong, 48000);
+check('recording: more than 3 seconds of speech is "too-long"', !longRecording.ok && longRecording.problem === 'too-long');
+check('recording: empty is "silent"', makeRecordedClip(new Float32Array(0), 48000).ok === false);
+check('recording: no microphone here is reported, not thrown', micSupport() === 'unsupported');
+const micProblems: MicProblem[] = ['insecure', 'unsupported', 'denied', 'missing', 'busy', 'blocked', 'dead', 'failed'];
+check('recording: every microphone problem has its own text', new Set(micProblems.map((m) => voicepack.noMic[m])).size === micProblems.length && micProblems.every((m) => voicepack.noMic[m].length > 15));
 
 // ---------- Automatic stop ----------
 

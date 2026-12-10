@@ -4,12 +4,15 @@ import { appData, derived, foods, profile, templates } from '../../data/store';
 import { addFoodEntries, remove, saveBody, saveProfile, saveTemplate } from '../../data/repo';
 import { builtinFoods } from '../../data/builtin-foods';
 import { addDays, lastDays } from '../../domain/dates';
-import { energyTargets, sumEntries, trainingBonus, portion } from '../../domain/nutrition';
+import { sumEntries, trainingBonus, portion } from '../../domain/nutrition';
+import { goals as goalText } from '../../i18n/goals.de';
+import { GoalHint } from '../components/GoalNotes';
 import { mealAt } from '../../domain/food-search';
 import { MEALS, type DayKey, type FoodEntry, type FoodItem, type Meal } from '../../domain/types';
 import { sum } from '../../domain/util';
 import { common, food as text, meal as mealText } from '../../i18n/de';
 import { grams, kcal, num, relativeDay, shortWeekday } from '../../i18n/format';
+import { amountText } from '../../i18n/barcode.de';
 import { href, route } from '../../app/router';
 import { Banner, Button, CountUp, Empty, Field, IconButton, Meter, NumberInput, Page, Section, TextInput } from '../components/base';
 import { Sheet, toast, undoToast } from '../components/overlay';
@@ -55,7 +58,7 @@ async function openEntry(entry: FoodEntry): Promise<FoodItem> {
 
 function Summary({ day }: { day: DayKey }) {
   const p = profile.value;
-  const targets = energyTargets(p);
+  const targets = derived.value.goalsOn(day).energy;
   const entries = appData.value.food.filter((e) => e.day === day);
   const eaten = sumEntries(entries);
   const burned = burnedOn(day);
@@ -65,7 +68,21 @@ function Summary({ day }: { day: DayKey }) {
 
   return (
     <div class="panel stack nutrition">
-      {budget !== undefined ? (
+      {budget !== undefined && targets.minor ? (
+        <>
+          {/* Minors see what they ate next to an orientation: no budget, no "over", no warning colours. */}
+          <div class="row between">
+            <div>
+              <b class="big-number">
+                <CountUp value={Math.round(eaten.kcal)} />
+              </b>
+              <p class="muted">{goalText.food.eaten}</p>
+            </div>
+            <p class="right small muted">{goalText.food.guide(kcal(budget))}</p>
+          </div>
+          <Meter value={eaten.kcal} max={budget} tone="accent" label={goalText.food.guide(kcal(budget))} />
+        </>
+      ) : budget !== undefined ? (
         <>
           <div class="row between">
             <div>
@@ -114,8 +131,10 @@ function Summary({ day }: { day: DayKey }) {
       {targets.floored && <Banner tone="warn">{text.floored}</Banner>}
       {targets.belowFloor && <Banner tone="warn">{text.belowFloor}</Banner>}
       {!targets.belowFloor && targets.belowBmr && <Banner tone="warn">{text.belowBmr}</Banner>}
-      {!targets.minor && !targets.personal && !p.kcalTargetOverride && (
-        <Banner action={<Button small href={href('einstellungen')}>{text.addBody}</Button>}>{text.defaults}</Banner>
+      {derived.value.goals.auto ? (
+        <GoalHint />
+      ) : (
+        !targets.minor && !targets.personal && !p.kcalTargetOverride && <Banner action={<Button small href={href('einstellungen')}>{text.addBody}</Button>}>{text.defaults}</Banner>
       )}
     </div>
   );
@@ -159,7 +178,7 @@ function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (op
               >
                 <span class="grow">
                   <span class="item-title">{e.name}</span>
-                  <span class="item-sub">{e.foodId === 'quick' ? text.quickDefault : grams(e.grams)}</span>
+                  <span class="item-sub">{e.foodId === 'quick' ? text.quickDefault : amountText(e.grams, foods.value.find((f) => f.id === e.foodId)?.unit)}</span>
                 </span>
                 <span class="item-value">{num(portion(e.snapshot, e.grams).kcal)}</span>
               </button>
@@ -301,7 +320,9 @@ function BodyCard({ today, onOpen }: { today: DayKey; onOpen: () => void }) {
 }
 
 function Week({ today, selected, onSelect }: { today: DayKey; selected: DayKey; onSelect: (d: DayKey) => void }) {
-  const goal = energyTargets(profile.value).kcal;
+  const energy = derived.value.goals.energy;
+  // No line to stay under for minors.
+  const goal = energy.minor ? undefined : energy.kcal;
   const days = lastDays(today, 7).map((day) => ({ day, value: sumEntries(appData.value.food.filter((e) => e.day === day)).kcal }));
   const max = Math.max(goal ?? 0, ...days.map((d) => d.value), 1) * 1.1;
   return (
@@ -408,7 +429,7 @@ export function FoodPage() {
         <MealBlock key={meal} meal={meal} day={day} onOpen={setOpen} />
       ))}
 
-      <WaterGlass day={day} ml={water} goal={profile.value.waterGoalMl} />
+      <WaterGlass day={day} ml={water} goal={derived.value.goalsOn(day).waterMl} />
       <BodyCard today={today} onOpen={() => setOpen({ kind: 'body' })} />
       <Week today={today} selected={day} onSelect={setDay} />
 

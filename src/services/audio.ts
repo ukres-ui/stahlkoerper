@@ -4,6 +4,7 @@ let context: AudioContext | undefined;
 let enabled = true;
 let overMute = false;
 let voiceActive = false;
+let micActive = false;
 let idleTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function setSoundEnabled(value: boolean) {
@@ -19,18 +20,44 @@ export function setSoundOverMute(value: boolean) {
   applySession();
 }
 
+type SessionType = 'ambient' | 'playback' | 'transient' | 'play-and-record';
+interface AudioSessionLike {
+  type: string;
+  addEventListener?: (type: string, listener: () => void) => void;
+}
+
+const audioSession = (): AudioSessionLike | undefined => {
+  try {
+    return typeof navigator !== 'undefined' ? (navigator as Navigator & { audioSession?: AudioSessionLike }).audioSession : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * Tells the system how this page uses audio. 'ambient' mixes with music from other apps (Spotify, Apple Music)
  * instead of stopping it. While the voice speaks, 'transient' asks to lower the music for a moment, not to stop it.
+ * Only while the microphone records it is 'play-and-record': an ambient session has no microphone on the iPhone.
  * Browsers without the AudioSession API ignore this.
+ *
+ * It is applied again and again (app start, every sound, coming back to the app, after camera and microphone),
+ * because the system may fall back to its own choice, which stops the music.
  */
 function applySession() {
   try {
-    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-    if (session) session.type = voiceActive ? 'transient' : overMute ? 'playback' : 'ambient';
+    const session = audioSession();
+    if (!session) return;
+    const wanted: SessionType = micActive ? 'play-and-record' : voiceActive ? 'transient' : overMute ? 'playback' : 'ambient';
+    // Only written when it differs: every write makes the system set the audio route up again.
+    if (session.type !== wanted) session.type = wanted;
   } catch {
     /* not supported */
   }
+}
+
+/** Sets the audio session type again. Call after anything that may have changed it (camera, microphone). */
+export function reassertAudioSession() {
+  applySession();
 }
 
 /** Called by the speech service while a sentence is spoken. */
@@ -38,6 +65,16 @@ export function setVoiceActive(active: boolean) {
   if (voiceActive === active) return;
   voiceActive = active;
   applySession();
+}
+
+/**
+ * Called by the voice recorder around a recording. While it is on, the session allows the microphone (and the
+ * iPhone pauses other apps' music); switching it off gives the session back to the music.
+ */
+export function setMicActive(active: boolean) {
+  micActive = active;
+  applySession();
+  if (!active) scheduleIdle();
 }
 
 /**
@@ -51,12 +88,29 @@ function scheduleIdle() {
   }, overMute ? 2500 : 20000);
 }
 
-/** Call from a tap handler. Safe to call often. */
+function createContext(): AudioContext {
+  const Ctor = typeof AudioContext !== 'undefined' ? AudioContext : (globalThis as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  // The session type is set before the context exists, so it never starts with the system's own choice.
+  applySession();
+  const created = new Ctor();
+  // After a phone call or another interruption the system may have changed the session behind our back.
+  created.addEventListener?.('statechange', applySession);
+  return created;
+}
+
+/**
+ * Call from a tap handler. Safe to call often. Makes the one shared context (the iPhone wants that from a tap)
+ * and wakes it. With the tones switched off it stays asleep: a sleeping context holds no audio focus at all.
+ */
 export function unlockAudio() {
   applySession();
   try {
-    context ??= new AudioContext();
-    if (context.state !== 'running') void context.resume();
+    context ??= createContext();
+    if (enabled && context.state !== 'running') {
+      void context.resume().catch(() => {});
+      // A context woken by a tap that plays nothing must fall asleep again too.
+      scheduleIdle();
+    }
   } catch {
     context = undefined;
   }
@@ -68,7 +122,7 @@ export const soundIsEnabled = () => enabled;
 /** The shared context (created on first use), for decoding and playing short clips of the own voice pack. */
 export function audioContext(): AudioContext | undefined {
   try {
-    context ??= new AudioContext();
+    context ??= createContext();
     return context;
   } catch {
     return undefined;
@@ -153,7 +207,8 @@ export function previewSound(id: string) {
 
 function play(tones: Tone[]) {
   if (!enabled || !context) return;
-  if (context.state !== 'running') void context.resume();
+  applySession();
+  if (context.state !== 'running') void context.resume().catch(() => {});
   const now = context.currentTime;
   for (const tone of tones) {
     const osc = context.createOscillator();
@@ -201,3 +256,23 @@ export const sounds = {
   warning: () => play([{ freq: 311, length: 0.12, type: 'square', volume: 0.1 }, { freq: 311, start: 0.18, length: 0.12, type: 'square', volume: 0.1 }]),
   water: () => play([{ freq: 700, to: 1400, length: 0.12, volume: 0.15 }]),
 };
+
+// As early as possible: the session type is set when the app loads, before any sound, camera or tap.
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  applySession();
+  document.addEventListener('visibilitychange', () => {
+    applySession();
+    // In the background the context sleeps at once, so the phone does not keep an audio session open for the app.
+    if (document.visibilityState !== 'visible' && !micActive && context?.state === 'running') {
+      clearTimeout(idleTimer);
+      void context.suspend().catch(() => {});
+    }
+  });
+  window.addEventListener('pageshow', applySession);
+  window.addEventListener('focus', applySession);
+  try {
+    audioSession()?.addEventListener?.('statechange', applySession);
+  } catch {
+    /* not supported */
+  }
+}

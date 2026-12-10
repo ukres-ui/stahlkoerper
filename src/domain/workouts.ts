@@ -32,13 +32,13 @@ export interface Workout {
   level?: number;
 }
 
-const timed = (exerciseId: ExerciseId, seconds: number, restAfter: number, phase: WorkoutStep['phase'] = 'main'): WorkoutStep => ({
+export const timed = (exerciseId: ExerciseId, seconds: number, restAfter: number, phase: WorkoutStep['phase'] = 'main'): WorkoutStep => ({
   exerciseId,
   seconds,
   restAfter,
   phase,
 });
-const counted = (exerciseId: ExerciseId, reps: number, restAfter: number): WorkoutStep => ({ exerciseId, reps, restAfter, phase: 'main' });
+export const counted = (exerciseId: ExerciseId, reps: number, restAfter: number): WorkoutStep => ({ exerciseId, reps, restAfter, phase: 'main' });
 
 export function warmup(): WorkoutStep[] {
   return [
@@ -90,7 +90,7 @@ export function plankTarget(level: 1 | 2 | 3, longestPlankSec: number): number {
   return Math.min(180, Math.max(floor, next));
 }
 
-interface Choice {
+export interface Choice {
   exerciseId: ExerciseId;
   amount: number;
 }
@@ -101,13 +101,13 @@ const pick = (options: Choice[], equipment: readonly Equipment[]) =>
     return ex && isAvailable(ex, equipment);
   }) ?? options[options.length - 1]!;
 
-function step(choice: Choice, restAfter: number): WorkoutStep {
+export function step(choice: Choice, restAfter: number): WorkoutStep {
   return exercise(choice.exerciseId)?.measure === 'seconds'
     ? timed(choice.exerciseId, choice.amount, restAfter)
     : counted(choice.exerciseId, choice.amount, restAfter);
 }
 
-function withSides(steps: WorkoutStep[]): WorkoutStep[] {
+export function withSides(steps: WorkoutStep[]): WorkoutStep[] {
   return steps.flatMap((s): WorkoutStep[] =>
     s.seconds && exercise(s.exerciseId)?.perSide
       ? [
@@ -118,7 +118,7 @@ function withSides(steps: WorkoutStep[]): WorkoutStep[] {
   );
 }
 
-function rounds(steps: WorkoutStep[], count: number, restBetween: number): WorkoutStep[] {
+export function rounds(steps: WorkoutStep[], count: number, restBetween: number): WorkoutStep[] {
   const all: WorkoutStep[] = [];
   for (let round = 1; round <= count; round++) {
     steps.forEach((s, i) => {

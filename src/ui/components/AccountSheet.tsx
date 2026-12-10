@@ -1,6 +1,7 @@
 /** Login or new account with name and code. The code is turned into a key on the phone, it is never sent. */
 import { useState } from 'preact/hooks';
-import { createAccount, lastDetail, loginAccount, makeRecoveryKey, recoverAccount, serverConfigured, setSyncUrl, syncUrl, type AccountOutcome } from '../../data/account';
+import { createAccount, lastDetail, lastReason, loginAccount, loginSaved, makeRecoveryKey, recoverAccount, serverConfigured, setSyncUrl, syncUrl, type AccountOutcome } from '../../data/account';
+import { accountErrors } from '../../i18n/account-errors.de';
 import { account as text, recoveryText } from '../../i18n/de';
 import { codeStrength, suggestCode } from '../../services/crypto';
 import { isRecoveryKey } from '../../services/recovery';
@@ -45,14 +46,27 @@ export function AccountSheet({ initialMode, onClose }: { initialMode: 'login' | 
 
   const fail = (outcome: Exclude<AccountOutcome, 'ok'>) => {
     haptics.warning();
-    const detail = (outcome === 'error' || outcome === 'offline') && lastDetail.value ? ` (${lastDetail.value})` : '';
-    setError((recoveryErrors(outcome) ?? text.errors[outcome]) + detail);
+    const failed = outcome === 'error' || outcome === 'offline';
+    // The reason says what really happened; the plain outcome text is only the fallback.
+    const reason = failed && lastReason.value ? accountErrors.reasons[lastReason.value] : undefined;
+    const detail = failed && lastDetail.value ? accountErrors.detail(lastDetail.value) : '';
+    setError((recoveryErrors(outcome) ?? reason ?? text.errors[outcome]) + detail);
+  };
+  const crash = (error: unknown) => {
+    setBusy(false);
+    haptics.warning();
+    setError(accountErrors.crash + accountErrors.detail(error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 120) : 'unknown'));
   };
   const recoveryErrors = (outcome: AccountOutcome) => (mode === 'recover' && outcome === 'none' ? recoveryText.noKey : undefined);
 
-  const submit = async (event: Event) => {
+  const submit = (event: Event) => {
     event.preventDefault();
     if (busy) return;
+    // Whatever throws in here must end the waiting state and say so.
+    run().catch(crash);
+  };
+
+  const run = async () => {
     setError('');
     if (mode === 'recover') {
       if (!isRecoveryKey(recoveryKey)) return setError(recoveryText.badKey);
@@ -74,6 +88,7 @@ export function AccountSheet({ initialMode, onClose }: { initialMode: 'login' | 
     }
     sounds.success();
     haptics.success();
+    if (!loginSaved.value) toast(accountErrors.notSaved, { duration: 9000 });
     if (mode === 'login') {
       setBusy(false);
       toast(text.doneLogin);
@@ -113,7 +128,7 @@ export function AccountSheet({ initialMode, onClose }: { initialMode: 'login' | 
   const title = mode === 'create' ? text.create : mode === 'recover' ? recoveryText.recoverTitle : text.login;
   return (
     <Sheet title={title} onClose={onClose}>
-      <form class="stack-s" onSubmit={(e) => void submit(e)} autocomplete="off">
+      <form class="stack-s" onSubmit={submit} autocomplete="off">
         {mode !== 'recover' && (
           <Segmented
             label={text.title}
@@ -184,8 +199,12 @@ export function AccountSheet({ initialMode, onClose }: { initialMode: 'login' | 
                 <Button
                   small
                   onClick={() => {
-                    setCode(suggestCode());
-                    setVisible(true);
+                    try {
+                      setCode(suggestCode());
+                      setVisible(true);
+                    } catch {
+                      setError(accountErrors.reasons.insecure);
+                    }
                   }}
                 >
                   {text.suggest}

@@ -13,7 +13,7 @@ function cspPlugin(): Plugin {
     "script-src 'self' 'wasm-unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://images.openfoodfacts.org https://tile.openstreetmap.org",
-    "connect-src 'self' https://world.openfoodfacts.org https://tile.openstreetmap.org https://*.workers.dev",
+    "connect-src 'self' https://world.openfoodfacts.org https://de.openfoodfacts.org https://tile.openstreetmap.org https://*.workers.dev wss://stahlkoerper-sync.stahlkoerper.workers.dev",
     "font-src 'self'",
     "media-src 'self' blob: mediastream:",
     "worker-src 'self' blob:",
@@ -76,7 +76,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,svg,png,json,txt,bin}', 'zxing/*.wasm'],
+        globPatterns: ['**/*.{js,css,html,woff2,svg,png,json,txt,bin,webp}', 'zxing/*.wasm'],
         // The first visit is controlled at once, so camera files get cached right away.
         clientsClaim: true,
         // The large camera binaries are cached on first use instead of precached.
@@ -92,9 +92,9 @@ export default defineConfig({
             options: { cacheName: `stahl-vision-${mediapipeVersion}`, expiration: { maxEntries: 12 }, cacheableResponse: { statuses: [200] } },
           },
           {
-            urlPattern: /^https:\/\/world\.openfoodfacts\.org\//,
+            urlPattern: /^https:\/\/(world|de)\.openfoodfacts\.org\//,
             handler: 'NetworkFirst',
-            options: { cacheName: 'stahl-off-v1', networkTimeoutSeconds: 8, expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 90 }, cacheableResponse: { statuses: [200] } },
+            options: { cacheName: 'stahl-off-v1', networkTimeoutSeconds: 4, expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 90 }, cacheableResponse: { statuses: [200] } },
           },
           {
             urlPattern: /^https:\/\/images\.openfoodfacts\.org\//,

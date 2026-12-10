@@ -1,11 +1,14 @@
 /**
  * Camera counting (chapter 6): privacy note, setup help, countdown, counting with posture
- * feedback and the review. All processing happens on the device.
+ * feedback and the review. All processing happens on the device. The fight screen uses the same
+ * counter with the `arena` prop (fixed strict thresholds, no manual counting, its own overlay).
  */
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { profile } from '../../data/store';
 import { getMeta, saveProfile, setMeta } from '../../data/repo';
-import { calibrate, DEFAULT_COUNTER, RepCounter, summarize, type SetSummary } from '../../domain/rep-counter';
+import { calibrate, DEFAULT_COUNTER, RepCounter, summarize, type Rep, type SetSummary } from '../../domain/rep-counter';
+import { RANKED_COUNTER } from '../../domain/arena/fairness';
 import { checkSetup, type SetupCheck, type Source, type View } from '../../domain/pose-geometry';
 import { PoseTracker } from '../../domain/pose-track';
 import { common, counter as text, formWarning, invalidReason } from '../../i18n/de';
@@ -29,9 +32,28 @@ import { SetReview } from './SetReview';
 import type { CountResult } from './types';
 import { saveFiles } from '../share/save';
 
-type Stage = 'checking' | 'intro' | 'loading' | 'setup' | 'countdown' | 'counting' | 'review' | 'calibrated' | 'error';
+/** `armed`: only in a fight, in position and waiting for the start signal. */
+type Stage = 'checking' | 'intro' | 'loading' | 'setup' | 'armed' | 'countdown' | 'counting' | 'review' | 'calibrated' | 'error';
 
 const CALIBRATION_REPS = 5;
+
+/** What a fight needs from the counter. The fight screen runs its own countdown, result and exit question. */
+export interface ArenaCamera {
+  /** performance.now() of the start signal; counting begins then. */
+  startAt?: number;
+  /** In position (detected, or said by button). */
+  onReady: () => void;
+  /** One counted repetition; `atMs` is measured from the start signal. */
+  onRep: (rep: Rep) => void;
+  onExit: () => void;
+  /** Everything drawn over the picture. */
+  overlay: ComponentChildren;
+  readyLabel: string;
+  /** Why this fight cannot do without the camera. */
+  failureNote: string;
+  /** Said when nothing was counted for a while (there is no +1 to mention). */
+  stalledText: string;
+}
 
 export function CameraCounter({
   exerciseId,
@@ -43,6 +65,7 @@ export function CameraCounter({
   onDone,
   onCancel,
   onFallback,
+  arena,
 }: {
   exerciseId: string;
   target?: number;
@@ -55,6 +78,8 @@ export function CameraCounter({
   onDone: (result: CountResult) => void;
   onCancel: () => void;
   onFallback: (mode: 'tempo' | 'tap') => void;
+  /** Fight mode. Without it the counter behaves as always. */
+  arena?: ArenaCamera;
 }) {
   // 'checking' keeps the camera closed until we know whether the privacy note was read.
   const [stage, setStage] = useState<Stage>('checking');
@@ -86,13 +111,21 @@ export function CameraCounter({
   const recordingRef = useRef(recording);
   recordingRef.current = recording;
 
+  const arenaRef = useRef(arena);
+  arenaRef.current = arena;
+
   const counter = useRef<RepCounter>();
-  counter.current ??= new RepCounter({
-    ...DEFAULT_COUNTER,
-    upAngle: profile.value.upAngle,
-    depthAngle: calibration ? 125 : profile.value.depthAngle,
-    autoEnd: calibration ? false : profile.value.autoEndSet,
-  });
+  counter.current ??= new RepCounter(
+    // A fight counts the same for everybody, whatever the person has set for training.
+    arena
+      ? { ...DEFAULT_COUNTER, ...RANKED_COUNTER }
+      : {
+          ...DEFAULT_COUNTER,
+          upAngle: profile.value.upAngle,
+          depthAngle: calibration ? 125 : profile.value.depthAngle,
+          autoEnd: calibration ? false : profile.value.autoEndSet,
+        },
+  );
 
   useEffect(() => {
     void Promise.all([getMeta<boolean>('cameraIntroSeen'), getMeta<Facing>('cameraFacing')])
@@ -137,8 +170,8 @@ export function CameraCounter({
     let failures = 0;
 
     const giveUp = (reason: CameraError | 'model') => {
-      // In the middle of a set, keep what was counted so far.
-      if (stageRef.current === 'counting') return finishRef.current();
+      // In the middle of a set, keep what was counted so far. A fight keeps its own count and just says what is wrong.
+      if (stageRef.current === 'counting' && !arenaRef.current) return finishRef.current();
       setError(reason);
       setStage('error');
     };
@@ -199,7 +232,10 @@ export function CameraCounter({
 
           if (current === 'setup' || current === 'counting') {
             for (const event of c.update(t, m)) {
-              if (event.type === 'ready' && current === 'setup') setStage('countdown');
+              if (event.type === 'ready' && current === 'setup') {
+                setStage(arenaRef.current ? 'armed' : 'countdown');
+                arenaRef.current?.onReady();
+              }
               if (current !== 'counting') continue;
               if (event.type === 'repCompleted') {
                 if (event.rep.valid) {
@@ -208,6 +244,7 @@ export function CameraCounter({
                   sounds.rep(event.validCount);
                   haptics.rep();
                   speak(String(event.validCount), { interrupt: true, rate: 1.35, priority: 'count' });
+                  arenaRef.current?.onRep(event.rep);
                   if (calibration && event.validCount >= CALIBRATION_REPS) finishRef.current();
                   if (!calibration && target && event.validCount === target) {
                     sounds.success();
@@ -288,7 +325,7 @@ export function CameraCounter({
     if (stage !== 'counting' || calibration) return;
     const timers = [10_000, 28_000].map((ms) =>
       setTimeout(() => {
-        if (counter.current && counter.current.reps.length === 0) setHint({ text: text.stalled, tone: 'warn', id: performance.now() });
+        if (counter.current && counter.current.reps.length === 0) setHint({ text: arenaRef.current?.stalledText ?? text.stalled, tone: 'warn', id: performance.now() });
       }, ms),
     );
     return () => timers.forEach(clearTimeout);
@@ -315,6 +352,21 @@ export function CameraCounter({
     setStage('counting');
   };
 
+  // Fight: the start signal comes from outside, the same for both sides. Also picks up after a camera retry.
+  useEffect(() => {
+    const at = arena?.startAt;
+    if (at === undefined || (stage !== 'armed' && stage !== 'setup')) return;
+    const timer = setTimeout(
+      () => {
+        counter.current!.begin(at);
+        startedAt.current = at;
+        setStage('counting');
+      },
+      Math.max(0, at - performance.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [arena?.startAt, stage]);
+
   /** +1 and -1 by hand: the camera sometimes misses a repetition, and the person always knows best. */
   const adjust = (delta: 1 | -1) => {
     const c = counter.current!;
@@ -338,6 +390,7 @@ export function CameraCounter({
 
   // Closing in the middle of a set would silently lose the counted repetitions.
   const close = async () => {
+    if (arena) return arena.onExit();
     if (stageRef.current === 'counting' && count > 0 && !(await confirmDialog({ title: text.quit, text: text.quitText, danger: true }))) return;
     onCancel();
   };
@@ -351,48 +404,26 @@ export function CameraCounter({
 
   if (stage === 'intro') {
     return (
-      <main class="page enter">
-        <header class="page-head">
-          <IconButton icon="close" label={common.close} onClick={onCancel} />
-          <h1>{text.privacyTitle}</h1>
-        </header>
-        <ul class="cues">
-          {text.privacy.map((p) => (
-            <li key={p}>
-              <Icon name="shield" size={20} class="good" />
-              {p}
-            </li>
-          ))}
-        </ul>
-        <div class="panel">
-          <h3>{text.placeTitle}</h3>
-          <p>{text.placeText}</p>
-          <h4>{text.placeSide.title}</h4>
-          <PlacementArt kind="side" />
-          <p class="small">{text.placeSide.text}</p>
-          <h4>{text.placeFront.title}</h4>
-          <PlacementArt kind="front" />
-          <p class="small">{text.placeFront.text}</p>
-          <FacingChoice facing={facing} onChoose={chooseFacing} />
-          <ul class="bullets muted small">
-            {text.placeTips.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-        </div>
-        <Button
-          variant="primary"
-          big
-          block
-          icon="camera"
-          onClick={() => {
-            unlockAudio();
-            unlockSpeech();
-            void setMeta('cameraIntroSeen', true);
-            setStage('loading');
-          }}
-        >
-          {text.allow}
+      <CameraIntro
+        facing={facing}
+        onChoose={chooseFacing}
+        onCancel={arena ? arena.onExit : onCancel}
+        onAllow={() => setStage('loading')}
+      />
+    );
+  }
+
+  if (stage === 'error' && arena) {
+    return (
+      <main class="fullscreen camera arena-cam arena-cam-failed">
+        <Icon name="camera" size={56} class="muted" />
+        <h2>{error === 'model' ? text.modelFailed : text.cameraError[error]}</h2>
+        <p class="muted">{arena.failureNote}</p>
+        <Button variant="primary" block onClick={() => setStage('loading')}>
+          {common.retry}
+        </Button>
+        <Button variant="quiet" block onClick={arena.onExit}>
+          {common.back}
         </Button>
       </main>
     );
@@ -486,6 +517,58 @@ export function CameraCounter({
   const portrait = (video.current?.videoHeight ?? 0) > (video.current?.videoWidth ?? 0);
   const diff = count - ghostCount;
   const mirrored = facing === 'user';
+
+  if (arena) {
+    return (
+      <main class="fullscreen camera arena-cam">
+        <div class={`camera-view${mirrored ? ' mirrored' : ''}`}>
+          <video ref={video} muted playsInline autoPlay />
+          <canvas ref={canvas} aria-hidden="true" />
+        </div>
+        {stage === 'loading' && (
+          <div class="camera-center">
+            <div class="spinner" />
+            <p>{text.loadingModel}</p>
+          </div>
+        )}
+        {arena.overlay}
+        <header class="camera-top arena-cam-top">
+          <IconButton icon="close" label={common.close} onClick={() => void close()} filled />
+          <span class="grow" />
+          <IconButton icon="switchCamera" label={text.switchCamera} onClick={() => chooseFacing(mirrored ? 'environment' : 'user')} filled />
+        </header>
+        {hint && stage === 'counting' && (
+          <div key={hint.id} class={`camera-hint ${hint.tone} shake`} role="alert">
+            {hint.text}
+          </div>
+        )}
+        {stage === 'setup' && (
+          <div class="camera-bottom stack-s arena-setup">
+            <ul class="checklist">
+              <Check ok={check.visible} label={text.checkVisible} tip={text.checkVisibleTip} />
+              <Check
+                ok={check.visible && check.distance === 'ok'}
+                label={check.view === 'front' || check.view === 'back' ? text.checkDistanceFaced : text.checkDistance}
+                tip={check.distance === 'tooFar' ? text.checkTooFar : portrait ? text.checkTurn : text.checkTooClose}
+              />
+              <Check ok={check.horizontal} label={text.checkHorizontal} tip={text.checkHorizontalTip} />
+            </ul>
+            <FacingChoice facing={facing} onChoose={chooseFacing} compact />
+            <Button
+              variant="primary"
+              block
+              onClick={() => {
+                setStage('armed');
+                arena.onReady();
+              }}
+            >
+              {arena.readyLabel}
+            </Button>
+          </div>
+        )}
+      </main>
+    );
+  }
 
   return (
     <main class="fullscreen camera">
@@ -610,6 +693,56 @@ export function CameraCounter({
           </div>
         </>
       )}
+    </main>
+  );
+}
+
+/** Privacy note and where to put the phone, shown before the camera opens for the first time. */
+export function CameraIntro({ facing, onChoose, onCancel, onAllow }: { facing: Facing; onChoose: (next: Facing) => void; onCancel: () => void; onAllow: () => void }) {
+  return (
+    <main class="page enter">
+      <header class="page-head">
+        <IconButton icon="close" label={common.close} onClick={onCancel} />
+        <h1>{text.privacyTitle}</h1>
+      </header>
+      <ul class="cues">
+        {text.privacy.map((p) => (
+          <li key={p}>
+            <Icon name="shield" size={20} class="good" />
+            {p}
+          </li>
+        ))}
+      </ul>
+      <div class="panel">
+        <h3>{text.placeTitle}</h3>
+        <p>{text.placeText}</p>
+        <h4>{text.placeSide.title}</h4>
+        <PlacementArt kind="side" />
+        <p class="small">{text.placeSide.text}</p>
+        <h4>{text.placeFront.title}</h4>
+        <PlacementArt kind="front" />
+        <p class="small">{text.placeFront.text}</p>
+        <FacingChoice facing={facing} onChoose={onChoose} />
+        <ul class="bullets muted small">
+          {text.placeTips.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      </div>
+      <Button
+        variant="primary"
+        big
+        block
+        icon="camera"
+        onClick={() => {
+          unlockAudio();
+          unlockSpeech();
+          void setMeta('cameraIntroSeen', true);
+          onAllow();
+        }}
+      >
+        {text.allow}
+      </Button>
     </main>
   );
 }

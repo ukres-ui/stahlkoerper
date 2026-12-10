@@ -1,6 +1,5 @@
-/** The Schmiede: what the Funken are good for. Streak shields and new looks for the app. */
-import { useRef, useState } from 'preact/hooks';
-import { signal } from '@preact/signals';
+/** The Schmiede: what the Funken are good for. A stage shows the look, workbenches hold the pieces. */
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { buyItem, equipItem } from '../../data/shop';
 import { derived, profile } from '../../data/store';
 import { ITEMS, MAX_SHIELDS_HELD, TIERS, equippedId, ownedIds, tierIndex, type ShopItem } from '../../domain/shop';
@@ -9,189 +8,205 @@ import { num } from '../../i18n/format';
 import { shop as text } from '../../i18n/shop.de';
 import { previewSound, sounds } from '../../services/audio';
 import { haptics } from '../../services/haptics';
-import { Banner, Button, CountUp, Meter, Page, Section } from '../components/base';
+import { Banner, Page } from '../components/base';
+import { BenchIcon, ForgeScene, LockGlyph, PieceArt, type Bench, type StageLook } from '../components/ForgeArt';
+import { FunkenCounter, GlutCoin } from '../components/Funken';
 import { toast } from '../components/overlay';
 import { Icon } from '../design/icons';
 import { confetti, type ConfettiStyle } from '../fx/confetti';
+import { flyFunken } from '../fx/funken';
 import { burstAt } from '../fx/sparks';
 
-/** The card that was just bought, so it can be stamped. */
-const lastBought = signal('');
+const BENCHES: readonly Bench[] = ['shield', 'accent', 'flame', 'confetti', 'title', 'sound'];
+const benchOf = (item: ShopItem): Bench => item.slot ?? 'shield';
+const itemsOf = (bench: Bench) => ITEMS.filter((i) => benchOf(i) === bench);
 
-const SLOTS: readonly (ShopSlot | 'shield')[] = ['shield', 'accent', 'flame', 'confetti', 'title', 'sound'];
-const slotOf = (item: ShopItem): ShopSlot | 'shield' => item.slot ?? 'shield';
+type PieceState = 'equipped' | 'owned' | 'buy' | 'poor' | 'full';
 
-/** Swatches shown on the cards. They mirror the colours in extras.css. */
-export const ACCENT_SWATCH: Record<string, string> = {
-  default: '#ff6b3d',
-  'accent-steel': '#5aa9ee',
-  'accent-mint': '#3fd9a4',
-  'accent-violet': '#a98bff',
-  'accent-rose': '#ff6fa5',
-  'accent-gold': '#f2c14e',
+interface Piece {
+  id: string;
+  bench: Bench;
+  name: string;
+  note: string;
+  price: number;
+  state: PieceState;
+  missing: number;
+}
+
+function usePieces(): { pieces: Piece[]; balance: number; shields: number } {
+  const d = derived.value;
+  const state = profile.value.shop;
+  const owned = ownedIds(state);
+  const balance = d.funken.balance;
+  const shields = d.streak.shields;
+  const pieces: Piece[] = [];
+  for (const bench of BENCHES) {
+    if (bench !== 'shield') {
+      pieces.push({ id: 'default', bench, name: bench === 'title' ? text.noTitle : text.defaultName, note: '', price: 0, state: equippedId(state, bench) === 'default' ? 'equipped' : 'owned', missing: 0 });
+    }
+    for (const item of itemsOf(bench)) {
+      const info = text.items[item.id];
+      const missing = Math.max(0, item.price - balance);
+      const pieceState: PieceState = !item.slot
+        ? shields >= MAX_SHIELDS_HELD
+          ? 'full'
+          : missing
+            ? 'poor'
+            : 'buy'
+        : equippedId(state, item.slot) === item.id
+          ? 'equipped'
+          : owned.has(item.id)
+            ? 'owned'
+            : missing
+              ? 'poor'
+              : 'buy';
+      pieces.push({ id: item.id, bench, name: info?.name ?? item.id, note: info?.text ?? '', price: item.price, state: pieceState, missing });
+    }
+  }
+  return { pieces, balance, shields };
+}
+
+const showOff = (piece: Piece) => {
+  if (piece.bench === 'confetti') confetti({ count: 50, origin: 'center', durationMs: 1400, style: (piece.id === 'default' ? 'steel' : piece.id.replace('confetti-', '')) as ConfettiStyle });
+  else if (piece.bench === 'sound') previewSound(piece.id === 'default' ? 'default' : piece.id.replace('sound-', ''));
 };
-export const FLAME_SWATCH: Record<string, string> = {
-  default: '#ffa15c',
-  'flame-blue': '#4aa8ff',
-  'flame-green': '#4fe08a',
-  'flame-violet': '#b48cff',
-  'flame-white': '#f4f8ff',
-};
 
-function Preview({ id, slot }: { id: string; slot: ShopSlot | 'shield' }) {
-  if (slot === 'accent') return <span class="swatch" style={{ background: ACCENT_SWATCH[id] }} aria-hidden="true" />;
-  if (slot === 'flame') {
+function Tag({ piece, fresh }: { piece: Piece; fresh: boolean }) {
+  if (piece.state === 'equipped') {
     return (
-      <span style={{ color: FLAME_SWATCH[id], display: 'inline-flex' }}>
-        <Icon name="flame" size={34} filled class="flame" />
+      <span class="tag on">
+        <Icon name="check" size={13} />
+        {text.state.equipped}
       </span>
     );
   }
-  if (slot === 'title') return <span class="title-pill">{id === 'default' ? '–' : text.items[id]?.name}</span>;
-  if (slot === 'confetti') return <Icon name="sparkles" size={32} class="accent" />;
-  if (slot === 'sound') return <Icon name="volume" size={32} class="steel" />;
-  return <Icon name="shield" size={34} filled class="steel" />;
-}
-
-function Card({ id, slot, item }: { id: string; slot: ShopSlot | 'shield'; item?: ShopItem }) {
-  const d = derived.value;
-  const state = profile.value.shop;
-  const owned = !item || (item.slot ? ownedIds(state).has(id) : false);
-  const active = item?.slot ? equippedId(state, item.slot) === id : slot !== 'shield' && equippedId(state, slot) === 'default';
-  const price = item?.price ?? 0;
-  const missing = Math.max(0, price - d.funken.balance);
-  const name = item ? (text.items[id]?.name ?? id) : text.defaultName;
-  const note = item ? text.items[id]?.text : '';
-  const isShield = slot === 'shield';
-  const full = isShield && d.streak.shields >= MAX_SHIELDS_HELD;
-
-  const buy = async (event: MouseEvent) => {
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const result = await buyItem(id);
-    if (result === 'ok') {
-      sounds.success();
-      haptics.success();
-      burstAt(box.left + box.width / 2, box.top + box.height / 2, 20);
-      lastBought.value = id;
-      setTimeout(() => (lastBought.value = ''), 1200);
-      toast(text.bought(name));
-      return;
-    }
-    haptics.warning();
-    toast(result === 'poor' ? text.noFunds : result === 'maxShields' ? text.maxShields : text.error);
-  };
-
-  const look = () => {
-    if (slot === 'confetti') confetti({ count: 60, origin: 'center', durationMs: 1500, style: (id === 'default' ? 'steel' : id.replace('confetti-', '')) as ConfettiStyle });
-    else if (slot === 'sound') previewSound(id === 'default' ? 'default' : id.replace('sound-', ''));
-  };
-
+  if (piece.state === 'owned') return <span class="tag have">{fresh ? text.state.fresh : text.state.owned}</span>;
+  if (piece.state === 'full') return <span class="tag have">{text.shieldCount(MAX_SHIELDS_HELD)}</span>;
   return (
-    <li class={`shop-card${active ? ' on' : ''}${owned && !active ? ' owned' : ''}${lastBought.value === id ? ' just' : ''}`}>
-      <div class="shop-preview">
-        <Preview id={id} slot={slot} />
-      </div>
-      <div class="shop-body">
-        <strong>{name}</strong>
-        {note && <span class="muted small">{note}</span>}
-        {isShield && <span class="muted small">{text.shieldsHeld(d.streak.shields)}</span>}
-      </div>
-      <div class="shop-actions">
-        {(slot === 'confetti' || slot === 'sound') && (
-          <Button small variant="quiet" onClick={look}>
-            {slot === 'sound' ? text.listen : text.preview}
-          </Button>
-        )}
-        {item && !owned && (
-          <Button small variant="primary" disabled={missing > 0 || full} onClick={buy}>
-            <span class="price">
-              <Icon name="bolt" size={16} filled />
-              {num(price)}
-            </span>
-          </Button>
-        )}
-        {owned && slot !== 'shield' && !active && (
-          <Button small onClick={() => void equipItem(slot as ShopSlot, id)}>
-            {text.equip}
-          </Button>
-        )}
-        {active && (
-          <span class="shop-on">
-            <Icon name="check" size={16} />
-            {text.equipped}
-          </span>
-        )}
-        {isShield && (
-          <Button small variant="primary" disabled={missing > 0 || full} onClick={buy}>
-            <span class="price">
-              <Icon name="bolt" size={16} filled />
-              {num(price)}
-            </span>
-          </Button>
-        )}
-      </div>
-      {item && !owned && missing > 0 && <span class="shop-missing small muted">{text.tooPoor(missing)}</span>}
-    </li>
+    <span class={`tag price${piece.state === 'poor' ? ' poor' : ''}`}>
+      {piece.state === 'poor' ? <LockGlyph /> : <GlutCoin size={15} />}
+      {num(piece.price)}
+    </span>
   );
 }
 
-function Tiers() {
-  const { streak, funken } = derived.value;
+function Heat() {
+  const { streak, funken, weekStreak } = derived.value;
   const now = tierIndex(streak.current);
   const next = funken.next;
   return (
-    <div class="panel tier-card">
-      <div class="row between">
-        <div>
-          <p class="muted small">{text.tierTitle}</p>
-          <h2 class="tier-name">{text.tiers[funken.tier.id]}</h2>
-        </div>
-        <div class="tier-mult">{text.mult(funken.tier.mult)}</div>
+    <section class="heat">
+      <div class="heat-head">
+        <h3>{text.heatTitle}</h3>
+        <span class="heat-mult">{text.mult(funken.tier.mult)}</span>
       </div>
-      <ol class="ladder" aria-label={text.tierTitle}>
+      <ol class="heat-bar" aria-label={text.tierTitle}>
         {TIERS.map((t, i) => (
-          <li key={t.id} class={i < now ? 'done' : i === now ? 'now' : ''}>
-            <Icon name="flame" size={i === now ? 28 : 20} filled={i <= now} class={i === now ? 'flame' : ''} />
-            <span class="small">{t.from}</span>
+          <li key={t.id} class={i < now ? 'done' : i === now ? 'now' : ''} style={{ '--h': i }}>
+            <i />
+            <span class="heat-name">{text.tiers[t.id]}</span>
+            <span class="heat-from">{t.from}</span>
           </li>
         ))}
       </ol>
       <p class="small muted">
-        {text.streakDays(streak.current)}
-        {next ? `. ${text.nextTier(text.tiers[next.id], next.from - streak.current)}` : `. ${text.topTier}`}
+        {text.streakDays(streak.current)}. {next ? text.nextTier(text.tiers[next.id], next.from - streak.current) : text.topTier}
       </p>
-      {next && <Meter value={streak.current - funken.tier.from} max={next.from - funken.tier.from} tone="accent" label={text.tierTitle} />}
-    </div>
-  );
-}
-
-function Weeks() {
-  const w = derived.value.weekStreak;
-  return (
-    <div class="panel week-card">
-      <div class="row between">
-        <div>
-          <p class="muted small">{text.weekTitle}</p>
-          <h2 class="tier-name">{text.weeks(w.current)}</h2>
-        </div>
-        <Icon name="calendar" size={30} class={w.current > 0 ? 'accent' : 'muted'} />
+      <div class="heat-week">
+        <span class="rivets" aria-hidden="true">
+          {Array.from({ length: weekStreak.target }, (_, i) => (
+            <i key={i} class={i < weekStreak.thisWeek ? 'on' : ''} />
+          ))}
+        </span>
+        <span class="small">
+          <strong>
+            {text.weekTitle}: {text.weeks(weekStreak.current)}
+          </strong>
+          <br />
+          <span class="muted">{text.weekShort(weekStreak.thisWeek, weekStreak.target)}</span>
+        </span>
       </div>
-      <div class="week-dots" aria-hidden="true">
-        {Array.from({ length: w.target }, (_, i) => (
-          <i key={i} class={i < w.thisWeek ? 'on' : ''} />
-        ))}
-      </div>
-      <p class="small">{text.weekNow(w.thisWeek, w.target)}</p>
-      <p class="small muted">{text.weekHint}</p>
-      {w.longest > w.current && <p class="small muted">{text.weekBest(w.longest)}</p>}
-    </div>
+    </section>
   );
 }
 
 export function ShopPage() {
   const { funken } = derived.value;
+  const { pieces, balance, shields } = usePieces();
+  const state = profile.value.shop;
+  const [bench, setBench] = useState<Bench>('accent');
+  const [picked, setPicked] = useState<Partial<Record<Bench, string>>>({});
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
+  const [moment, setMoment] = useState<'' | 'fly' | 'strike' | 'stamp'>('');
   const [how, setHow] = useState(false);
-  // Five quick taps on the number: a free rain of sparks.
+  const busy = useRef(false);
+  const coin = useRef<HTMLElement | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
+
+  const onBench = pieces.filter((p) => p.bench === bench);
+  const worn = bench === 'shield' ? 'shield' : equippedId(state, bench);
+  const selected = onBench.find((p) => p.id === (picked[bench] ?? worn)) ?? onBench[0]!;
+
+  // The stage wears what is equipped, plus the piece that is being looked at.
+  const wear = (slot: ShopSlot) => (bench === slot ? selected.id : equippedId(state, slot));
+  const titleId = wear('title');
+  const look: StageLook = {
+    accent: wear('accent'),
+    flame: wear('flame'),
+    confetti: wear('confetti'),
+    sound: wear('sound'),
+    title: titleId === 'default' ? undefined : text.items[titleId]?.name,
+    noTitle: text.noTitle,
+    shields,
+    shieldSlots: MAX_SHIELDS_HELD,
+  };
+
+  const pick = (piece: Piece) => {
+    haptics.tap();
+    setPicked({ ...picked, [bench]: piece.id });
+    showOff(piece);
+  };
+
+  const anvil = () => {
+    const box = stage.current?.getBoundingClientRect();
+    return box ? { x: box.left + box.width * 0.6, y: box.top + (box.width * 236) / 390 * 0.5 } : { x: innerWidth / 2, y: 200 };
+  };
+
+  const forge = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    const piece = selected;
+    const result = await buyItem(piece.id);
+    if (result !== 'ok') {
+      busy.current = false;
+      haptics.warning();
+      toast(result === 'poor' ? text.noFunds : result === 'maxShields' ? text.maxShields : text.error);
+      return;
+    }
+    // Funken leave the purse, the hammer falls when they arrive.
+    const target = anvil();
+    setMoment('fly');
+    await flyFunken(coin.current ?? target, target, 12);
+    setMoment('strike');
+    later(() => {
+      sounds.success();
+      haptics.success();
+      burstAt(target.x, target.y, 26);
+      setFresh((old) => new Set(old).add(piece.id));
+    }, 230);
+    later(() => setMoment('stamp'), 520);
+    later(() => {
+      setMoment('');
+      busy.current = false;
+      toast(text.bought(piece.name));
+      showOff(piece);
+    }, 1150);
+  };
+
+  // Five quick taps on the purse: a free rain of sparks.
   const taps = useRef<number[]>([]);
   const egg = (event: MouseEvent) => {
     const now = performance.now();
@@ -202,50 +217,121 @@ export function ShopPage() {
     sounds.record();
     toast(text.egg);
     const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    for (let i = 0; i < 10; i++) setTimeout(() => burstAt(box.left + Math.random() * box.width, box.top + Math.random() * box.height, 14), i * 110);
+    for (let i = 0; i < 10; i++) later(() => burstAt(box.left + Math.random() * box.width, box.top + Math.random() * box.height, 14), i * 110);
   };
+
+  const stateLine =
+    selected.state === 'equipped' || selected.state === 'full'
+      ? ''
+      : selected.state === 'owned'
+        ? text.state.owned
+        : bench === 'shield'
+            ? text.shieldsHeld(shields)
+            : text.state.tryOn;
+
   return (
-    <Page title={text.title} backTo="heute">
-      <div class="panel shop-hero">
-        <div class="shop-glow" aria-hidden="true" />
-        <p class="muted small">{text.funken}</p>
-        <div class="shop-balance" onClick={egg}>
-          <Icon name="bolt" size={40} filled class="accent" />
-          <CountUp value={funken.balance} duration={900} />
+    <Page title={text.title} backTo="heute" actions={<FunkenCounter class="purse-top" value={balance} size={30} label={text.purseLabel(balance)} onClick={egg} coinRef={(el) => (coin.current = el)} />}>
+      <div class={`forge-stage${moment ? ` ${moment}` : ''}`} ref={stage} data-state={selected.state}>
+        <ForgeScene look={look} focus={bench} />
+        <div class="stage-info">
+          <div class="stage-text">
+            {stateLine && <span class={`stage-state ${selected.state}`}>{stateLine}</span>}
+            <h2>{selected.name}</h2>
+            <p class="small">{selected.state === 'full' ? text.shieldFull : selected.note || text.slotHints[bench]}</p>
+          </div>
+          <div class="stage-cta">
+            {selected.state === 'buy' && (
+              <button type="button" class="forge-btn" onClick={() => void forge()} aria-label={text.forgeFor(selected.name, selected.price)}>
+                <span>{text.forge}</span>
+                <span class="forge-price">
+                  <GlutCoin size={20} />
+                  {num(selected.price)}
+                </span>
+              </button>
+            )}
+            {selected.state === 'poor' && (
+              <div class="forge-poor" role="status">
+                <span class="forge-price">
+                  <LockGlyph size={14} />
+                  {num(selected.price)}
+                </span>
+                <span class="poor-bar" aria-hidden="true">
+                  <i style={{ width: `${Math.round((balance / selected.price) * 100)}%` }} />
+                </span>
+                <span class="poor-text">{text.missing(selected.missing)}</span>
+              </div>
+            )}
+            {selected.state === 'owned' && (
+              <button
+                type="button"
+                class="forge-btn equip"
+                onClick={() => {
+                  haptics.tap();
+                  setMoment('stamp');
+                  later(() => setMoment(''), 600);
+                  void equipItem(bench as ShopSlot, selected.id);
+                }}
+              >
+                {text.equip}
+              </button>
+            )}
+            {selected.state === 'equipped' && (
+              <span class="forge-stamp">
+                <Icon name="check" size={20} />
+                {text.state.equipped}
+              </span>
+            )}
+            {selected.state === 'full' && <span class="forge-stamp full">{text.shieldCount(MAX_SHIELDS_HELD)}</span>}
+          </div>
         </div>
-        <p class="small muted">
-          {text.earned(funken.earned)}, {text.spent(funken.spent)}
-          {funken.milestoneBonus > 0 ? `. ${text.bonus(funken.milestoneBonus)}` : ''}
-        </p>
-        <Button small variant="quiet" onClick={() => setHow(!how)}>
-          {text.howTitle}
-        </Button>
-        {how && (
-          <ul class="bullets">
-            {text.how.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        )}
       </div>
-      <Tiers />
-      <Weeks />
-      <p class="muted">{text.intro}</p>
-      {SLOTS.map((slot) => {
-        const items = ITEMS.filter((i) => slotOf(i) === slot);
-        return (
-          <Section key={slot} title={text.slots[slot]}>
-            <p class="small muted">{text.slotHints[slot]}</p>
-            <ul class="shop-grid">
-              {slot !== 'shield' && <Card id="default" slot={slot} />}
-              {items.map((item) => (
-                <Card key={item.id} id={item.id} slot={slot} item={item} />
+
+      <nav class="benches" aria-label={text.benches}>
+        {BENCHES.map((b) => (
+          <button key={b} type="button" class="bench-tab" aria-pressed={b === bench} onClick={() => (haptics.tap(), setBench(b))}>
+            <BenchIcon bench={b} />
+            <span>{text.bench[b]}</span>
+          </button>
+        ))}
+      </nav>
+
+      <section class="shelf" aria-label={text.slots[bench]}>
+        <ul class="shelf-row">
+          {onBench.map((piece, i) => (
+            <li key={piece.id} style={{ '--i': i }}>
+              <button
+                type="button"
+                class={`piece ${piece.state}${fresh.has(piece.id) ? ' fresh' : ''}`}
+                aria-pressed={piece.id === selected.id}
+                onClick={() => pick(piece)}
+              >
+                <PieceArt id={piece.id} bench={bench} title={piece.id === 'default' ? undefined : piece.name} />
+                <span class="piece-name">{piece.name}</span>
+                <Tag piece={piece} fresh={fresh.has(piece.id)} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <Heat />
+
+      <section class="forge-notes">
+        <p class="small muted">{text.ledger(funken.earned, funken.spent)}{funken.milestoneBonus > 0 ? `. ${text.bonus(funken.milestoneBonus)}` : ''}.</p>
+        <button type="button" class="tap-link small" aria-expanded={how} onClick={() => setHow(!how)}>
+          {text.howTitle}
+        </button>
+        {how && (
+          <>
+            <ul class="bullets">
+              {text.how.map((line) => (
+                <li key={line}>{line}</li>
               ))}
             </ul>
-          </Section>
-        );
-      })}
-      <Banner tone="info">{text.rules.text}</Banner>
+            <Banner tone="info">{text.rules.text}</Banner>
+          </>
+        )}
+      </section>
     </Page>
   );
 }

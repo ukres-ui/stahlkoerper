@@ -396,6 +396,10 @@ export const MOTIONS: Record<ExerciseId, Motion> = {
     ],
     { props: [{ type: 'kettlebell' }] },
   ),
+  wall_sit: hold(
+    { p: [-0.1, 0.5, 0], c: [-0.1, 1.0, 0], h: [0.2, 0.61, 0.19], f: [0.33, 0.07, 0.13], e: [-1, -0.3, 0.5], k: [1, 0.6, 0] },
+    { props: [{ type: 'wall', x: -0.27 }] },
+  ),
 
   pullup: loop(3000, [HANG, merge(HANG, { p: [-0.03, 1.55, 0], c: [-0.05, 2.04, 0], f: [-0.18, 0.76, 0.1], e: [0.1, -1, 0.7] })], {
     props: [{ type: 'bar', x: 0, y: 2.22 }],

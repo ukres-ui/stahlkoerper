@@ -1,6 +1,6 @@
 /** All settings, backup, import and deleting (chapter 4 and 12). */
 import { useEffect, useState } from 'preact/hooks';
-import { profile } from '../../data/store';
+import { derived, profile } from '../../data/store';
 import { getMeta, saveProfile, toggleEquipment, wipeAll } from '../../data/repo';
 import { applyImport, createBackup, csvFiles, markBackupDone, previewImport, type ImportPreview } from '../../data/backup';
 import { parseImport, type ParsedImport, type TableName } from '../../domain/backup';
@@ -10,6 +10,7 @@ import { EQUIPMENT, type Equipment, type Profile } from '../../domain/types';
 import { account as accountSignal, logout, serverConfigured, syncNow, syncStatus } from '../../data/account';
 import { account as accountText, common, recoveryText, equipment as equipmentText, importer, onboarding, settings as text } from '../../i18n/de';
 import { date, grams, kcal, num, time } from '../../i18n/format';
+import { map as mapText } from '../../i18n/map.de';
 import { href, navigate, route } from '../../app/router';
 import { requestPersistence, storageInfo, textFile } from '../../services/share';
 import { sounds, unlockAudio } from '../../services/audio';
@@ -19,6 +20,7 @@ import { VoicePackSection } from './VoicePack';
 import { Banner, Button, Field, NumberInput, Page, Section, Segmented, Stepper, Switch, TextInput } from '../components/base';
 import { confirmDialog, Sheet, toast } from '../components/overlay';
 import { AccountSheet, ServerField } from '../components/AccountSheet';
+import { GoalSettings } from '../components/GoalSettings';
 import { RecoverySheet } from '../components/RecoverySheet';
 import { saveFiles } from '../share/save';
 import { Icon, type IconName } from '../design/icons';
@@ -243,6 +245,9 @@ export function SettingsPage() {
   const p = profile.value;
   const targets = energyTargets({ ...p, kcalTargetOverride: undefined, proteinTargetOverride: undefined });
   const year = new Date().getFullYear();
+  // With automatic goals the stepper starts at the calculated value; touching it makes the goal manual.
+  const manualGoals = p.autoGoals === false;
+  const waterShown = manualGoals || p.waterManual ? p.waterGoalMl : derived.value.goals.waterMl;
 
   const toggle = (item: Equipment) => {
     haptics.tap();
@@ -315,6 +320,7 @@ export function SettingsPage() {
       <Section title={text.body}>
         <div class="panel stack-s">
           <Switch label={text.food} hint={text.foodHint} checked={p.foodEnabled} onChange={(foodEnabled) => save({ foodEnabled })} />
+          <GoalSettings />
           {!targets.minor && (
             <>
               <p class="small muted">{text.calorieMode}</p>
@@ -326,10 +332,12 @@ export function SettingsPage() {
               />
             </>
           )}
-          <Field label={text.proteinPerKg}>
-            <NumberInput value={p.proteinPerKg} onChange={(v) => save({ proteinPerKg: v ?? 1.8 })} unit="g" min={1.6} max={2.2} label={text.proteinPerKg} />
-          </Field>
-          {targets.kcal !== undefined && <p class="small">{text.calculated(kcal(targets.kcal), grams(targets.protein))}</p>}
+          {manualGoals && (
+            <Field label={text.proteinPerKg}>
+              <NumberInput value={p.proteinPerKg} onChange={(v) => save({ proteinPerKg: v ?? 1.8 })} unit="g" min={1.6} max={2.2} label={text.proteinPerKg} />
+            </Field>
+          )}
+          {manualGoals && targets.kcal !== undefined && <p class="small">{text.calculated(kcal(targets.kcal), grams(targets.protein))}</p>}
           <div class="grid-2">
             {!targets.minor && (
               <Field label={text.kcalOverride}>
@@ -351,9 +359,9 @@ export function SettingsPage() {
           <div class="row between">
             <span>
               {text.water}
-              <small class="muted"> {num(p.waterGoalMl)} ml</small>
+              <small class="muted"> {num(waterShown)} ml</small>
             </span>
-            <Stepper value={p.waterGoalMl} min={1000} max={6000} step={250} label={text.water} onChange={(waterGoalMl) => save({ waterGoalMl })} />
+            <Stepper value={waterShown} min={1000} max={6000} step={250} label={text.water} onChange={(waterGoalMl) => save({ waterGoalMl, waterManual: true })} />
           </div>
           <Switch label={text.offLookup} hint={text.offHint} checked={p.offLookup} onChange={(offLookup) => save({ offLookup })} />
         </div>
@@ -432,7 +440,7 @@ export function SettingsPage() {
           <Switch label={text.haptics} hint={text.hapticsHint} checked={p.haptics} onChange={(v) => save({ haptics: v })} />
           <Switch label={text.coach} checked={p.coach} onChange={(coach) => save({ coach })} />
           <Switch label={text.reducedMotion} checked={p.reducedMotion} onChange={(reducedMotion) => save({ reducedMotion })} />
-          <Switch label={text.mapTiles} hint={text.mapHint} checked={p.mapTiles} onChange={(mapTiles) => save({ mapTiles })} />
+          <Switch label={mapText.settingLabel} hint={mapText.settingHint} checked={!p.mapOff} onChange={(on) => save({ mapOff: !on, mapTiles: on })} />
         </div>
       </Section>
 

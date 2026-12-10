@@ -28,9 +28,11 @@ export interface QuestContext {
   max: number;
   dayType: DayPlanType;
   foodEnabled: boolean;
+  /** Goals of that day from domain/goals.ts. Without them the profile values and factor 1 apply. */
+  goals?: { proteinG: number; waterMl: number; questFactor: number };
 }
 
-interface DayValues {
+export interface DayValues {
   pushups: number;
   plankSec: number;
   moveMin: number;
@@ -120,22 +122,27 @@ const VALUE_OF: Record<QuestId, keyof DayValues> = {
   weigh: 'weigh',
 };
 
-function targetFor(id: QuestId, ctx: QuestContext, data: AppData): number {
+/** How far a quest is with the values of a day. */
+export const questProgress = (id: QuestId, values: DayValues) => values[VALUE_OF[id]];
+
+export function targetFor(id: QuestId, ctx: QuestContext, data: AppData): number {
   const m = Math.max(3, ctx.max);
+  // Grows and shrinks a little with how the quests went in the weeks before.
+  const f = ctx.goals?.questFactor ?? 1;
   const round5 = (v: number) => Math.max(5, Math.round(v / 5) * 5);
   switch (id) {
     case 'pushTotal':
-      return round5(Math.min(200, m * 2.5));
+      return round5(Math.min(200, m * 2.5 * f));
     case 'pushLight':
-      return round5(Math.min(40, m * 0.8));
+      return round5(Math.min(40, m * 0.8 * f));
     case 'plankTotal':
-      return m < 15 ? 60 : m < 40 ? 120 : 180;
+      return Math.round(((m < 15 ? 60 : m < 40 ? 120 : 180) * f) / 10) * 10;
     case 'moveMinutes':
-      return ctx.dayType === 'rest' || ctx.dayType === 'mobility' ? 10 : 20;
+      return ctx.dayType === 'rest' || ctx.dayType === 'mobility' ? 10 : Math.min(40, Math.max(15, round5(20 * f)));
     case 'protein':
-      return proteinTarget(data.profile);
+      return ctx.goals?.proteinG ?? proteinTarget(data.profile);
     case 'water':
-      return data.profile.waterGoalMl;
+      return ctx.goals?.waterMl ?? data.profile.waterGoalMl;
     case 'logMeals':
       return 3;
     default:

@@ -239,6 +239,12 @@ export const exerciseText: Record<ExerciseId, ExerciseText> = {
     ['Rücken gerade', 'Hüfte schnell nach vorn', 'Kugel nur bis Brusthöhe'],
     ['Kniebeuge statt Hüftbeuge', 'Mit den Armen heben', 'Runder Rücken'],
   ),
+  wall_sit: x(
+    'Wandsitzen',
+    'Rücken an die Wand, Knie im rechten Winkel, und dann sitzen bleiben. Brennt in den Oberschenkeln.',
+    ['Rücken und Kopf an der Wand', 'Knie im rechten Winkel, direkt über den Füßen', 'Gewicht auf den Fersen, ruhig weiteratmen'],
+    ['Zu hoch sitzen', 'Hände drücken auf die Oberschenkel', 'Knie fallen nach innen'],
+  ),
   pullup: x(
     'Klimmzug',
     'An der Stange hochziehen, bis das Kinn darüber ist.',

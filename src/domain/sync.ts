@@ -6,6 +6,7 @@
 import type { UsageFlags } from './types';
 import { mergePlans } from './schedule';
 import { mergeShop } from './shop';
+import { mergeArena } from './arena/merge';
 import type { Backup, BackupTables, TableName } from './backup';
 
 interface Stamped {
@@ -54,6 +55,8 @@ export function mergeBackups(local: Backup, remote: Backup): Backup {
     const [newer, older] = stamp(mine) >= stamp(theirs) ? [mine, theirs] : [theirs, mine];
     tables.plan = [withoutTime(newer) === withoutTime(mergePlans(newer, older)) ? newer : mergePlans(newer, older)];
   } else tables.plan = mine ? [mine] : theirs ? [theirs] : [];
+  // Arena: matches are only added, and Elo and rank are replayed from them instead of "the newer row wins".
+  Object.assign(tables, mergeArena(local.tables, remote.tables));
   const flags: UsageFlags = {};
   for (const key of ['usedScanner', 'usedGps', 'usedBackup'] as const) if (local.flags[key] || remote.flags[key]) flags[key] = true;
   return { app: 'stahlkoerper', schema: Math.max(local.schema, remote.schema), createdAt: Date.now(), tables, flags };

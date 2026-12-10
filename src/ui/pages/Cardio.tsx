@@ -16,7 +16,6 @@ import { textFile } from '../../services/share';
 import { Banner, Button, Chips, Empty, Field, NumberInput, Page, Section, Stat } from '../components/base';
 import { Sheet, toast, undoToast } from '../components/overlay';
 import { Icon, type IconName } from '../design/icons';
-import { RouteView } from '../components/RouteView';
 import { MapView } from '../components/MapView';
 import { saveFiles } from '../share/save';
 
@@ -227,7 +226,6 @@ async function importGpx(file: File) {
 
 function Detail({ log }: { log: CardioLog }) {
   const [track, setTrack] = useState<Route>();
-  const [map, setMap] = useState(profile.value.mapTiles);
   useEffect(() => {
     if (log.routeId) void getRoute(log.routeId).then(setTrack);
   }, [log.routeId]);
@@ -249,13 +247,8 @@ function Detail({ log }: { log: CardioLog }) {
         {longDay(log.day)}, {time(log.startedAt)}
       </p>
       {track && track.simplified.length > 1 && (
-        <div class="panel stack-s">
-          {map ? <MapView points={track.simplified} /> : <RouteView points={track.simplified} />}
-          {!map && (
-            <Button small variant="quiet" icon="map" onClick={() => setMap(true)}>
-              {text.showMap}
-            </Button>
-          )}
+        <div class="panel">
+          <MapView points={track.simplified} track={track.points} />
         </div>
       )}
       <div class="grid-2 enter">

@@ -29,6 +29,6 @@ typescript-eslint, prettier, @resvg/resvg-js (icons).
 |---|---|
 | BLS 4.0, Max Rubner-Institut (`src/data/foods.builtin.json`, built by `scripts/build-foods.py`) | CC BY 4.0, DOI 10.25826/Data20251217-134202-0 |
 | Open Food Facts (looked up at runtime) | ODbL |
-| OpenStreetMap tiles (only when enabled) | ODbL |
+| OpenStreetMap tiles (route map, can be switched off) | ODbL |
 
 `npm audit` on 2026-12-09: no findings in shipped packages. 4 moderate findings in build-only packages (minimatch, pulled in by workbox-build); they are not part of the app.

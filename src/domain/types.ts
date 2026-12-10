@@ -63,6 +63,10 @@ export interface Profile {
   manualPhase?: 0 | 1 | 2 | 3 | 4;
   wristPain: WristPain;
   waterGoalMl: number;
+  /** Daily goals follow body data and progress (domain/goals.ts). Unset means on. */
+  autoGoals?: boolean;
+  /** The water goal was set by hand and is left alone by the automatic goals. */
+  waterManual?: boolean;
   foodEnabled: boolean;
   microSets: boolean;
   sound: boolean;
@@ -82,6 +86,8 @@ export interface Profile {
   theme: Theme;
   reducedMotion: boolean;
   mapTiles: boolean;
+  /** Street map under routes is on unless this is set (the older opt-in `mapTiles` is no longer read). */
+  mapOff?: boolean;
   offLookup: boolean;
   reminderTime: string;
   autoEndSet: boolean;
@@ -201,6 +207,12 @@ export interface FoodItem extends Row {
   barcode?: string;
   per100: Per100;
   servingG?: number;
+  /** Whole package, in g or ml like all amounts of this food. */
+  packageG?: number;
+  /** Drinks are measured in millilitres; values then apply per 100 ml. Default g. */
+  unit?: 'g' | 'ml';
+  /** Plain water: counted in the water log instead of a meal. */
+  water?: boolean;
   source: FoodSource;
   favorite?: boolean;
   category?: string;
@@ -296,6 +308,8 @@ export interface AppData {
   water: WaterLog[];
   checkins: Checkin[];
   flags: UsageFlags;
+  /** Funken from the arena (duels, ranks, campaign, league). Computed in data/arena.ts, never stored. */
+  bonusFunken?: number;
 }
 
 export type ShopSlot = 'accent' | 'flame' | 'confetti' | 'title' | 'sound';

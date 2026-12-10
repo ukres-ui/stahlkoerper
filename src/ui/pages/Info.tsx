@@ -3,6 +3,7 @@ import { BADGES } from '../../domain/badges';
 import { levelStartXp } from '../../domain/level';
 import { info, privacy, ranks, rules, settings } from '../../i18n/de';
 import { num } from '../../i18n/format';
+import { map as mapText } from '../../i18n/map.de';
 import { shop } from '../../i18n/shop.de';
 import { Page, Section } from '../components/base';
 import { Icon } from '../design/icons';
@@ -93,7 +94,12 @@ export function InfoPage() {
       <Section title={info.dataTitle}>
         <p class="small">{info.foods}</p>
         <p class="small">{info.off}</p>
-        <p class="small">{info.map}</p>
+        <p class="small">
+          {info.map}{' '}
+          <a href={mapText.creditUrl} target="_blank" rel="noopener noreferrer">
+            {mapText.creditLink}
+          </a>
+        </p>
         <p class="small">{info.poses}</p>
       </Section>
       <Section title={info.libsTitle}>

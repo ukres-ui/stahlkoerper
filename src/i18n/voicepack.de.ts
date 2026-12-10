@@ -35,14 +35,18 @@ export const voicepack = {
   allDone: 'Alles aufgenommen. Einzelne Sätze kannst du unter „Alle Sätze“ neu aufnehmen.',
   quickHint: 'Das Schnellset sind die Zahlen bis 20, der Countdown, Pause, Weiter, Geschafft und Halbzeit. Der Rest ist freiwillig.',
   noMic: {
-    insecure: 'Aufnehmen geht nur über eine sichere Verbindung (https).',
+    insecure: 'Aufnehmen geht nur über eine sichere Verbindung (https). Öffne die App über ihre normale Adresse.',
     unsupported: 'Dieser Browser kann nicht aufnehmen. Du kannst trotzdem fertige Audio-Dateien laden: unter „Alle Sätze“ beim Knopf „Datei“.',
     denied:
-      'Ohne Mikrofon kann ich nicht aufnehmen. Erlaube den Zugriff: iPhone Einstellungen, Safari, Mikrofon (oder in der Adressleiste unter „Website-Einstellungen“). Dann die Seite neu laden.',
-    missing: 'Ich finde kein Mikrofon.',
-    busy: 'Das Mikrofon wird gerade von einer anderen App benutzt.',
+      'Das Mikrofon ist nicht freigegeben. Tippe noch einmal auf den roten Knopf und wähle „Erlauben“. Kommt keine Frage mehr: iPhone-Einstellungen, Apps, Safari, Mikrofon auf „Fragen“ oder „Erlauben“ stellen, dann die App ganz schließen und neu öffnen.',
+    missing: 'Ich finde kein Mikrofon. Steckt ein Kopfhörer ohne Mikrofon? Zieh ihn ab und versuch es noch einmal.',
+    busy: 'Das Mikrofon wird gerade von einer anderen App benutzt (Anruf, Sprachnachricht, Videochat). Beende sie und tippe noch einmal.',
+    blocked:
+      'Das Handy hat die Aufnahme nicht starten lassen. Tippe noch einmal auf den roten Knopf. Hilft das nicht: App ganz schließen und neu öffnen, und einen laufenden Anruf beenden.',
+    dead: 'Vom Mikrofon kommt nur Stille. Ist ein Bluetooth-Kopfhörer verbunden oder das Mikrofon abgedeckt? Trenne den Kopfhörer und versuch es noch einmal.',
     failed: 'Die Aufnahme ließ sich nicht starten. Versuch es noch einmal.',
   },
+  saveFailed: 'Die Aufnahme ließ sich nicht speichern. Vielleicht ist der Speicher voll oder das Handy ist im privaten Modus.',
 
   wizard: {
     step: (n: number, of: number) => `Satz ${n} von ${of}`,
