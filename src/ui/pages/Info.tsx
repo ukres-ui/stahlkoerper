@@ -1,6 +1,6 @@
 /** Rules of the game, information, licences and privacy. */
 import { BADGES } from '../../domain/badges';
-import { levelStartXp } from '../../domain/level';
+import { levelStartXp, rankStartLevel } from '../../domain/level';
 import { info, privacy, ranks, rules, settings } from '../../i18n/de';
 import { num } from '../../i18n/format';
 import { map as mapText } from '../../i18n/map.de';
@@ -24,6 +24,9 @@ export function RulesPage() {
   return (
     <Page title={rules.title} backTo="einstellungen">
       <p>{rules.intro}</p>
+      <Section title={rules.rolesTitle}>
+        <Bullets items={rules.roles} />
+      </Section>
       <Section title={rules.xp}>
         <dl class="rule-table panel">
           {rules.rows.map(([what, how]) => (
@@ -41,7 +44,7 @@ export function RulesPage() {
           {ranks.map((rank, i) => (
             <li key={rank} class="item">
               <span class="grow">{rank}</span>
-              <span class="item-value muted">{rules.levelRow(i * 2 + 1, num(levelStartXp(i * 2 + 1)))}</span>
+              <span class="item-value muted">{rules.levelRow(rankStartLevel(i), num(levelStartXp(rankStartLevel(i))))}</span>
             </li>
           ))}
         </ol>
@@ -101,6 +104,7 @@ export function InfoPage() {
           </a>
         </p>
         <p class="small">{info.poses}</p>
+        <p class="small">{info.art}</p>
       </Section>
       <Section title={info.libsTitle}>
         <Bullets items={info.libs} />

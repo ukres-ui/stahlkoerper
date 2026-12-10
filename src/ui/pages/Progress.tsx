@@ -2,7 +2,7 @@
 import { useState } from 'preact/hooks';
 import { derived } from '../../data/store';
 import { weekStart } from '../../domain/dates';
-import { home, ranks, progress as text, story } from '../../i18n/de';
+import { home, ranks, progress as text } from '../../i18n/de';
 import { num } from '../../i18n/format';
 import { rep } from '../../i18n/report.de';
 import { rankIndex } from '../../domain/level';
@@ -11,7 +11,7 @@ import { Button, CountUp, IconButton, Meter, Page, Segmented } from '../componen
 import { ReportSheet } from '../components/ReportSheet';
 import { Icon } from '../design/icons';
 import { Story } from '../fx/Story';
-import { unlockAudio } from '../../services/audio';
+import { StoryEntry } from '../fx/story/StoryEntry';
 import { shareRecordCard } from '../share/card';
 import { ChartsTab } from '../progress/ChartsTab';
 import { BadgesTab } from '../progress/BadgesTab';
@@ -56,6 +56,8 @@ export function ProgressPage() {
         </div>
       </div>
 
+      <StoryEntry onOpen={() => setBilanz(true)} />
+
       <div class="grid-2 key-figures enter">
         {figures.map(([value, label, note], i) => (
           <div key={label} class={`panel figure-card${i === 0 ? ' forged' : ''}`}>
@@ -81,19 +83,6 @@ export function ProgressPage() {
           {rep.open}
         </Button>
       </div>
-
-      {d.stats.totalPushups > 0 && (
-        <Button
-          block
-          icon="flame"
-          onClick={() => {
-            unlockAudio();
-            setBilanz(true);
-          }}
-        >
-          {story.open}
-        </Button>
-      )}
 
       <Segmented
         label={text.title}

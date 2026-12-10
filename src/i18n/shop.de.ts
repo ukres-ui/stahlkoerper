@@ -9,9 +9,10 @@ export const shop = {
   intro: 'Training schlägt Funken. Hier schmiedest du sie zu etwas, das du siehst und hörst.',
   howTitle: 'So kommst du an Funken',
   how: [
-    'Jede Übung, die XP bringt, bringt auch Funken: ungefähr einen Funken pro 8 XP.',
+    'Alles, was XP bringt, bringt auch Funken: ungefähr einen Funken pro 8 XP.',
     'Je länger deine Serie, desto mehr Funken bringt dasselbe Training. Das zeigt die Flammenstufe.',
     'Bei Serien-Meilensteinen gibt es einmalig einen Bonus.',
+    'Die Arena zahlt auch: für Kämpfe, neue Ränge, besiegte Gegner und gute Plätze in der Wochenliga.',
   ],
   tierTitle: 'Flammenstufe',
   tiers: {
@@ -60,7 +61,7 @@ export const shop = {
     accent: 'Färbt Knöpfe, Fortschritt und Hervorhebungen.',
     flame: 'So brennt deine Serie oben auf der Startseite.',
     confetti: 'So feiert die App Rekorde und Level.',
-    title: 'Steht unter deinem Namen auf dem Rekord-Bild.',
+    title: 'Steht auf der Startseite beim Datum. Die Arena hat eigene Titel.',
     sound: 'Die Töne bei Wiederholungen und Erfolgen.',
   } satisfies Record<ShopSlot | 'shield', string>,
   items: {
@@ -131,6 +132,6 @@ export const shop = {
   ledger: (earned: number, spent: number) => `${earned} verdient, ${spent} ausgegeben`,
   rules: {
     title: 'Funken und Schmiede',
-    text: 'Aus XP werden Funken (ungefähr 8 XP pro Funke). Die Flammenstufe deiner Serie wirkt wie ein Faktor: ab 3 Tagen ×1,1, ab 7 ×1,25, ab 14 ×1,5, ab 30 ×1,75 und ab 60 ×2. Meilensteine der Serie zahlen einmalig einen Bonus. In der Schmiede tauschst du Funken gegen Serien-Schilde und neue Looks. Funken werden wie XP aus deinem Verlauf berechnet, nichts davon ist festgeschrieben.',
+    text: 'Aus XP werden Funken (ungefähr 8 XP pro Funke). Die Flammenstufe deiner Serie wirkt wie ein Faktor: ab 3 Tagen ×1,1, ab 7 ×1,25, ab 14 ×1,5, ab 30 ×1,75 und ab 60 ×2. Meilensteine der Serie zahlen einmalig einen Bonus. Dazu kommen Funken aus der Arena: für Kämpfe (die ersten 8 am Tag), neue Ränge, besiegte Gegner in der Tiefen Schmiede und die Wochenliga. In der Schmiede tauschst du Funken gegen Serien-Schilde und neue Looks. Funken werden wie XP aus deinem Verlauf berechnet, nichts davon ist festgeschrieben.',
   },
 };

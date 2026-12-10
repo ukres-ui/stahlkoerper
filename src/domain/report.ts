@@ -11,8 +11,8 @@ import { computeStreak, isPlannedDay } from './streak';
 import { boughtShieldsByDay } from './shop';
 import { ALL_PUSHUPS } from './exercises';
 import { BADGES, badgeById, badgeXp, isUnlocked, type MetricValues } from './badges';
+import { goalDays } from './goals';
 import { levelOf } from './level';
-import { energyTargets, proteinTarget } from './nutrition';
 import { indexByDay, type DayIndex } from './quests';
 import { highlightTexts, rep } from '../i18n/report.de';
 
@@ -202,7 +202,8 @@ export interface Report {
     avgProtein: number | null;
     proteinTarget: number;
   };
-  water: { days: number; avgMl: number | null; goalMl: number; daysAtGoal: number };
+  /** `goalMl` is the latest goal of the period; `goalVaries` when other days of it had a different one. */
+  water: { days: number; avgMl: number | null; goalMl: number; goalVaries: boolean; daysAtGoal: number };
   body: {
     weighIns: number;
     first: { day: DayKey; kg: number } | null;
@@ -531,7 +532,6 @@ function aggregate(ctx: ReportContext, from: DayKey, to: DayKey): Totals {
     bestKmSec: 0,
     bestRunSecPerKm: 0,
   };
-  const goal = ctx.data.profile.waterGoalMl;
   for (let day = from; day <= to; day = addDays(day, 1)) {
     const a = dayAgg(ctx, day);
     if (!a.any) continue;
@@ -547,6 +547,8 @@ function aggregate(ctx: ReportContext, from: DayKey, to: DayKey): Totals {
     if (a.waterEntries > 0) {
       t.waterDays++;
       t.waterMl += a.waterMl;
+      // Judged by the goal that applied on that day, like the rings on the home screen.
+      const goal = ctx.derived.goalsOn(day).waterMl;
       if (goal > 0 && a.waterMl >= goal) t.waterGoalDays++;
     }
     if (a.bestKmSec && (!t.bestKmSec || a.bestKmSec < t.bestKmSec)) t.bestKmSec = a.bestKmSec;
@@ -609,6 +611,10 @@ function fulfilledAsOf(ctx: ReportContext, cutoff: DayKey): ReadonlySet<string> 
     checkins: upTo(data.checkins),
   };
   const stats = computeStats(sub);
+  // Protein and water badges count against the goal of each day, as in derived.ts.
+  const reached = goalDays(indexByDay(sub), { on: ctx.derived.goalsOn }, stats.implausibleSets);
+  stats.proteinGoalDays = reached.protein;
+  stats.waterGoalDays = reached.water;
   const streak = computeStreak({
     activeDays: stats.activeDays,
     trainingDays: stats.trainingDays,
@@ -730,20 +736,22 @@ export function buildReport(data: AppData, ref: PeriodRef, today: DayKey, contex
 
   // Food and water
   const profile = data.profile;
-  const targets = energyTargets(profile, profile.weightKg, Number(end.slice(0, 4)));
+  // The same goals the home and food screens show; no calorie target for minors.
+  const goals = ctx.derived.goalsOn(upTo);
   const food: Report['food'] = profile.foodEnabled
     ? {
         days: t.foodDays,
         avgKcal: mean(t.foodKcal, t.foodDays),
-        kcalTarget: targets.kcal ?? null,
+        kcalTarget: goals.energy.minor ? null : (goals.energy.kcal ?? null),
         avgProtein: mean(t.foodProtein, t.foodDays),
-        proteinTarget: proteinTarget(profile),
+        proteinTarget: goals.proteinG,
       }
     : undefined;
   const water: Report['water'] = {
     days: t.waterDays,
     avgMl: mean(t.waterMl, t.waterDays),
-    goalMl: profile.waterGoalMl,
+    goalMl: goals.waterMl,
+    goalVaries: data.water.some((w) => w.day >= start && w.day <= upTo && ctx.derived.goalsOn(w.day).waterMl !== goals.waterMl),
     daysAtGoal: t.waterGoalDays,
   };
 

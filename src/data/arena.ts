@@ -312,7 +312,7 @@ export async function recordFight(stageId: string, fight: FightState, options: {
   const at = options.at ?? Date.now();
   const summary = fightSummary(fight);
   let booking = bookFight(undefined, stageId, summary, at);
-  await db.transaction('rw', db.arenaCampaign, db.arenaProfile, db.arenaLeague, db.sets, async () => {
+  await db.transaction('rw', [db.arenaCampaign, db.arenaProfile, db.arenaLeague, db.arenaMatches, db.sets], async () => {
     booking = bookFight(await db.arenaCampaign.get(stageId), stageId, summary, at);
     await db.arenaCampaign.put(booking.row);
     await db.sets.bulkPut(setsOf(`${stageId}-${at}`, at, fight.nowMs, summary.reps, options.repTimes, options.quality));

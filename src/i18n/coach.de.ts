@@ -64,8 +64,8 @@ export const coach = {
     front: 'Stell das Handy vor dich, etwa drei Schritte entfernt. Kopf bis Füße müssen im Bild sein.',
   },
   wrongView: {
-    side: 'Dreh dich oder das Handy: die Kamera soll dich von der Seite sehen.',
-    front: 'Dreh dich zur Kamera: sie soll dich von vorne sehen.',
+    side: 'Dreh dich oder das Handy: Die Kamera soll dich von der Seite sehen.',
+    front: 'Dreh dich zur Kamera: Sie soll dich von vorne sehen.',
   },
   checkVisible: 'Ganzer Körper im Bild',
   checkVisibleTip: 'Geh weiter weg oder dreh das Handy quer',
@@ -168,7 +168,7 @@ export const coach = {
 
   /* ---------- player ---------- */
   withCamera: 'Mit Kamera',
-  autoCamera: 'Kamera bleibt an: bei der nächsten Kamera-Übung startet sie von selbst.',
+  autoCamera: 'Kamera bleibt an: Bei der nächsten Kamera-Übung startet sie von selbst.',
 
   /* ---------- programs ---------- */
   programs: 'Mehr Programme',

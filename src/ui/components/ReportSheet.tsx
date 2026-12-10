@@ -439,7 +439,7 @@ export function ReportSheet({
                 <Row
                   label={rep.water.avg}
                   note={
-                    report.water.goalMl > 0 ? rep.water.target(`${num(report.water.goalMl / 1000, 1)} l`) : undefined
+                    report.water.goalMl > 0 ? (report.water.goalVaries ? rep.water.targetLast : rep.water.target)(`${num(report.water.goalMl / 1000, 1)} l`) : undefined
                   }
                   delta={<Delta c={report.compare.avgWater} vs={vs} unit=" ml" />}
                 >

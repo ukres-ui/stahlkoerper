@@ -123,3 +123,79 @@ export async function shareReportCard(card: { title: string; range: string; reco
   footer(ctx);
   await send(canvas, 'stahlkoerper-bericht.png');
 }
+
+/** The figures of the "Stahl-Bilanz" as one card. */
+export interface StoryCard {
+  title: string;
+  name: string;
+  level: number;
+  /** Level and rank name in words. */
+  rank: string;
+  /** Up to six figures: value and label. */
+  cells: [string, string][];
+  /** Extra line under the figures, for example the arena rank. */
+  line?: string;
+}
+
+/** A plate with two cut corners, the shape of the forged panels. */
+function plate(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, cut: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + cut, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w, y + h - cut);
+  ctx.lineTo(x + w - cut, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.lineTo(x, y + cut);
+  ctx.closePath();
+}
+
+/** Drawn ahead of the tap, so sharing starts at once. */
+export async function drawStoryCard(card: StoryCard): Promise<HTMLCanvasElement> {
+  const { canvas, ctx } = await canvasWithFonts();
+  write(ctx, card.title, W / 2, 130, 96, '#eef2f7');
+  write(ctx, card.name, W / 2, 195, 46, '#ffa15c', BODY, 600);
+
+  // Level as a forged hexagon.
+  const cy = 358;
+  const hex = (r: number) => {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i - Math.PI / 2;
+      ctx[i ? 'lineTo' : 'moveTo'](W / 2 + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    ctx.closePath();
+  };
+  const metal = ctx.createLinearGradient(W / 2 - 120, cy - 120, W / 2 + 120, cy + 120);
+  metal.addColorStop(0, '#ffa15c');
+  metal.addColorStop(1, '#c9431a');
+  ctx.shadowColor = '#ff6b3d';
+  ctx.shadowBlur = 60;
+  ctx.fillStyle = metal;
+  hex(128);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#181e27';
+  hex(106);
+  ctx.fill();
+  write(ctx, num(card.level), W / 2, cy + 48, 140, '#ffffff');
+  write(ctx, card.rank, W / 2, 540, 48, '#eef2f7', BODY, 600);
+
+  card.cells.slice(0, 6).forEach(([value, label], i, all) => {
+    // A single plate in the last row sits in the middle.
+    const alone = i === all.length - 1 && i % 2 === 0;
+    const x = alone ? W / 2 - 235 : i % 2 ? W / 2 + 12 : 58;
+    const y = 580 + Math.floor(i / 2) * 176;
+    ctx.fillStyle = 'rgba(34,43,55,0.92)';
+    plate(ctx, x, y, 470, 160, 30);
+    ctx.fill();
+    ctx.fillStyle = '#ff6b3d';
+    ctx.fillRect(x + 30, y, 90, 6);
+    write(ctx, value, x + 235, y + 102, value.length > 7 ? 84 : 100, '#ffffff');
+    write(ctx, label, x + 235, y + 142, 32, '#9eabbc', BODY, 500);
+  });
+  if (card.line) write(ctx, card.line, W / 2, 1155, 42, '#ffa15c', BODY, 600);
+  footer(ctx);
+  return canvas;
+}
+
+export const shareStoryCard = (canvas: HTMLCanvasElement) => send(canvas, 'stahlkoerper-bilanz.png');

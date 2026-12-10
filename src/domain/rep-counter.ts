@@ -120,6 +120,8 @@ export class OneEuro {
 
 interface Attempt {
   start: number;
+  /** Straightest arm before this repetition. Only for the quality score, counting does not use it. */
+  lockout: number;
   min: number;
   top: number;
   bodies: number[];
@@ -156,6 +158,7 @@ export class RepCounter {
   private bottomFrames = 0;
   private lastTopTime = 0;
   private lastTopAngle = 0;
+  private lockout = 0;
   private startedAt = 0;
   private lastActivity = 0;
   private plankSince?: number;
@@ -228,6 +231,7 @@ export class RepCounter {
     this.lastActivity = t;
     this.lastTopTime = t;
     this.lastTopAngle = this.upAngle + 5;
+    this.lockout = 0;
     this.attempt = undefined;
   }
 
@@ -337,6 +341,8 @@ export class RepCounter {
       if (atTop) {
         this.lastTopTime = t;
         this.lastTopAngle = Math.max(elbow, this.lastTopAngle * 0.5 + elbow * 0.5);
+        // The average above sinks again on the way down, so the real lockout is kept separately.
+        this.lockout = Math.max(this.lockout, elbow);
       } else if (elbow >= start && t - this.lastTopTime > 1000) {
         this.lastTopTime = t;
       }
@@ -396,8 +402,9 @@ export class RepCounter {
   }
 
   private beginAttempt(start: number, elbow: number, top: number, bodyAngle: number, hipOffset: number, known: boolean) {
-    this.attempt = { start, min: elbow, top, bodies: known ? [bodyAngle] : [], offsets: known ? [hipOffset] : [], reachedBottom: false, peak: elbow };
+    this.attempt = { start, lockout: this.lockout, min: elbow, top, bodies: known ? [bodyAngle] : [], offsets: known ? [hipOffset] : [], reachedBottom: false, peak: elbow };
     this.state = 'descending';
+    this.lockout = 0;
     this.below = 0;
     this.above = 0;
     this.bottomFrames = 0;
@@ -434,7 +441,7 @@ export class RepCounter {
       minElbow: Math.round(a.min),
       topElbow: Math.round(top),
       bodyAngle: bodyAngle === undefined ? undefined : Math.round(bodyAngle),
-      quality: repQuality(a.min, top, bodyAngle, duration, typical || undefined),
+      quality: repQuality(a.min, forced ? top : Math.max(top, a.lockout), bodyAngle, duration, typical || undefined),
       durationMs: Math.round(duration),
       atMs: Math.round(t - this.startedAt),
     };

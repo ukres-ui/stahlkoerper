@@ -34,3 +34,10 @@ export function rankIndex(level: number): number {
   if (level < 20) return 7;
   return 8 + Math.min(4, Math.floor((level - 20) / 5));
 }
+
+/** First level that carries the name with this index (for the table of the rules page). */
+export function rankStartLevel(index: number): number {
+  let level = 1;
+  while (level < 100 && rankIndex(level) < index) level++;
+  return level;
+}

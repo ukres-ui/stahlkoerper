@@ -337,7 +337,7 @@ export function goalTimeline(input: GoalInput): GoalTimeline {
 }
 
 /** Days on which the protein and the water goal of that day were reached (for badges). */
-export function goalDays(index: DayIndex, timeline: GoalTimeline, implausible: ReadonlySet<string>): { protein: number; water: number } {
+export function goalDays(index: DayIndex, timeline: Pick<GoalTimeline, 'on'>, implausible: ReadonlySet<string>): { protein: number; water: number } {
   let protein = 0;
   let water = 0;
   for (const [day, bucket] of index) {

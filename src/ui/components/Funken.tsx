@@ -6,49 +6,11 @@ import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { num } from '../../i18n/format';
 
-let coinSeq = 0;
-
 const calm = () => document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The coin itself. Colours are fixed: the currency looks the same whatever accent colour is equipped. */
+/** The coin itself: a picture made with Dunkelkammer, the same whatever accent colour is equipped. */
 export function GlutCoin({ size = 28, class: extra }: { size?: number; class?: string }) {
-  const [id] = useState(() => `gc${++coinSeq}`);
-  return (
-    <svg class={`glut-coin${extra ? ` ${extra}` : ''}`} width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-      <defs>
-        <radialGradient id={`${id}a`} cx="42%" cy="36%" r="70%">
-          <stop offset="0" stop-color="#ffe9ad" />
-          <stop offset="0.38" stop-color="#ffab45" />
-          <stop offset="0.78" stop-color="#ee5a24" />
-          <stop offset="1" stop-color="#a02c0c" />
-        </radialGradient>
-        <radialGradient id={`${id}b`} cx="50%" cy="50%" r="50%">
-          <stop offset="0" stop-color="#fff6d6" stop-opacity="0.95" />
-          <stop offset="0.55" stop-color="#ffc45e" stop-opacity="0.5" />
-          <stop offset="1" stop-color="#ff8a3d" stop-opacity="0" />
-        </radialGradient>
-        <linearGradient id={`${id}c`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#6a4a35" />
-          <stop offset="1" stop-color="#22140d" />
-        </linearGradient>
-      </defs>
-      {/* Scorched rim with hammer marks */}
-      <circle cx="24" cy="24" r="22.5" fill={`url(#${id}c)`} />
-      <g stroke="#120a06" stroke-width="1.6" stroke-linecap="round" opacity="0.7">
-        {Array.from({ length: 16 }, (_, i) => {
-          const a = (Math.PI * 2 * i) / 16;
-          return <line key={i} x1={24 + Math.cos(a) * 19.6} y1={24 + Math.sin(a) * 19.6} x2={24 + Math.cos(a) * 21.8} y2={24 + Math.sin(a) * 21.8} />;
-        })}
-      </g>
-      <circle cx="24" cy="24" r="17.5" fill={`url(#${id}a)`} />
-      <circle class="glut-coin-glow" cx="24" cy="24" r="17.5" fill={`url(#${id}b)`} />
-      <circle cx="24" cy="24" r="17.5" fill="none" stroke="#ffd595" stroke-opacity="0.55" stroke-width="1" />
-      {/* The spark: a four-point star with a small companion */}
-      <path d="M24 10.5c1 6.6 2.4 9.4 9.5 11.5-7.100 2.100-8.500 4.900-9.500 11.500-1-6.600-2.400-9.400-9.500-11.500 7.100-2.100 8.500-4.900 9.500-11.500z" fill="#fff8e1" />
-      <path d="M33.200 28.500c.4 2.300.9 3.200 3.300 4-2.400.8-2.900 1.700-3.300 4-.4-2.300-.9-3.200-3.300-4 2.400-.8 2.900-1.700 3.300-4z" fill="#fff8e1" opacity="0.85" />
-      <path d="M11.500 17.500a14 14 0 0 1 9-7.600" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round" />
-    </svg>
-  );
+  return <img class={`glut-coin${extra ? ` ${extra}` : ''}`} src={`${import.meta.env.BASE_URL}art/funke.webp`} width={size} height={size} alt="" aria-hidden="true" draggable={false} />;
 }
 
 /** Counts from the last shown value to the new one and reports the direction of the change. */

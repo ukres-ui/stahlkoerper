@@ -1,0 +1,2422 @@
+/*
+ * The fight screen. My side is molten orange, the opponent cold steel; everything over the camera is sized to be
+ * read from the floor, two metres away.
+ */
+
+.af-root {
+  display: contents;
+}
+
+/* ---------- Stage: always dark, like the camera picture ---------- */
+.af-stage,
+.af-versus,
+.af-ceremony,
+.fullscreen.camera.arena-cam {
+  --me: #ff6b3d;
+  --me-hot: #ffa15c;
+  --opp: #74b4ec;
+  --opp-hot: #c3dcf5;
+  --af-gold: #f2c14e;
+}
+.af-stage,
+.af-versus {
+  color-scheme: dark;
+  --text: #eef2f7;
+  --muted: #a9b6c8;
+  --surface: #181e27;
+  --raised: #222b37;
+  --line: #2d3745;
+  --line-strong: #3d4a5c;
+  --bg-deep: #0a0d12;
+  color: var(--text);
+  background: radial-gradient(120% 80% at 50% 0%, #1b2330, #0a0d12 70%);
+}
+
+.af-message {
+  justify-content: center;
+  align-items: center;
+  gap: var(--sp-4);
+  text-align: center;
+}
+.af-message .btn {
+  width: min(100%, 360px);
+}
+
+/* ---------- Portraits and crests ---------- */
+.af-face {
+  --face: #5b3420;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--face-size, 44px);
+  height: var(--face-size, 44px);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--face);
+  box-shadow: 0 0 0 2px var(--line-strong);
+}
+.af-face.me {
+  --face: #7c3417;
+  box-shadow: 0 0 0 2px var(--me, var(--accent));
+}
+.af-face.opp {
+  box-shadow: 0 0 0 2px var(--opp, var(--steel));
+}
+.af-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.af-face b {
+  font-family: var(--font-display);
+  font-size: calc(var(--face-size, 44px) * 0.4);
+  color: #fff;
+}
+.af-crest {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.5));
+}
+.af-crest-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+}
+.af-crest-flame {
+  transform-origin: 50% 100%;
+  animation: af-flame 1.4s ease-in-out infinite alternate;
+}
+.af-bot,
+.af-live {
+  font-style: normal;
+  font-size: var(--fs-xs);
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+}
+.af-live {
+  border-color: color-mix(in srgb, var(--green) 70%, transparent);
+  color: var(--green);
+}
+
+/* ---------- Search ---------- */
+.af-search .page-head {
+  flex: none;
+}
+.af-search-format {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-l);
+  color: var(--muted);
+}
+.af-search-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  text-align: center;
+}
+.af-search-body p {
+  color: var(--muted);
+}
+.af-search-left {
+  margin-top: var(--sp-3);
+}
+.af-radar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(52vw, 220px, 38dvh);
+  aspect-ratio: 1;
+  margin-bottom: var(--sp-5);
+}
+.af-radar i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  opacity: 0;
+  animation: af-ping 2.4s var(--ease-out) infinite;
+}
+.af-radar i:nth-child(2) {
+  animation-delay: 0.8s;
+}
+.af-radar i:nth-child(3) {
+  animation-delay: 1.6s;
+}
+.af-radar .af-crest {
+  width: 62%;
+  animation: af-bob 2.4s ease-in-out infinite;
+}
+
+/* ---------- Versus ---------- */
+.fullscreen.af-versus {
+  padding: 0;
+  flex-direction: column;
+  cursor: pointer;
+}
+.af-vs-half {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-4);
+}
+.af-vs-half.opp {
+  background:
+    radial-gradient(90% 70% at 50% 40%, rgb(116 180 236 / 0.3), transparent 70%),
+    linear-gradient(160deg, #1b2c40, #0b1119);
+  padding-top: calc(var(--safe-top) + 74px);
+}
+.af-vs-half.me {
+  background:
+    radial-gradient(90% 70% at 50% 60%, rgb(255 107 61 / 0.36), transparent 70%),
+    linear-gradient(340deg, #3b180c, #120c0b);
+  padding-bottom: calc(var(--safe-bottom) + 44px);
+}
+.af-vs-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  text-align: center;
+  animation: af-from-top 460ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.me .af-vs-profile {
+  animation-name: af-from-bottom;
+}
+.af-vs-profile h2 {
+  max-width: min(300px, 86vw);
+  font-size: 2.4rem;
+}
+.af-vs-portrait {
+  position: relative;
+  width: min(132px, 22dvh);
+  aspect-ratio: 1;
+  margin-bottom: var(--sp-2);
+}
+.af-vs-portrait > .af-face {
+  --face-size: 100%;
+  box-shadow:
+    0 0 0 4px var(--opp),
+    0 0 40px rgb(116 180 236 / 0.45);
+}
+.af-vs-portrait > .af-face b {
+  font-size: 2.6rem;
+}
+.af-vs-portrait > .af-crest {
+  width: 112%;
+  margin: -6% 0 0 -6%;
+  filter: drop-shadow(0 0 26px rgb(255 107 61 / 0.7));
+}
+.af-vs-crest {
+  position: absolute;
+  right: -16px;
+  bottom: -10px;
+  width: 58px;
+}
+.af-vs-rank {
+  display: flex;
+  gap: var(--sp-3);
+}
+.af-vs-rank span {
+  color: var(--muted);
+}
+.af-vs-origin {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 22px;
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+.af-bolt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.af-bolt polyline {
+  fill: none;
+  stroke: #fff6dc;
+  stroke-width: 5px;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: miter;
+  filter: drop-shadow(0 0 6px #ffd27a) drop-shadow(0 0 18px #ff6b3d);
+  animation:
+    af-bolt-in 260ms 300ms ease-in both,
+    af-flicker 1.1s 700ms steps(2, jump-none) infinite;
+}
+.af-bolt .down {
+  display: none;
+}
+.af-vs-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #fff;
+  opacity: 0;
+  animation: af-flash 520ms 420ms ease-out both;
+}
+.af-vs-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #3a4658, #10151d 75%);
+  border: 4px solid #fff1c9;
+  box-shadow: 0 0 34px rgb(255 160 80 / 0.7);
+  animation: af-slam 380ms 360ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.af-vs-word {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 3.2rem;
+  line-height: 1;
+}
+.af-vs-format {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--safe-top) + var(--sp-3));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 var(--sp-4);
+  text-align: center;
+  animation: af-fade 300ms 200ms both;
+}
+.af-vs-format p {
+  font-size: var(--fs-s);
+  color: var(--muted);
+  max-width: 44ch;
+}
+.af-vs-skip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-bottom) + var(--sp-2));
+  font-size: var(--fs-s);
+  color: var(--muted);
+  animation: af-fade 600ms 1.2s both;
+}
+@media (orientation: landscape) {
+  .fullscreen.af-versus {
+    /* DOM order is opponent first, so reversing puts me on the left. */
+    flex-direction: row-reverse;
+  }
+  .af-vs-half.opp,
+  .af-vs-half.me {
+    padding: calc(var(--safe-top) + 52px) var(--sp-4) calc(var(--safe-bottom) + var(--sp-4));
+  }
+  .af-bolt .across {
+    display: none;
+  }
+  .af-bolt .down {
+    display: block;
+  }
+  .af-vs-format {
+    top: calc(var(--safe-top) + var(--sp-2));
+    width: max-content;
+    max-width: min(560px, 80%);
+    margin: 0 auto;
+    padding: 2px var(--sp-5) var(--sp-2);
+    border-radius: 16px;
+    background: rgb(7 9 13 / 0.86);
+  }
+  .af-vs-half.opp,
+  .af-vs-half.me {
+    padding-top: calc(var(--safe-top) + 84px);
+  }
+}
+
+/* ---------- Over the camera ---------- */
+.arena-cam .camera-top.arena-cam-top {
+  z-index: 8;
+  background: none;
+  pointer-events: none;
+}
+.arena-cam-top .icon-btn {
+  pointer-events: auto;
+}
+.fullscreen.camera.arena-cam-failed {
+  position: fixed;
+  justify-content: center;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  text-align: center;
+  background: var(--bg-deep);
+}
+.arena-cam-failed .btn {
+  width: min(100%, 360px);
+}
+.arena-cam-failed h2 {
+  max-width: 34ch;
+  font-size: var(--fs-xl);
+}
+.arena-cam .camera-hint {
+  z-index: 6;
+  top: 50%;
+}
+.arena-cam .arena-setup {
+  z-index: 6;
+}
+.arena-setup .btn {
+  max-width: 420px;
+  margin: 0 auto;
+}
+.arena-setup .checklist {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .arena-cam .camera-bottom.arena-setup {
+    left: 0;
+    width: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: var(--sp-4);
+    padding-top: var(--sp-4);
+  }
+  .arena-cam .arena-setup > .btn {
+    width: auto;
+    min-width: 260px;
+    margin: 0;
+  }
+  .arena-setup .checklist {
+    flex-basis: 100%;
+    flex-direction: row;
+    max-width: 760px;
+  }
+  .arena-setup .checklist li {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--fs-s);
+    line-height: 1.2;
+  }
+  .arena-setup .checklist small {
+    display: none;
+  }
+  .arena-setup .tiny {
+    display: none;
+  }
+}
+
+.af-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+  /* Edges darkened so the numbers stand out against any room. */
+  background: linear-gradient(rgb(0 0 0 / 0.55), transparent 30%, transparent 66%, rgb(0 0 0 / 0.5));
+}
+.af-hud.urgent {
+  box-shadow: inset 0 0 60px rgb(255 100 112 / 0.55);
+  animation: af-urgent 1s ease-in-out infinite;
+}
+
+/* The score bar: one plate, my half warm, the other cold. */
+.af-bar {
+  position: absolute;
+  top: calc(var(--safe-top) + 8px);
+  left: calc(var(--safe-left) + 68px);
+  right: calc(var(--safe-right) + 68px);
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 12px 10px;
+  background: linear-gradient(100deg, rgb(66 26 12 / 0.94) 0%, rgb(14 18 25 / 0.94) 42%, rgb(14 18 25 / 0.94) 58%, rgb(20 40 62 / 0.94) 100%);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  animation: af-from-top 360ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.af-bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2);
+}
+.af-bar-side {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.af-bar-side.opp {
+  justify-content: flex-end;
+}
+.af-bar-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.af-bar-name i {
+  font-style: normal;
+  font-weight: 400;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.af-bar-side.opp .af-bar-name {
+  align-items: flex-end;
+}
+.af-bar-name span {
+  max-width: 100%;
+}
+.af-bar-score {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 3.4rem;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+  color: var(--opp-hot);
+  animation: af-tick 280ms cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.af-bar-side.me .af-bar-score {
+  margin-left: auto;
+  color: var(--me-hot);
+}
+.af-bar-side.opp .af-bar-score {
+  margin-right: auto;
+}
+.af-bar.lead-me .me .af-bar-score {
+  text-shadow: 0 0 22px rgb(255 130 60 / 0.9);
+}
+.af-bar.lead-opp .opp .af-bar-score {
+  text-shadow: 0 0 22px rgb(140 200 255 / 0.9);
+}
+.af-bar-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 68px;
+  line-height: 1;
+}
+.af-bar-clock b {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+.af-bar-clock small {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.urgent .af-bar-clock b {
+  color: #ff6470;
+  font-size: 2.5rem;
+}
+@media (max-width: 599px) {
+  /* Narrow and upright: the bar takes the full width below the corner buttons. */
+  .af-bar {
+    top: calc(var(--safe-top) + 66px);
+    left: 8px;
+    right: 8px;
+  }
+  .af-bar-side {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: 'face score' 'name score';
+    justify-items: center;
+    column-gap: var(--sp-1);
+  }
+  .af-bar-side.opp {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'score face' 'score name';
+  }
+  .af-bar-side .af-face {
+    --face-size: 36px;
+    grid-area: face;
+  }
+  .af-bar-side .af-bar-score {
+    grid-area: score;
+    margin: 0;
+    justify-self: end;
+    font-size: 3.1rem;
+  }
+  .af-bar-side.opp .af-bar-score {
+    justify-self: start;
+  }
+  .af-bar-side .af-bar-name {
+    grid-area: name;
+    align-items: center;
+    max-width: 76px;
+    font-size: var(--fs-xs);
+  }
+}
+
+/* Sprint: the heat seam. Whoever leads pushes it into the other half. */
+.af-tug {
+  position: relative;
+  height: 12px;
+  margin-top: 8px;
+  background: linear-gradient(90deg, #4f8fcc, #9cc8ee);
+}
+.af-tug i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #c9431a, #ff6b3d 60%, #ffd27a);
+  transition: width 520ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.af-tug b {
+  position: absolute;
+  top: -4px;
+  width: 6px;
+  height: 20px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: #fff6dc;
+  box-shadow:
+    0 0 10px 3px #ffd27a,
+    0 0 26px 6px rgb(255 107 61 / 0.75);
+  transition: left 520ms cubic-bezier(0.2, 1.5, 0.4, 1);
+  animation: af-flicker 0.7s steps(2, jump-none) infinite;
+}
+
+/* Race: two tracks to the finish. */
+.af-tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+}
+.af-track {
+  position: relative;
+  height: 10px;
+  background: rgb(255 255 255 / 0.12);
+}
+.af-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #c9431a, #ffa15c);
+  box-shadow: 0 0 10px rgb(255 130 60 / 0.8);
+  transition: width 380ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.af-track.opp i {
+  background: linear-gradient(90deg, #3f6f9c, #a9d0f2);
+  box-shadow: 0 0 10px rgb(140 200 255 / 0.7);
+}
+/* A notch every five repetitions, a chequered flag at the end. */
+.af-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(20% - 2px), rgb(0 0 0 / 0.7) calc(20% - 2px) 20%);
+}
+.af-track::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  background: conic-gradient(#fff 25%, #10151d 0 50%, #fff 0 75%, #10151d 0) 0 0 / 10px 10px;
+}
+
+/* Marathon: a fuse per side. It burns down while nobody moves. */
+.af-fuses {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+  margin-top: 8px;
+}
+.af-fuse {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 16px;
+}
+.af-fuse small {
+  position: absolute;
+  right: -2px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-l);
+  line-height: 1;
+  color: var(--me-hot);
+}
+.af-fuse.opp small {
+  color: var(--opp-hot);
+}
+.af-fuse.opp {
+  flex-direction: row-reverse;
+}
+.af-fuse.opp small {
+  right: auto;
+  left: -2px;
+}
+.af-fuse-line {
+  position: relative;
+  display: block;
+  height: 6px;
+  max-width: calc(100% - 30px);
+  border-radius: 3px;
+  background: repeating-linear-gradient(115deg, #ffb066 0 5px, #c9431a 5px 10px);
+  transition: width 120ms linear;
+}
+.af-fuse.opp .af-fuse-line {
+  background: repeating-linear-gradient(65deg, #c3dcf5 0 5px, #4f8fcc 5px 10px);
+}
+.af-fuse-line b {
+  position: absolute;
+  right: -5px;
+  top: -3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff6dc;
+  box-shadow: 0 0 12px 5px #ff9a4d;
+  animation: af-flicker 0.3s steps(2, jump-none) infinite;
+}
+.af-fuse.opp .af-fuse-line b {
+  right: auto;
+  left: -5px;
+  box-shadow: 0 0 12px 5px #74b4ec;
+}
+.af-fuse.danger .af-fuse-line {
+  background: #ff6470;
+  animation: af-blink 0.4s steps(2, jump-none) infinite;
+}
+.af-fuse.danger small {
+  color: #ff6470;
+  font-weight: 600;
+}
+.af-fuse.out .af-fuse-line {
+  width: 0 !important;
+}
+.af-fuse.out small {
+  color: #ff6470;
+}
+
+/* My own count, big enough to read from the floor. */
+.af-mine {
+  position: absolute;
+  left: calc(var(--safe-left) + 20px);
+  bottom: calc(var(--safe-bottom) + 14px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-shadow: 0 4px 24px rgb(0 0 0 / 0.9);
+}
+.af-mine b {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(6rem, 36vmin, 11rem);
+  line-height: 0.82;
+  font-variant-numeric: tabular-nums;
+  transform-origin: left bottom;
+  animation: af-tick 300ms cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.af-mine span {
+  max-width: 22ch;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-xl);
+  line-height: 1.1;
+}
+@media (orientation: portrait) {
+  .af-hud:not(.boss) .af-mine {
+    left: 0;
+    right: 0;
+    align-items: center;
+    text-align: center;
+  }
+  .af-hud:not(.boss) .af-mine b {
+    transform-origin: center bottom;
+  }
+}
+
+.af-oppbravo {
+  position: absolute;
+  right: calc(var(--safe-right) + 12px);
+  top: 30%;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgb(20 40 62 / 0.95);
+  border: 2px solid var(--opp);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-l);
+  animation: af-toast 2.2s var(--ease-out) forwards;
+}
+.af-banner {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  top: 38%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 8px 18px;
+  border-radius: 12px;
+  background: rgb(5 7 10 / 0.88);
+  border: 2px solid var(--yellow, #f4c257);
+  color: #f4c257;
+  font-weight: 600;
+  text-align: center;
+}
+
+.af-ready {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 33%;
+  text-align: center;
+  text-shadow: 0 3px 16px #000;
+}
+.af-ready p {
+  margin: 0 auto;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-2xl);
+  animation: af-breathe 2s ease-in-out infinite;
+}
+.af-ready small {
+  display: block;
+  color: #c3ccd9;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .af-ready {
+    top: 29%;
+  }
+  .af-ready p {
+    font-size: var(--fs-xl);
+  }
+}
+
+/* Countdown: every number is a hammer blow. */
+.af-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.af-count span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 1.5em;
+  min-height: 1.5em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: min(15rem, 52vmin);
+  line-height: 1;
+  text-shadow: 0 0 40px rgb(255 107 61 / 0.9);
+  animation: af-slam 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.af-count span i {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  border: 8px solid var(--me, #ff6b3d);
+  animation: shockwave 800ms var(--ease-out) forwards;
+}
+.af-count.go span {
+  color: #ffd27a;
+  animation: af-go 800ms ease-out forwards;
+}
+.af-count p {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-3xl);
+  text-align: center;
+}
+
+/* Bravo: gold burst with the extra repetition. */
+.af-bravo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  animation: af-linger 1.5s ease-in forwards;
+}
+.af-bravo b {
+  position: relative;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: min(8rem, 26vmin);
+  line-height: 1;
+  color: #ffd981;
+  -webkit-text-stroke: 3px #6b3b00;
+  paint-order: stroke fill;
+  text-shadow: 0 0 34px rgb(255 190 60 / 0.95);
+  rotate: -5deg;
+  animation: af-slam 420ms cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+.af-bravo span {
+  position: relative;
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: var(--af-gold, #f2c14e);
+  color: #2a1a00;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-xl);
+  animation: af-from-bottom 360ms 140ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.af-rays {
+  position: absolute;
+  width: 150vmin;
+  height: 150vmin;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 200 80 / 0.34) 0 8deg, transparent 8deg 22deg);
+  mask-image: radial-gradient(circle, #000 10%, transparent 62%);
+  animation: af-spin 4s linear infinite;
+}
+.af-mote {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #fff1c9;
+  box-shadow: 0 0 10px 3px #ffb347;
+  animation: af-fly 800ms var(--ease-out) both;
+}
+
+.af-stamp {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(5 7 10 / 0.55);
+  animation: af-fade 200ms both;
+}
+.af-stamp span {
+  padding: 4px 34px 10px;
+  border: 8px solid currentColor;
+  border-radius: 18px;
+  color: #ffd981;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: min(8rem, 22vmin);
+  line-height: 1.05;
+  rotate: -7deg;
+  background: rgb(5 7 10 / 0.6);
+  box-shadow: 0 0 50px rgb(255 150 60 / 0.55);
+  animation: af-slam 460ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+/* ---------- Results (duel and boss) ---------- */
+.fullscreen.af-result,
+.fullscreen.af-intro,
+.fullscreen.af-boss-result {
+  padding: 0;
+}
+.af-result-scroll,
+.af-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.af-result-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: 0 var(--sp-4) var(--sp-4);
+}
+.af-result-scroll > *,
+.af-end-body > * {
+  width: 100%;
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+  flex-shrink: 0;
+}
+.af-result-actions,
+.af-actions {
+  flex: none;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4) calc(var(--safe-bottom) + var(--sp-4));
+}
+.af-result-head {
+  position: relative;
+  padding-top: calc(var(--safe-top) + var(--sp-5));
+  text-align: center;
+}
+.af-result-head h1 {
+  position: relative;
+  font-size: min(4.8rem, 19vw);
+  animation: af-slam 480ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.af-result-head p {
+  position: relative;
+  margin: 0 auto;
+  color: var(--muted);
+}
+.win .af-result-head h1 {
+  color: var(--gold);
+  text-shadow: 0 0 30px color-mix(in srgb, var(--gold) 55%, transparent);
+}
+.loss .af-result-head h1 {
+  color: var(--steel);
+}
+.af-result-rays {
+  display: none;
+}
+.win .af-result-rays {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 520px;
+  height: 520px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--gold) 30%, transparent) 0 7deg, transparent 7deg 20deg);
+  mask-image: radial-gradient(circle, #000 4%, transparent 52%);
+  pointer-events: none;
+  animation: af-spin 24s linear infinite;
+}
+
+.af-score-duel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2);
+}
+.af-score-colon {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-3xl);
+  color: var(--muted);
+}
+.af-score-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-2) var(--sp-2);
+  background: var(--surface);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  --me: var(--accent);
+  --opp: var(--steel);
+}
+.af-score-side .af-face {
+  --face-size: 54px;
+}
+.af-score-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-top: var(--sp-1);
+  font-weight: 600;
+}
+.af-score-name > span {
+  min-width: 0;
+}
+.af-score-side > b {
+  font-family: var(--font-display);
+  font-size: 5rem;
+  line-height: 1;
+}
+.af-score-side small {
+  color: var(--gold);
+  font-size: var(--fs-xs);
+  min-height: 1.4em;
+}
+.af-score-side.winner {
+  background: linear-gradient(color-mix(in srgb, var(--gold) 26%, var(--surface)), var(--surface));
+}
+.af-score-side.winner > b {
+  color: var(--gold);
+}
+
+.af-rating {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  animation: af-from-bottom 420ms 250ms var(--ease-out) both;
+}
+.af-rating-rank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--sp-2);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-l);
+}
+.af-rating-rank small {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: var(--fs-s);
+}
+.af-rating-elo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.af-rating-elo b {
+  font-family: var(--font-display);
+  font-size: var(--fs-3xl);
+  line-height: 1;
+}
+.af-delta {
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--raised);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-xl);
+  animation: af-slam 420ms 1.9s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+.af-delta.up {
+  background: color-mix(in srgb, var(--green) 24%, transparent);
+  color: var(--green);
+}
+.af-delta.down {
+  background: color-mix(in srgb, var(--red) 20%, transparent);
+  color: var(--red);
+}
+.af-rank-bar {
+  height: 10px;
+  margin: var(--sp-2) 0 var(--sp-1);
+  border-radius: 999px;
+  background: var(--raised);
+  overflow: hidden;
+}
+.af-rank-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-deep), var(--accent-hot));
+  transition: width 1.3s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.af-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+.af-rewards:empty {
+  display: none;
+}
+.af-rewards li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px 16px 6px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 600;
+  animation: af-slam 420ms 900ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.af-reward-funken i {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #fff1c9 0 14%, #ffb347 15% 36%, #c9431a 62%, #5a2410 100%);
+  box-shadow:
+    0 0 12px rgb(255 140 60 / 0.8),
+    inset 0 0 0 2px #ffd981;
+}
+.af-rewards .af-reward-title {
+  padding-left: 16px;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+}
+.af-cheer {
+  text-align: center;
+  font-size: var(--fs-s);
+  color: var(--muted);
+  animation: af-fade 400ms 1.4s both;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .af-result-scroll {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    column-gap: var(--sp-5);
+    row-gap: var(--sp-2);
+  }
+  .af-result-head {
+    padding-top: calc(var(--safe-top) + var(--sp-2));
+  }
+  .af-result-head h1 {
+    font-size: 3.2rem;
+  }
+  .af-score-duel {
+    grid-column: 1;
+    grid-row: 2 / span 4;
+  }
+  .af-score-side > b {
+    font-size: 3.6rem;
+  }
+  .af-result-head {
+    grid-column: 1 / -1;
+  }
+  .af-rating {
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: var(--sp-3);
+    padding: var(--sp-2) var(--sp-3);
+  }
+  .af-rating-elo b {
+    font-size: 2.1rem;
+  }
+  .af-rewards li {
+    padding-block: 3px;
+  }
+  .af-result-actions {
+    flex-direction: row-reverse;
+    padding-bottom: calc(var(--safe-bottom) + var(--sp-2));
+  }
+  .af-result-actions .btn {
+    flex: 1;
+    min-height: 48px;
+  }
+}
+
+/* ---------- Rank ceremony ---------- */
+.af-ceremony {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  overflow: hidden;
+  color: #eef2f7;
+  --text: #eef2f7;
+  text-align: center;
+  background: radial-gradient(circle at 50% 45%, #3a1c0e, #05070a 68%);
+  animation: af-fade 260ms both;
+}
+.af-ceremony-rays {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 180vmax;
+  height: 180vmax;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 180 80 / 0.28) 0 6deg, transparent 6deg 18deg);
+  mask-image: radial-gradient(circle, #000 6%, transparent 40%);
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity 500ms,
+    scale 700ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.af-ceremony.cooled .af-ceremony-rays {
+  opacity: 1;
+  scale: 1;
+  animation: af-spin 20s linear infinite;
+}
+.af-ceremony-from {
+  position: relative;
+  margin: 0 auto;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-xl);
+  color: #c3ccd9;
+}
+.af-anvil {
+  position: relative;
+  width: min(240px, 56vw, 40dvh);
+}
+.af-anvil.struck {
+  animation: af-jolt 260ms ease-out;
+}
+/* White hot while it is struck, then it cools into its metal. */
+.af-ceremony-crest {
+  filter: brightness(0) invert(1) sepia(1) saturate(6) hue-rotate(-18deg) drop-shadow(0 0 34px #ff7a2e);
+  transition: filter 900ms ease-out;
+}
+.af-ceremony.cooled .af-ceremony-crest {
+  filter: none;
+  animation: af-slam 520ms cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+.af-hammer {
+  position: absolute;
+  top: -34%;
+  right: -22%;
+  width: 58%;
+  rotate: 24deg;
+  transform-origin: 50% 100%;
+}
+.struck .af-hammer {
+  animation: af-hammer 560ms cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+.af-blow {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+}
+.af-blow i {
+  position: absolute;
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  background: #fff1c9;
+  box-shadow: 0 0 10px 2px #ff9a4d;
+  animation: af-fly 520ms var(--ease-out) both;
+}
+.af-ceremony-words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 190px;
+}
+.af-ceremony-words h1 {
+  font-size: min(4.6rem, 18vw);
+  line-height: 1;
+  color: #ffd981;
+  text-shadow: 0 0 34px rgb(255 160 60 / 0.9);
+  animation: af-slam 460ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.af-ceremony-words p {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-2xl);
+}
+.af-ceremony-words .btn {
+  width: min(320px, 80vw);
+  margin-top: var(--sp-3);
+  animation: af-fade 400ms 700ms both;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .af-ceremony {
+    flex-direction: row;
+    gap: var(--sp-7);
+  }
+  .af-ceremony-from {
+    position: absolute;
+    top: var(--sp-4);
+    left: 0;
+    right: 0;
+  }
+  .af-anvil {
+    width: 44dvh;
+  }
+  .af-ceremony-words {
+    min-width: 260px;
+    min-height: 0;
+  }
+}
+
+/* ---------- Boss: story before the fight ---------- */
+.af-intro-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: min(46dvh, 100vw, 480px);
+  background: #0a0d12;
+}
+.af-intro-art > .icon-btn {
+  position: absolute;
+  top: calc(var(--safe-top) + var(--sp-2));
+  left: var(--sp-3);
+  z-index: 2;
+}
+.af-intro-art .af-portrait,
+.af-intro-art .af-portrait > div,
+.af-intro-art .af-portrait img {
+  width: 100%;
+  height: 100%;
+}
+.af-intro-art .af-portrait {
+  position: absolute;
+  inset: 0;
+}
+.af-portrait img {
+  display: block;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+.af-intro-art.boss .af-portrait img {
+  animation: af-loom 14s ease-in-out infinite alternate;
+}
+.af-intro-art.minion {
+  background:
+    radial-gradient(60% 46% at 50% 66%, rgb(255 107 61 / 0.45), transparent 70%),
+    linear-gradient(#0a0d12, #17100d);
+}
+.af-intro-art.minion {
+  align-content: start;
+  padding-top: calc(var(--safe-top) + var(--sp-6));
+}
+.af-intro-art.minion .af-minion {
+  width: min(240px, 56%, 26dvh);
+}
+.af-intro-art::after {
+  content: '';
+  position: absolute;
+  inset: 40% 0 -1px;
+  background: linear-gradient(transparent, var(--bg));
+}
+/* The drawn figures stay crisp: only their feet reach into the fade. */
+.af-intro-art.minion::after {
+  inset: 66% 0 -1px;
+}
+.af-intro-title {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 var(--sp-4);
+  text-align: center;
+}
+.af-intro-title p {
+  margin: 0 auto;
+  color: var(--muted);
+  font-weight: 600;
+}
+.af-intro-title h1 {
+  font-size: min(3.4rem, 13vw);
+}
+.af-intro-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+}
+.af-intro-body blockquote {
+  position: relative;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: 4px 18px 18px 18px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-l);
+}
+.af-facts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--sp-2);
+  text-align: center;
+}
+.af-facts > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: var(--sp-3) var(--sp-2);
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+.af-facts dt {
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+.af-facts dd {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-xl);
+  min-height: 1.5em;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.af-facts small {
+  font-size: var(--fs-xs);
+  color: var(--gold);
+}
+.af-fact-hearts .af-heart {
+  width: 24px;
+}
+.af-phase-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  counter-reset: phase;
+}
+.af-phase-list li {
+  --kind: var(--steel);
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  column-gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+.af-phase-list li::before {
+  counter-increment: phase;
+  content: counter(phase);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid var(--kind);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-l);
+}
+.af-phase-list li span {
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+.af-phase-list .glut {
+  --kind: #ff8a3d;
+}
+.af-phase-list .hammer {
+  --kind: #ff6470;
+}
+.af-phase-list .rost {
+  --kind: #b5762f;
+}
+.af-phase-list .sturm {
+  --kind: #a98bff;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .fullscreen.af-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .af-intro .af-scroll {
+    display: contents;
+  }
+  .af-intro-art {
+    grid-row: 1 / -1;
+    height: 100%;
+  }
+  .af-intro-body {
+    width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .af-intro-title {
+    padding-bottom: var(--sp-3);
+  }
+  .af-intro-art.minion .af-minion {
+    width: min(240px, 60%, 46dvh);
+  }
+}
+
+/* ---------- Boss fight over the camera ---------- */
+.af-boss-bar {
+  position: absolute;
+  top: calc(var(--safe-top) + 6px);
+  left: calc(var(--safe-left) + 68px);
+  right: calc(var(--safe-right) + 68px);
+  max-width: 720px;
+  margin: 0 auto;
+  text-shadow: 0 2px 8px #000;
+}
+@media (max-width: 599px) {
+  .af-boss-bar {
+    top: calc(var(--safe-top) + 66px);
+    left: 12px;
+    right: 12px;
+  }
+}
+.af-boss-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+}
+.af-boss-head b {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  line-height: 1.1;
+}
+.af-boss-head span {
+  flex: 1;
+  min-width: 0;
+  color: #ffc9a3;
+  font-weight: 600;
+}
+.af-boss-head time {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-xl);
+  font-variant-numeric: tabular-nums;
+}
+.af-life {
+  position: relative;
+  height: 26px;
+  margin: 2px 0 6px;
+  background: rgb(10 6 6 / 0.85);
+  border: 2px solid rgb(255 255 255 / 0.35);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.af-life i {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+/* The pale part lags behind and shows what the last hit took. */
+.af-life-ghost {
+  background: #fff1c9;
+  transition: width 520ms 220ms ease-in;
+}
+.af-life-fill {
+  background: linear-gradient(#ff7a4d, #c62f3b);
+  transition: width 140ms ease-out;
+}
+.af-life.glut .af-life-fill {
+  background: linear-gradient(#ffb347, #d1541f);
+}
+.af-life.rost .af-life-fill {
+  background: linear-gradient(#c58a3c, #7a4218);
+}
+.af-life.sturm .af-life-fill {
+  background: linear-gradient(#c07cff, #8a2f6b);
+}
+.af-life s {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  background: #fff;
+  opacity: 0.85;
+}
+.af-life span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-m);
+}
+.af-hearts {
+  display: flex;
+  gap: 5px;
+}
+.af-heart {
+  width: 34px;
+  height: auto;
+}
+.af-heart-body {
+  fill: #ff4d5e;
+  stroke: #6b0f18;
+  stroke-width: 3;
+}
+.af-heart-shine {
+  fill: none;
+  stroke: #ffc2c8;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.af-heart.lost .af-heart-body {
+  fill: rgb(30 20 24 / 0.7);
+  stroke: #7a5560;
+}
+.af-heart-crack {
+  fill: none;
+  stroke: #b98b95;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.af-heart.lost {
+  animation: af-break 520ms ease-out;
+}
+
+.af-enemy {
+  position: absolute;
+  right: calc(var(--safe-right) + 12px);
+  bottom: calc(var(--safe-bottom) + 12px);
+  width: min(190px, 40vw, 40dvh);
+}
+.minion-fight .af-enemy {
+  width: min(220px, 48vw, 48dvh);
+}
+.af-enemy-frame {
+  --glow: 255 100 112;
+}
+.af-enemy-frame .af-portrait {
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 4px solid #3d4a5c;
+  background: #10151d;
+  transition: border-color 200ms;
+}
+.af-enemy-frame .af-portrait > div,
+.af-enemy-frame .af-portrait img {
+  width: 100%;
+  height: 100%;
+}
+.af-enemy-frame.winding {
+  animation: af-wind 0.55s ease-in-out infinite;
+}
+.af-enemy-frame.heal {
+  --glow: 79 207 154;
+}
+.af-enemy-frame.winding .af-portrait {
+  border-color: rgb(var(--glow));
+  box-shadow: 0 0 calc(14px + 40px * var(--wind, 0)) rgb(var(--glow) / 0.95);
+}
+.af-enemy-frame.winding .af-minion {
+  filter: drop-shadow(0 0 calc(8px + 24px * var(--wind, 0)) rgb(var(--glow)));
+}
+.af-minion {
+  width: 100%;
+}
+.af-minion-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 10px 8px rgb(0 0 0 / 0.55));
+}
+.af-warn {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  bottom: calc(100% + 6px);
+  width: max-content;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #ff6470;
+  color: #23060a;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-xl);
+  animation: af-slam 300ms cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+.af-warn.heal {
+  background: #4fcf9a;
+  color: #05150e;
+}
+.af-damage {
+  position: absolute;
+  left: -8%;
+  top: 8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 3.6rem;
+  line-height: 0.9;
+  color: #fff;
+  -webkit-text-stroke: 5px #5a1210;
+  paint-order: stroke fill;
+  animation: af-damage 1s var(--ease-out) forwards;
+}
+.af-damage small {
+  font-size: var(--fs-l);
+}
+.af-damage.crit {
+  color: #ffd981;
+  font-size: 4.8rem;
+}
+.af-damage.heal {
+  color: #7ff0bd;
+  -webkit-text-stroke-color: #07301f;
+}
+
+.boss .af-mine span {
+  font-size: var(--fs-l);
+  color: #c3ccd9;
+}
+.boss .af-mine b {
+  font-size: clamp(5rem, 28vmin, 8rem);
+}
+.af-phase-hint {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  top: 30%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgb(5 7 10 / 0.82);
+  font-weight: 600;
+  text-align: center;
+  animation: af-toast 4.5s var(--ease-out) forwards;
+}
+.af-rest {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--sp-5);
+  text-align: center;
+  background: rgb(5 7 10 / 0.74);
+  animation: af-fade 250ms both;
+}
+.af-rest p {
+  margin: 0 auto;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-l);
+  color: #ffc9a3;
+}
+.af-rest h2 {
+  font-size: min(4rem, 15vw);
+  line-height: 1.05;
+  animation: af-slam 460ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.af-rest .af-rest-hint {
+  color: #eef2f7;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: var(--fs-m);
+}
+.af-rest b {
+  font-family: var(--font-display);
+  font-size: min(7rem, 22vmin);
+  line-height: 1.1;
+}
+.af-rest small {
+  max-width: 34ch;
+  color: #c3ccd9;
+}
+.af-hud.boss.threatened {
+  box-shadow: inset 0 0 70px rgb(255 100 112 / 0.5);
+}
+.af-strike {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, rgb(255 60 70 / 0.25), rgb(255 30 45 / 0.75));
+  animation: af-strike 900ms ease-out forwards;
+}
+.af-strike span {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: min(5rem, 18vmin);
+  rotate: -6deg;
+  text-shadow: 0 4px 20px #000;
+  animation: af-slam 300ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+/* ---------- Boss: end ---------- */
+.af-end-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: min(33dvh, 90vw, 380px);
+  overflow: hidden;
+}
+.af-end-art .af-portrait,
+.af-end-art .af-portrait > div,
+.af-end-art .af-portrait img {
+  width: 100%;
+  height: 100%;
+}
+.af-end-art .af-portrait {
+  position: absolute;
+  inset: 0;
+}
+.af-end-art.minion {
+  padding-top: var(--safe-top);
+  background: radial-gradient(60% 40% at 50% 80%, rgb(255 107 61 / 0.35), transparent 70%);
+}
+.af-end-art.minion .af-minion {
+  width: min(230px, 56%, 34dvh);
+}
+.won .af-end-art .af-portrait img {
+  filter: grayscale(1) brightness(0.55) contrast(1.15);
+  animation: af-fall 900ms 200ms cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+.lost .af-end-art .af-portrait img {
+  filter: saturate(1.25);
+  animation: af-loom 6s ease-in-out infinite alternate;
+}
+.af-end-art.boss::after {
+  content: '';
+  position: absolute;
+  inset: 45% 0 -1px;
+  background: linear-gradient(transparent, var(--bg));
+}
+.af-crack {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.af-crack path {
+  fill: none;
+  stroke: #ffd27a;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 8px #ff6b3d);
+  stroke-dasharray: 1200;
+  animation: af-draw 900ms 250ms ease-in both;
+}
+.af-end-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-4) var(--sp-4);
+  text-align: center;
+}
+.af-end-body p {
+  margin-block: 0;
+  max-width: 520px;
+}
+.af-end-body h1 {
+  position: relative;
+  z-index: 1;
+  margin-top: -0.4em;
+  font-size: min(4rem, 15vw);
+  animation: af-slam 480ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.won .af-end-body h1 {
+  color: var(--gold);
+}
+.lost .af-end-body h1 {
+  color: var(--red);
+}
+.af-end-name {
+  margin-top: -0.6em !important;
+  font-weight: 600;
+  color: var(--muted);
+}
+.af-stars {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: var(--sp-2);
+}
+.af-stars svg {
+  width: 58px;
+  height: 58px;
+  fill: var(--raised);
+  stroke: var(--line-strong);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  animation: af-slam 420ms cubic-bezier(0.2, 1.8, 0.4, 1) both;
+}
+.af-stars svg:nth-child(2) {
+  width: 76px;
+  height: 76px;
+}
+.af-stars svg.on {
+  fill: #f2c14e;
+  stroke: #8f6a00;
+  filter: drop-shadow(0 0 10px rgb(242 193 78 / 0.8));
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .fullscreen.af-boss-result {
+    display: grid;
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .af-boss-result .af-scroll {
+    display: contents;
+  }
+  .af-end-art {
+    grid-row: 1 / -1;
+    height: 100%;
+  }
+  .af-end-body {
+    min-height: 0;
+    overflow-y: auto;
+    gap: var(--sp-2);
+    padding-top: var(--sp-3);
+  }
+  .af-end-body h1 {
+    margin-top: 0;
+    font-size: 2.4rem;
+  }
+  .af-stars svg {
+    width: 40px;
+    height: 40px;
+  }
+  .af-stars svg:nth-child(2) {
+    width: 52px;
+    height: 52px;
+  }
+  .af-boss-result .af-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding-bottom: calc(var(--safe-bottom) + var(--sp-2));
+  }
+  .af-boss-result .af-actions > p {
+    flex-basis: 100%;
+  }
+  .af-boss-result .af-actions .grid-2 {
+    display: contents;
+  }
+  .af-boss-result .af-actions .btn {
+    flex: 1;
+    width: auto;
+    min-height: 48px;
+  }
+  .af-boss-result .af-actions > .btn.primary {
+    flex: 2;
+  }
+}
+
+/* ---------- Enemy movement ---------- */
+.af-flinch {
+  animation: af-flinch 320ms ease-out;
+}
+.skelett .skull,
+.golem .skull,
+.schrottwicht .skull {
+  transform-origin: 50% 45%;
+  animation: af-headbob 2.2s ease-in-out infinite;
+}
+.skelett .jaw {
+  animation: af-clack 1.7s ease-in-out infinite;
+}
+.skelett .arm-r {
+  transform-origin: 124px 90px;
+  animation: af-swing 2.2s ease-in-out infinite;
+}
+.golem .ribs,
+.golem .af-cracks {
+  transform-origin: 100px 150px;
+  animation: af-heave 3s ease-in-out infinite;
+}
+.golem .arm-l,
+.golem .arm-r {
+  animation: af-headbob 3s -1s ease-in-out infinite;
+}
+.golem .af-cracks.glow,
+.schrottwicht .glow,
+.skelett .glow,
+.glutkaefer .glow {
+  filter: drop-shadow(0 0 4px #ff8a3d);
+}
+.schrottwicht {
+  animation: af-hop 1.1s ease-in-out infinite;
+}
+.af-bug {
+  animation: af-wiggle 0.9s ease-in-out infinite;
+}
+.defeated .af-minion-art .part {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: af-crumble 800ms cubic-bezier(0.5, 0, 0.8, 0.6) forwards;
+  --tx: 0px;
+  --ty: 40px;
+  --r: 20deg;
+}
+.defeated .skull {
+  --tx: -34px !important;
+  --ty: 120px !important;
+  --r: -80deg !important;
+}
+.defeated .arm-l {
+  --tx: -30px !important;
+  --ty: 56px !important;
+  --r: -70deg !important;
+}
+.defeated .arm-r {
+  --tx: 6px !important;
+  --ty: 74px !important;
+  --r: 74deg !important;
+}
+.defeated .leg-l {
+  --tx: -18px !important;
+  --ty: 12px !important;
+  --r: -62deg !important;
+}
+.defeated .leg-r {
+  --tx: 18px !important;
+  --ty: 12px !important;
+  --r: 62deg !important;
+}
+.defeated .ribs {
+  --tx: 4px !important;
+  --ty: 56px !important;
+  --r: 12deg !important;
+}
+.defeated .schrottwicht {
+  animation: none;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes af-tick {
+  from {
+    transform: scale(1.35);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes af-slam {
+  from {
+    scale: 2.2;
+    opacity: 0;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes af-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes af-from-top {
+  from {
+    transform: translateY(-48px);
+    opacity: 0;
+  }
+}
+@keyframes af-from-bottom {
+  from {
+    transform: translateY(48px);
+    opacity: 0;
+  }
+}
+@keyframes af-bob {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes af-ping {
+  0% {
+    scale: 0.5;
+    opacity: 0.9;
+  }
+  100% {
+    scale: 1.35;
+    opacity: 0;
+  }
+}
+@keyframes af-bolt-in {
+  from {
+    opacity: 0;
+    stroke-width: 22px;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes af-flicker {
+  50% {
+    opacity: 0.72;
+  }
+}
+@keyframes af-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes af-flash {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes af-urgent {
+  50% {
+    box-shadow: inset 0 0 24px rgb(255 100 112 / 0.3);
+  }
+}
+@keyframes af-breathe {
+  50% {
+    opacity: 0.65;
+  }
+}
+@keyframes af-go {
+  0% {
+    scale: 2;
+    opacity: 0;
+  }
+  25%,
+  70% {
+    scale: 1;
+    opacity: 1;
+  }
+  100% {
+    scale: 1.2;
+    opacity: 0;
+  }
+}
+@keyframes af-linger {
+  0%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes af-toast {
+  0% {
+    transform: translateX(30px);
+    opacity: 0;
+  }
+  10%,
+  85% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes af-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes af-fly {
+  from {
+    transform: rotate(var(--a)) translateX(20px);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--a)) translateX(var(--d));
+    opacity: 0;
+  }
+}
+@keyframes af-flame {
+  to {
+    transform: scale(1.06, 1.14);
+  }
+}
+@keyframes af-jolt {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(14px) scale(1.1, 0.9);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes af-hammer {
+  0% {
+    rotate: 40deg;
+    translate: 20px -20px;
+  }
+  34% {
+    rotate: -52deg;
+    translate: -34px 36px;
+  }
+  100% {
+    rotate: 24deg;
+    translate: 0 0;
+  }
+}
+@keyframes af-loom {
+  to {
+    transform: scale(1.09);
+  }
+}
+@keyframes af-flinch {
+  0% {
+    transform: none;
+    filter: brightness(1);
+  }
+  25% {
+    transform: translateX(12px) rotate(4deg) scale(0.93);
+    filter: brightness(2.4) saturate(0.4);
+  }
+  55% {
+    transform: translateX(-6px) rotate(-2deg);
+  }
+  100% {
+    transform: none;
+    filter: brightness(1);
+  }
+}
+@keyframes af-wind {
+  25% {
+    transform: rotate(-2.5deg) scale(1.03);
+  }
+  75% {
+    transform: rotate(2.5deg) scale(1.03);
+  }
+}
+@keyframes af-damage {
+  0% {
+    transform: translateY(10px) scale(1.7);
+    opacity: 0;
+  }
+  15% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-56px);
+    opacity: 0;
+  }
+}
+@keyframes af-break {
+  0% {
+    transform: scale(1.8);
+    filter: brightness(2);
+  }
+  40% {
+    transform: scale(1) rotate(-14deg);
+  }
+  70% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes af-strike {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes af-fall {
+  0% {
+    transform: scale(1.1);
+    filter: grayscale(0) brightness(1.6);
+  }
+  100% {
+    transform: scale(1.02) translateY(2%);
+    filter: grayscale(1) brightness(0.55) contrast(1.15);
+  }
+}
+@keyframes af-draw {
+  from {
+    stroke-dashoffset: 1200;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes af-headbob {
+  50% {
+    transform: translateY(4px);
+  }
+}
+@keyframes af-clack {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  70%,
+  90% {
+    transform: translateY(5px);
+  }
+  80% {
+    transform: translateY(0);
+  }
+}
+@keyframes af-swing {
+  50% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes af-heave {
+  50% {
+    transform: scale(1.03, 1.025);
+  }
+}
+@keyframes af-hop {
+  50% {
+    transform: translateY(-9px);
+  }
+}
+@keyframes af-wiggle {
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes af-crumble {
+  to {
+    transform: translate(var(--tx), var(--ty)) rotate(var(--r));
+    opacity: 0.85;
+  }
+}
+
+/* ---------- Less motion: short messages still stay long enough to be read ---------- */
+@keyframes af-hold {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+:root[data-motion='reduced'] :is(.af-bravo, .af-oppbravo, .af-phase-hint, .af-damage, .af-strike) {
+  animation: af-hold 1ms !important;
+  animation-duration: 1.8s !important;
+}
+:root[data-motion='reduced'] .af-count.go span {
+  animation: af-hold 1ms !important;
+  animation-duration: 0.8s !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .af-bravo,
+  .af-oppbravo,
+  .af-phase-hint,
+  .af-damage,
+  .af-strike,
+  .af-count.go span {
+    animation-name: af-hold !important;
+    animation-duration: 1.8s !important;
+  }
+}

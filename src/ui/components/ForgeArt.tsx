@@ -191,29 +191,19 @@ export function ForgeScene({ look, focus }: { look: StageLook; focus: Bench }) {
           <stop offset="0" stop-color={accent} stop-opacity="0.7" />
           <stop offset="1" stop-color={accent} stop-opacity="0" />
         </radialGradient>
-        <pattern id="fsBrick" width="46" height="24" patternUnits="userSpaceOnUse">
-          <path d="M0 0h46M0 12h46M12 0v12M35 12v12" stroke="#fff" stroke-opacity="0.035" stroke-width="1" fill="none" />
-        </pattern>
         <filter id="fsBlur" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="5" />
         </filter>
       </defs>
 
-      <rect width="390" height="200" fill="url(#fsBrick)" />
-      <rect y="200" width="390" height="36" fill="#080a0e" />
-      <path d="M0 200h390" stroke="#2a3441" />
+      {/* Workshop painted with Dunkelkammer; the hearth in it sits where the drawn flames are */}
+      <image href={`${import.meta.env.BASE_URL}art/forge.webp`} x="0" y="-48" width="390" height="293" preserveAspectRatio="none" />
       <circle class="fs-spot" cx={sx} cy={sy} r={sr} fill="url(#fsSpot)" />
 
       {/* Hearth */}
       <g class="fs-esse">
-        <circle class="fs-fireglow" cx="72" cy="160" r="96" fill="url(#fsFire)" />
-        <path d="M24 0h96l-8 56H32z" fill="#171d26" stroke="#2b3644" />
-        <rect x="18" y="56" width="108" height="144" rx="3" fill="#1c232d" stroke="#2b3644" />
-        <path d="M18 92h18M108 92h18M18 128h14M112 128h14M18 164h16M110 164h16M54 56v14M90 56v14" stroke="#2b3644" />
-        <path d="M38 190v-70a34 34 0 0 1 68 0v70z" fill="#05070a" />
-        <path d="M38 190v-70a34 34 0 0 1 68 0v70" fill="none" stroke="#3a4658" stroke-width="2" />
-        <ellipse cx="72" cy="186" rx="30" ry="12" fill={flame} opacity="0.4" filter="url(#fsBlur)" />
-        <g class="fs-flame" transform="translate(72 190)">
+        <circle class="fs-fireglow" cx="84" cy="128" r="84" fill="url(#fsFire)" />
+        <g class="fs-flame" transform="translate(84 152) scale(0.62)">
           <g class="fs-flame-a">
             <path d={FLAME_OUT} transform="scale(0.98)" fill={flame} />
           </g>
@@ -222,25 +212,13 @@ export function ForgeScene({ look, focus }: { look: StageLook; focus: Bench }) {
             <path d={FLAME_OUT} transform="translate(0 -3) scale(0.34)" fill="#fff" opacity="0.85" />
           </g>
         </g>
-        <g fill="#2c1a12">
-          <circle cx="54" cy="190" r="7" />
-          <circle cx="68" cy="192" r="8" />
-          <circle cx="84" cy="191" r="7" />
-          <circle cx="95" cy="192" r="5" />
-        </g>
-        <g fill={flame} opacity="0.9">
-          <circle cx="58" cy="188" r="1.600" />
-          <circle cx="72" cy="190" r="2" />
-          <circle cx="86" cy="188" r="1.500" />
-        </g>
-        <rect x="30" y="194" width="84" height="8" rx="1.500" fill="#2e3947" />
-        <g class="fs-embers" fill={flame}>
+        <g class="fs-embers" fill={flame} transform="translate(12 -34)">
           <circle cx="60" cy="150" r="1.600" />
           <circle cx="80" cy="140" r="1.300" />
           <circle cx="70" cy="120" r="1.800" />
           <circle cx="88" cy="160" r="1.200" />
         </g>
-        <ellipse cx="72" cy="212" rx="78" ry="9" fill={flame} opacity="0.14" />
+        <ellipse cx="84" cy="206" rx="78" ry="9" fill={flame} opacity="0.14" />
       </g>
 
       {/* Title sign */}

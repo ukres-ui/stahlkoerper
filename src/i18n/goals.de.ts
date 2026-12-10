@@ -18,7 +18,7 @@ export const goals = {
     water: { ...moved, fallback: 'Standardwert, weil dein Gewicht fehlt.', body: (kg: string) => `Aus deinem Gewicht berechnet: ${kg} kg, etwa 35 ml pro kg.` } satisfies Reasons,
     protein: { ...moved, fallback: 'Standardwert, weil dein Gewicht fehlt.', body: (kg: string) => `Aus deinem Gewicht (${kg} kg) und deinem Training berechnet.` } satisfies Reasons,
     kcal: { ...moved, fallback: 'Standardwert. Mit Gewicht, Größe und Geburtsjahr wird er persönlich.', body: () => 'Aus Gewicht, Größe, Alter und deinen Trainings der letzten Wochen berechnet.' } satisfies Reasons,
-    push: { ...moved, fallback: '', body: () => 'Die Hälfte deines Bestwerts, an Trainingstagen ohne Liegestütz-Einheit.' } satisfies Reasons,
+    push: { ...moved, fallback: '', body: () => 'Die Hälfte deines Rekords, an Trainingstagen ohne Liegestütz-Einheit.' } satisfies Reasons,
   },
   pushRest: 'Heute frei: Ruhetag.',
   pushPlan: 'Heute gilt dein Trainingsplan.',
@@ -39,7 +39,7 @@ export const goals = {
   hintGo: 'Eintragen',
   settings: {
     auto: 'Ziele automatisch anpassen',
-    autoHint: 'Wasser, Eiweiß, Energie und Aufgaben richten sich nach deinem Körper und deinem Training. Schaffst du ein Ziel oft, wächst es ein wenig. Klappt es selten, wird es wieder leichter.',
+    autoHint: 'Wasser, Eiweiß, Energie und Tagesquests richten sich nach deinem Körper und deinem Training. Schaffst du ein Ziel oft, wächst es ein wenig. Klappt es selten, wird es wieder leichter.',
     now: (water: string, protein: string) => `Im Moment: ${water} Wasser, ${protein} Eiweiß.`,
     nowKcal: (kcal: string) => ` Energie etwa ${kcal}.`,
     waterManual: 'Dein Wasser-Ziel hast du selbst festgelegt.',

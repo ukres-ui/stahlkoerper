@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
 import { addCheckin, addSet, clearDraft, getDraft, getMeta, setMeta } from '../../data/repo';
 import { weekReport } from '../../domain/derived';
+import { targetFor } from '../../domain/quests';
 import { rankIndex } from '../../domain/level';
 import { microSetReps, PLAN } from '../../domain/plan';
 import { estimateMinutes, workoutFor, type Workout } from '../../domain/workouts';
@@ -49,8 +50,7 @@ import { HomeFunken } from '../components/HomeFunken';
 import { Icon } from '../design/icons';
 import { Embers } from '../fx/Embers';
 import { burstAt } from '../fx/sparks';
-
-const MOVE_GOAL_MIN = 20;
+import { ArenaEntry } from '../arena/ArenaEntry';
 
 /** The streak glows like heated steel: hotter from a week on, white hot from a month on. */
 const streakHeat = (days: number) => (days >= 30 ? ' white-hot' : days >= 7 ? ' hot' : '');
@@ -491,6 +491,8 @@ function Goals() {
     60;
   const water = sum(data.water.filter((w) => w.day === d.today).map((w) => w.ml));
   const protein = sumEntries(data.food.filter((f) => f.day === d.today)).protein;
+  // The same number the movement quest asks for, so the screen never names two goals.
+  const moveGoal = targetFor('moveMinutes', { max: d.max, dayType: d.todayPlan.type, foodEnabled: p.foodEnabled, goals: d.goals }, data);
   const proteinGoal = d.goals.proteinG;
   const waterGoal = d.goals.waterMl;
 
@@ -505,9 +507,9 @@ function Goals() {
     {
       label: text.goalMove,
       value: minutes,
-      max: MOVE_GOAL_MIN,
+      max: moveGoal,
       color: 'var(--green)',
-      text: `${num(minutes)} / ${MOVE_GOAL_MIN} min`,
+      text: `${num(minutes)} / ${moveGoal} min`,
     },
   ];
   if (p.foodEnabled) {
@@ -700,6 +702,7 @@ export function HomePage() {
       <Report />
       <ReportBanners />
       <TodayHero />
+      <ArenaEntry />
       <div class="grid-2">
         <Button href={href('zaehler')} icon="camera" class="tall">
           {text.countSet}

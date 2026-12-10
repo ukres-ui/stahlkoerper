@@ -92,16 +92,17 @@ export const planReason: Record<PlanReason, string> = {
   taper: 'Frisch werden für den Rekordversuch.',
 };
 
+/** Level names. None repeats an arena rank (Eisen, Titan, Legende ...) or the Schmiede. */
 export const ranks = [
   'Neuling',
   'Rekrut',
   'Kämpfer',
   'Athlet',
-  'Eisen',
+  'Kraftpaket',
   'Stahl',
-  'Titan',
-  'Legende',
-  'Schmiede',
+  'Koloss',
+  'Champion',
+  'Hammerhand',
   'Damaszener',
   'Wolfram',
   'Unbeugsam',
@@ -120,13 +121,13 @@ export const home = {
   streak: (n: number) => plural(n, 'Tag', 'Tage'),
   streakLabel: 'Serie',
   streakInfo: (current: number, longest: number, shields: number) =>
-    `Aktuell ${plural(current, 'Tag', 'Tage')} in Folge, Bestwert ${longest}. Serienschutz: ${shields} von 3.`,
+    `Aktuell ${plural(current, 'Tag', 'Tage')} in Folge, Bestwert ${longest}. Serien-Schilde: ${shields} von 3.`,
   streakOpen: (n: number) => (n > 0 ? `Heute dran, dann sind es ${n + 1} Tage.` : 'Heute ist ein guter Tag für Tag 1.'),
   streakDone: (n: number) => `Erledigt. ${plural(n, 'Tag', 'Tage')} in Folge.`,
   streakRest: (n: number) =>
     n > 0 ? `Heute ist Pause. Deine Serie steht bei ${plural(n, 'Tag', 'Tagen')}.` : 'Heute ist Pause. Am nächsten Trainingstag startet die Serie.',
   streakBroken: 'Die Serie ist weg, dein Fortschritt nicht.',
-  shieldUsed: 'Ein Serienschutz hat einen verpassten Tag gerettet.',
+  shieldUsed: 'Ein Serien-Schild hat einen verpassten Tag gerettet.',
   today: 'Heute',
   startTraining: 'Training starten',
   startTest: 'Test starten',
@@ -147,7 +148,7 @@ export const home = {
   minutes: (n: number) => `etwa ${n} Minuten`,
   sets: (n: number) => plural(n, 'Satz', 'Sätze'),
   totalReps: (n: number) => plural(n, 'Liegestütz', 'Liegestütze'),
-  countSet: 'Satz zählen',
+  countSet: 'Liegestütze zählen',
   recordTry: 'Rekordversuch',
   goals: 'Tagesziele',
   goalPush: 'Liegestütze',
@@ -189,7 +190,7 @@ export const onboarding = {
   title: 'Stahlkörper',
   welcome: 'Stark, dass du da bist. Zwei Minuten, dann hast du deinen Plan.',
   goal: '100 Liegestütze am Stück. Dazu Bauch, Ausdauer und ein robuster Körper.',
-  promise: ['Alles bleibt auf deinem Handy', 'Kein Konto, keine Werbung, kein Tracking', 'Funktioniert ohne Internet'],
+  promise: ['Deine Daten liegen auf deinem Handy', 'Kein Konto nötig, keine Werbung, kein Tracking', 'Funktioniert ohne Internet'],
   go: 'Los geht’s',
   skipAll: 'Alles überspringen',
   nameLabel: 'Wie soll ich dich nennen?',
@@ -249,7 +250,7 @@ export const training = {
   todays: 'Heute geplant',
   programs: 'Programme',
   push: 'Liegestütze-Programm',
-  pushSub: (phase: string, max: number) => `Phase ${phase}, Maximum ${max}`,
+  pushSub: (phase: string, max: number) => (max ? `Phase ${phase}, Maximum ${max}` : `Phase ${phase}, noch nicht getestet`),
   core: 'Core (Sixpack)',
   coreSub: (level: number) => `Stufe ${level} von 3`,
   body: 'Ganzkörper',
@@ -258,15 +259,15 @@ export const training = {
   hiitSub: '40 Sekunden Gas, 20 Sekunden Pause',
   mobility: 'Beweglichkeit',
   mobilitySub: '8 Minuten',
-  count: 'Zählen',
+  count: 'Liegestütze zählen',
   camera: 'Kamera-Zähler',
   cameraSub: 'Zählt nur saubere Wiederholungen',
   tempo: 'Takt-Zähler',
   tempoSub: 'Ton gibt das Tempo vor',
-  tap: 'Von Hand zählen',
+  tap: 'Tipp-Zähler',
   tapSub: 'Nase tippt auf den Bildschirm',
   library: 'Übungsschule',
-  librarySub: 'Technik, Fehler und Figur zu jeder Übung',
+  librarySub: 'Jede Übung direkt starten, mit Kamera-Hilfe',
   timer: 'Intervall-Timer',
   phase: 'Phasen',
   phaseAuto: 'Automatisch',
@@ -459,7 +460,7 @@ export const counter = {
     failed: 'Die Kamera ließ sich nicht starten.',
   },
   fallbackTempo: 'Im Takt zählen',
-  fallbackTap: 'Von Hand zählen',
+  fallbackTap: 'Durch Tippen zählen',
   manual: 'Manuell zählen',
   finishSet: 'Satz beenden',
   addRep: '+1',
@@ -594,9 +595,6 @@ export const cardio = {
   splits: 'Kilometer-Zeiten',
   laps: 'Runden',
   exportGpx: 'Als GPX speichern',
-  showMap: 'Karte anzeigen (lädt von OpenStreetMap)',
-  mapFailed: 'Karte nicht verfügbar',
-  mapCredit: '© OpenStreetMap-Mitwirkende',
   gaps: (n: number) => `${plural(n, 'Lücke', 'Lücken')} in der Aufzeichnung (App war im Hintergrund oder kein Signal).`,
   paceProfile: 'Tempoprofil',
   routeLabel: (km: string) => `Gezeichnete Route, ${km}`,
@@ -759,8 +757,8 @@ export const food = {
   waistLabel: 'Taille',
   trend: (v: string) => `${v} im 7-Tage-Trend`,
   noTargets:
-    'Bis einschließlich 18 zeige ich keine Kalorienziele. Iss ausreichend und abwechslungsreich und sprich bei Fragen mit Eltern oder Arzt.',
-  defaults: 'Das Ziel ist ein Standardwert. Mit Gewicht, Größe und Alter wird es persönlich.',
+    'Bis 18 gebe ich dir kein Kalorienlimit. Iss ausreichend und abwechslungsreich und sprich bei Fragen mit Eltern oder Arzt.',
+  defaults: 'Das Ziel ist ein Standardwert. Mit Gewicht, Größe und Geburtsjahr wird es persönlich.',
   addBody: 'Körperdaten ergänzen',
   floored: 'Das Ziel wurde auf 1500 kcal angehoben. Weniger empfehle ich nicht.',
   belowBmr: 'Dein Ziel liegt unter deinem Grundumsatz. Bitte prüf es oder frag eine Ärztin oder einen Arzt.',
@@ -1154,13 +1152,11 @@ export const settings = {
   hapticsHint: 'Auf dem iPhone nur eingeschränkt möglich',
   coach: 'Motivierende Zurufe',
   reducedMotion: 'Bewegung reduzieren',
-  mapTiles: 'Kartenbilder erlauben',
-  mapHint: 'Lädt Kacheln von OpenStreetMap. Standard ist die eigene Zeichnung ohne Netz.',
   camera: 'Kamera-Zähler',
   autoEnd: 'Satz automatisch beenden',
   autoEndHint: 'Nach 6 Sekunden ohne Wiederholung',
   depth: 'Tiefe, die zählt',
-  depthHint: (deg: number) => `Ellbogenwinkel höchstens ${deg}°. Von vorne zählt die Höhe von Kopf und Schultern.`,
+  depthHint: (deg: number) => `Ellbogenwinkel höchstens ${deg}°. Von vorne zählt die Höhe von Kopf und Schultern. In der Arena gilt immer Streng.`,
   depthModes: { relaxed: 'Locker', normal: 'Normal', strict: 'Streng' },
   calibrate: 'Kalibrieren',
   cameraLimits: 'Was die Kamera kann und nicht kann',
@@ -1176,7 +1172,7 @@ export const settings = {
     `Belegt: ${mb} MB. ${persisted ? 'Der Browser räumt die Daten nicht auf.' : 'Installiere die App, damit der Browser nichts aufräumt.'}`,
   wipe: 'Alle Daten löschen',
   wipeTitle: 'Wirklich alles löschen?',
-  wipeText: 'Training, Essen, Abzeichen und Einstellungen werden unwiderruflich gelöscht. Mach vorher ein Backup.',
+  wipeText: 'Alles auf diesem Gerät wird unwiderruflich gelöscht: Training, Essen, Arena, Abzeichen, Einstellungen und die Anmeldung. Was im Konto auf dem Server liegt, bleibt dort. Mach vorher ein Backup.',
   wipeConfirm: 'Alles löschen',
   wipeSecond: 'Letzte Frage: Das lässt sich nicht rückgängig machen.',
   info: 'Mehr',
@@ -1237,16 +1233,22 @@ export const library = {
   rotate: 'Wisch über die Figur, um sie zu drehen.',
   onlyMine: 'Nur mit meinen Geräten',
   empty: 'Keine Übung gefunden',
-  try: 'Satz zählen',
 };
 
 export const rules = {
   title: 'Spielregeln',
   intro: 'So rechnet die App. Alles wird aus deinen Einträgen berechnet: Löschst du etwas, verschwinden auch die XP.',
+  rolesTitle: 'XP, Funken, Elo: was ist was?',
+  roles: [
+    'XP bekommst du fürs Dranbleiben. Sie bringen dich im Level nach oben.',
+    'Funken sind dein Geld für die Schmiede. Sie kommen aus deinen XP, deiner Serie und der Arena.',
+    'Elo und Rang zeigen deine Stärke in der Arena. Sie ändern sich nur durch Kämpfe, nicht durch Training.',
+    'Tagesziele sind eine Orientierung und passen sich an dich an. Warum sie so sind, steht auf der Startseite.',
+  ],
   xp: 'XP-Quellen',
   rows: [
     ['Saubere Liegestütze', '1 XP je Wiederholung, bei Kamera nur gültige'],
-    ['Von Hand gezählte Liegestütze', 'höchstens 150 XP am Tag'],
+    ['Mit Takt, Tippen oder von Hand gezählt', 'höchstens 150 XP am Tag'],
     ['Trainingseinheit', '30 XP, plus 3 je aktive Minute, plus 10 für den ganzen Plan'],
     ['Ausdauer ab 3 Minuten', '20 XP, plus 2 je Minute, plus 10 je Kilometer'],
     ['Erster Essenseintrag am Tag', '10 XP'],
@@ -1259,13 +1261,13 @@ export const rules = {
   ] as [string, string][],
   typo: 'Über 200 in einem Satz, oder mehr als doppelt so viel wie dein Rekord plus 20, gilt von Hand als Tippfehler und zählt nicht.',
   level: 'Level',
-  levelText: 'Level = Wurzel aus (XP geteilt durch 60), abgerundet, plus 1. Alle zwei Level gibt es einen neuen Titel.',
+  levelText: 'Level = Wurzel aus (XP geteilt durch 60), abgerundet, plus 1. Anfangs gibt es alle zwei Level einen neuen Level-Namen, später seltener.',
   streak: 'Serie',
   streakText: [
     'Ein Tag zählt mit Satz, Training, Ausdauer oder abgehaktem Ruhetag.',
     'Geplante Ruhetage und Urlaub unterbrechen die Serie nicht.',
     'Der laufende Tag unterbricht sie nie.',
-    'Eine Woche mit 3 Trainingstagen bringt einen Serienschutz (auf diesem Weg höchstens 2). In der Schmiede kannst du weitere kaufen, insgesamt hältst du bis zu 3. Ein Schutz rettet einen verpassten Tag.',
+    'Eine Woche mit 3 Trainingstagen bringt ein Serien-Schild (auf diesem Weg höchstens 2). In der Schmiede kannst du weitere kaufen, insgesamt hältst du bis zu 3. Ein Schild rettet einen verpassten Trainingstag.',
   ],
   plan: 'Trainingsplan',
   planText: [
@@ -1281,15 +1283,16 @@ export const rules = {
   badges: (n: number) => `${n} Abzeichen warten auf dich.`,
   counter: 'Kamera-Zähler',
   counterText: [
-    'Oben gestreckt ab 155°, unten gültig bis 100° Ellbogenwinkel (einstellbar).',
+    'Oben gestreckt ab 155° Ellbogenwinkel. Unten zählt die Tiefe, die du eingestellt hast: Locker bis 125°, Normal bis 115°, Streng bis 100°.',
+    'In der Arena gilt für alle Streng.',
     'Körperlinie im Schnitt mindestens 160°.',
-    'Eine Wiederholung dauert 0,6 bis 8 Sekunden.',
+    'Eine Wiederholung dauert 0,45 bis 8 Sekunden.',
   ],
 };
 
 export const info = {
   title: 'Infos und Lizenzen',
-  about: 'Stahlkörper ist eine freie Web-App ohne Werbung und Tracking. Ein Konto mit Sync-Server ist freiwillig, ohne Konto bleibt alles auf dem Gerät. Der Quelltext steht unter der MIT-Lizenz.',
+  about: 'Stahlkörper ist eine freie Web-App ohne Werbung und Tracking. Ein Konto mit Sync-Server ist freiwillig, ohne Konto bleiben deine Daten auf dem Gerät. Der Quelltext steht unter der MIT-Lizenz.',
   source: 'Quelltext auf GitHub',
   medicalTitle: 'Gesundheit',
   medical:
@@ -1299,12 +1302,14 @@ export const info = {
   dataTitle: 'Datenquellen',
   off: 'Produktdaten: Open Food Facts, Open Database License (ODbL).',
   foods: 'Basisdatenbank: Max Rubner-Institut, Bundeslebensmittelschlüssel (BLS) 4.0, Lizenz CC BY 4.0, DOI 10.25826/Data20251217-134202-0. Auswahl und Kurznamen von Stahlkörper, Nährwerte gerundet. Portionsgrößen sind grobe Richtwerte.',
-  poses: 'Die Übungsfigur ist selbst gezeichnet und ersetzt keine Anleitung durch eine Fachperson.',
+  poses: 'Der Körper der 3D-Übungsfigur stammt aus MakeHuman (CC0), die Bewegungen sind selbst gebaut. Sie ersetzt keine Anleitung durch eine Fachperson.',
+  art: 'Die Porträts der Bots und die Bilder der Bosse sind mit KI erzeugt. Die Bots sind erfunden, keine echten Menschen.',
   map: 'Karten bei Läufen: © OpenStreetMap-Mitwirkende. Die Kartendaten stehen unter der Open Database License (ODbL).',
   libsTitle: 'Verwendete Bausteine',
   licenseTexts: 'Alle Lizenztexte',
   libs: [
     'Preact und Signals (MIT)',
+    'three.js (MIT)',
     'Dexie (Apache 2.0)',
     'Vite und vite-plugin-pwa, Workbox (MIT)',
     'MediaPipe Tasks Vision und Pose Landmarker (Apache 2.0)',
@@ -1313,11 +1318,16 @@ export const info = {
     'Schriften Barlow und Barlow Condensed (SIL Open Font License)',
   ],
   cameraTitle: 'Was die Kamera kann und nicht kann',
-  cameraCan: ['Wiederholungen seitlich zählen', 'Tiefe, Streckung und Körperlinie prüfen', 'Ohne Internet arbeiten (nach dem ersten Laden)'],
+  cameraCan: [
+    'Liegestütze zählen: von der Seite am genauesten, auch von vorne oder hinten',
+    'Tiefe, Streckung und Körperlinie prüfen',
+    'Viele weitere Übungen mitzählen und Tipps zur Haltung geben',
+    'Ohne Internet arbeiten (nach dem ersten Laden)',
+  ],
   cameraCannot: [
     'Bei schlechtem Licht oder Gegenlicht sicher zählen',
     'Mit weiter Kleidung, Decke oder Möbeln vor dem Körper genau messen',
-    'Von vorn oder schräg von hinten zuverlässig arbeiten',
+    'Schräg von der Seite zuverlässig arbeiten',
     'Lange Haare vor dem Gesicht und hohe Teppiche stören die Kopf- und Handerkennung',
   ],
 };
@@ -1326,21 +1336,25 @@ export const privacy = {
   title: 'Datenschutz',
   short: 'Deine Daten bleiben auf diesem Gerät, solange du kein Konto anlegst.',
   points: [
-    ['Speicher', 'Training, Essen, Körperwerte und Einstellungen liegen in der Datenbank deines Browsers. Ohne Konto gibt es keinen Server.'],
+    ['Speicher', 'Training, Essen, Körperwerte, Arena und Einstellungen liegen in der Datenbank deines Browsers. Ohne Konto liegt nichts davon auf einem Server.'],
     [
       'Konto (freiwillig)',
-      'Name und Code werden auf dem Handy in zwei Schlüssel umgerechnet und verlassen es nie. Deine Daten werden auf dem Handy mit AES-256 verschlüsselt, bevor sie zum Sync-Server gehen. Der Server sieht eine lange Adresse, die Größe und die Zeit des Speicherns, aber keinen Inhalt. Wer deinen Namen und Code errät, kann die Daten lesen: nimm einen langen Code.',
+      'Name und Code werden auf dem Handy in zwei Schlüssel umgerechnet und verlassen es nie. Deine Daten werden auf dem Handy mit AES-256 verschlüsselt, bevor sie zum Sync-Server gehen. Der Server sieht eine lange Adresse, die Größe und die Zeit des Speicherns, aber keinen Inhalt. Wer deinen Namen und Code errät, kann die Daten lesen. Nimm also einen langen Code.',
     ],
-    ['Kamera', 'Die Bilder werden nur im Arbeitsspeicher ausgewertet. Nichts wird gespeichert oder gesendet.'],
+    [
+      'Arena',
+      'Ohne Konto bleiben alle Kämpfe auf dem Handy. Mit Konto gehen an den Arena-Server: dein Spitzname, Elo und Ergebnisse (auch gegen Bots), die Zeitpunkte deiner Wiederholungen im Kampf und, wenn die Wochenliga an ist, wie viele Liegestütze du in der Woche gemacht hast. Andere sehen in Rangliste und Liga nur deinen Spitznamen mit Elo oder Liegestütz-Zahl, nie deinen Namen oder dein Kamerabild.',
+    ],
+    ['Kamera', 'Die Bilder werden nur im Arbeitsspeicher ausgewertet. Es wird kein Bild und kein Video gespeichert oder gesendet.'],
     ['Standort', 'Wird nur während einer Aufzeichnung gelesen und bleibt auf dem Gerät.'],
     [
       'Produktsuche',
-      'Beim Scannen oder Online-Suchen gehen nur die Barcode-Nummer oder deine Suchwörter an world.openfoodfacts.org. Dabei sieht der Dienst wie jede Webseite deine IP-Adresse.',
+      'Beim Scannen oder Online-Suchen gehen nur die Barcode-Nummer oder deine Suchwörter an Open Food Facts (world. und de.openfoodfacts.org), von dort kommt auch ein Produktfoto. Dabei sieht der Dienst wie jede Webseite deine IP-Adresse.',
     ],
     ['Karten', 'Bei Läufen lädt die App Kartenbilder von openstreetmap.org. Der Dienst sieht dabei deine IP-Adresse und den ungefähren Kartenausschnitt, aber nicht deine Strecke. In den Einstellungen kannst du die Karte abschalten, dann wird nichts geladen.'],
     ['Hosting', 'Die App-Dateien kommen von GitHub Pages. GitHub protokolliert dabei wie üblich Zugriffe.'],
     ['Tracking', 'Es gibt keine Analyse-, Werbe- oder Statistikdienste. Eine Sicherheitsregel im Browser blockiert alle anderen Verbindungen.'],
-    ['Löschen', 'Unter Einstellungen kannst du alles löschen oder als Datei mitnehmen.'],
+    ['Löschen', 'Unter Einstellungen kannst du alle Daten auf diesem Gerät löschen oder als Datei mitnehmen. Was schon im Konto oder in der Arena auf dem Server liegt, bleibt dabei dort.'],
   ] as [string, string][],
 };
 
@@ -1366,14 +1380,12 @@ export const update = {
   offlineReady: 'Bereit für den Betrieb ohne Internet.',
   whatsNew: 'Neu in dieser Version',
   notes: [
-    'Konto anlegen ist robuster und sagt, woran es liegt, wenn etwas nicht klappt.',
-    'Eigene Stimme aufnehmen überarbeitet, und deine Musik soll besser weiterlaufen.',
-    'Barcodes: Getränke in Millilitern, schnelle Mengen, fehlende Produkte selbst anlegen.',
-    'Beim Laufen zeigt die Karte Straßen und Wälder.',
-    'Tagesziele passen sich an Alter, Gewicht und deinen Fortschritt an.',
-    'Schmiede und Funken sehen neu aus.',
-    'Übungen direkt starten, mit Kamera-Tipps zur Haltung.',
-    'Die Arena mit Duellen und Bossen kommt mit dem nächsten Update.',
+    'Die Arena ist da: Duelle gegen Spieler oder Bots, 30 Stufen mit 8 Bossen, Rang, Wochenliga und Weltrangliste.',
+    'Die Stahl-Bilanz ist viel größer und lässt sich als Karte teilen.',
+    'Neue Funken-Münze und neue Hintergründe für Schmiede, Arena und Bilanz.',
+    'Viele Stellen aufgeräumt, an denen sich die App widersprochen hat.',
+    'Vier Level-Namen heißen jetzt anders, damit sie nicht mit den Rängen verwechselt werden.',
+    'Die Qualitätsnote deiner Wiederholungen ist fairer. Gezählt wird genau wie vorher.',
   ],
 };
 
@@ -1387,62 +1399,11 @@ export const share = {
   minutes: 'Minuten',
 };
 
-const massThings: Record<string, [string, string]> = {
-  cat: ['eine Hauskatze', 'Hauskatzen'],
-  dog: ['ein großer Hund', 'große Hunde'],
-  piano: ['ein Klavier', 'Klaviere'],
-  horse: ['ein Pferd', 'Pferde'],
-  car: ['ein Kleinwagen', 'Kleinwagen'],
-  elephant: ['ein Elefant', 'Elefanten'],
-  bus: ['ein Linienbus', 'Linienbusse'],
-  loco: ['eine Lokomotive', 'Lokomotiven'],
-  whale: ['ein Blauwal', 'Blauwale'],
-};
-const heightThings: Record<string, string> = {
-  giraffe: 'eine Giraffe',
-  house: 'ein Haus',
-  dom: 'der Kölner Dom',
-  tower: 'der Berliner Fernsehturm',
-  zugspitze: 'die Zugspitze',
-  everest: 'der Mount Everest',
-};
-
-export const story = {
-  open: 'Deine Stahl-Bilanz ansehen',
-  title: 'Stahl-Bilanz',
-  since: (day: string) => `Seit dem ${day}`,
-  intro: 'Mal sehen, was du geschmiedet hast.',
-  next: 'Weiter',
-  reps: 'Liegestütze insgesamt',
-  mass: 'So viel hast du dabei weggedrückt',
-  massCompare: (value: number, shown: string, id: string) => {
-    const [one, many] = massThings[id]!;
-    return value < 1.05 ? `So viel wie ${one} wiegt.` : `So viel wie ${shown} ${many} wiegen.`;
-  },
-  massNote: (kg: string, assumed: boolean) =>
-    assumed ? `Geschätzt mit angenommenen ${kg} kg Körpergewicht.` : `Geschätzt mit deinem Gewicht von ${kg} kg.`,
-  height: 'Zusammengerechnet hochgedrückt',
-  heightCompare: (value: number, shown: string, id: string) =>
-    value < 1.05 ? `So hoch wie ${heightThings[id]}.` : `${shown}-mal so hoch wie ${heightThings[id]}.`,
-  heightNote: 'Gerechnet mit 30 cm pro Wiederholung.',
-  cardio: 'Ausdauer',
-  laps: (n: string) => `Das sind ${n} Runden auf dem Sportplatz.`,
-  minutes: (n: string) => `${n} Minuten in Bewegung`,
-  streak: 'Deine längste Serie',
-  streakDays: (n: number) => (n === 1 ? 'Tag am Stück' : 'Tage am Stück'),
-  badges: (n: number, level: number) => `${n} Abzeichen, Level ${level}`,
-  end: 'Weiter schmieden.',
-  endSub: 'Beim nächsten Mal sind die Zahlen größer.',
-  record: 'Dein Rekord:',
-  share: 'Rekordbild teilen',
-};
-
-
 /** Account with name and code, kept in step with the sync server. */
 export const account = {
   title: 'Konto',
   intro:
-    'Mit Name und Code sind deine Daten auf jedem Gerät da und sichern sich von selbst. Alles wird auf deinem Handy verschlüsselt, bevor es das Handy verlässt: der Server sieht nur Zeichensalat.',
+    'Mit Name und Code sind deine Daten auf jedem Gerät da und sichern sich von selbst. Alles wird auf deinem Handy verschlüsselt, bevor es das Handy verlässt. Der Server sieht nur Zeichensalat.',
   login: 'Anmelden',
   create: 'Neues Konto',
   haveAccount: 'Schon ein Konto?',
@@ -1455,7 +1416,7 @@ export const account = {
   suggest: 'Code vorschlagen',
   strength: ['Zu leicht zu erraten. Nimm mehr Zeichen oder mische Buchstaben und Zahlen.', 'Geht in Ordnung.', 'Stark.'],
   lostWarning:
-    'Schreib dir Name und Code auf. Wer beides vergisst, kommt nicht mehr an die Daten: der Server kann sie nicht lesen und nicht zurücksetzen. Die Sicherungsdatei bleibt der Notfallweg.',
+    'Schreib dir Name und Code auf. Wer beides vergisst, kommt nicht mehr an die Daten, denn der Server kann sie nicht lesen und nicht zurücksetzen. Die Sicherungsdatei bleibt der Notfallweg.',
   submitLogin: 'Anmelden',
   submitCreate: 'Konto anlegen',
   working: 'Einen Moment …',
@@ -1484,7 +1445,7 @@ export const account = {
   logoutTitle: 'Abmelden?',
   logoutText: 'Deine Daten bleiben auf diesem Gerät und im Konto. Zum Wiedereinloggen brauchst du Name und Code.',
   server: 'Server-Adresse',
-  serverHint: 'Kommt aus der Einrichtung (Ordner „server“ im Projekt). Gilt nur für dieses Gerät.',
+  serverHint: 'Ist schon eingebaut, hier musst du nichts ändern.',
   serverMissing: 'Der Sync-Server ist noch nicht eingerichtet. Bis dahin bleiben die Daten nur auf diesem Gerät (die Sicherungsdatei geht trotzdem).',
   mergeNote: 'Hast du auf diesem Gerät schon Daten, werden sie mit denen aus dem Konto zusammengelegt. Nichts geht verloren.',
 };

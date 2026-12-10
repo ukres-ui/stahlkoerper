@@ -4,7 +4,7 @@ import { appData, derived, profile } from '../../data/store';
 import { addDays, diffDays, lastDays, weekStart } from '../../domain/dates';
 import { exercise, type Muscle } from '../../domain/exercises';
 import { paceSecPerKm } from '../../domain/energy';
-import { energyTargets, sumEntries } from '../../domain/nutrition';
+import { sumEntries } from '../../domain/nutrition';
 import type { DayKey } from '../../domain/types';
 import { mean, sum } from '../../domain/util';
 import { progress as text, xpReason } from '../../i18n/de';
@@ -135,7 +135,8 @@ export function ChartsTab() {
     });
 
   const foodDays = lastDays(today, range === '28' ? 28 : 30).map((day) => ({ day, total: sumEntries(data.food.filter((e) => e.day === day)) }));
-  const targets = energyTargets(p);
+  // The same goals as on the home and food screens; no calorie line for minors.
+  const calorieGoal = d.goals.energy.minor ? undefined : d.goals.energy.kcal;
 
   const quality: Point[] = data.sets
     .filter((s) => s.source === 'camera' && s.quality !== undefined && s.day >= from)
@@ -174,13 +175,13 @@ export function ChartsTab() {
           <BarChart
             title={text.kcal}
             hint={text.chartEmptyHint.food}
-            goal={targets.kcal}
+            goal={calorieGoal}
             bars={foodDays.map((f) => ({ label: dayMonth(f.day), value: f.total.kcal, text: kcal(f.total.kcal) }))}
           />
           <BarChart
             title={text.proteinDay}
             hint={text.chartEmptyHint.food}
-            goal={targets.protein}
+            goal={d.goals.proteinG}
             bars={foodDays.map((f) => ({ label: dayMonth(f.day), value: f.total.protein, text: `${num(f.total.protein)} g` }))}
           />
         </>

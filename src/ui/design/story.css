@@ -1,0 +1,983 @@
+/* Stahl-Bilanz: the story, its chapters and the invitation on the progress page. */
+
+@keyframes bz-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes bz-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-140px) rotate(-9deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(5px) rotate(1deg);
+  }
+}
+@keyframes bz-stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.1) rotate(-14deg);
+  }
+}
+@keyframes bz-forge {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.82) rotate(-5deg);
+  }
+}
+@keyframes bz-flicker {
+  0%,
+  100% {
+    transform: scale(1, 1) skewX(0);
+  }
+  30% {
+    transform: scale(0.97, 1.05) skewX(-2deg);
+  }
+  65% {
+    transform: scale(1.03, 0.96) skewX(2deg);
+  }
+}
+@keyframes bz-run {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes bz-run-head {
+  to {
+    stroke-dashoffset: -122;
+  }
+}
+@keyframes bz-ring {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes bz-rise-rail {
+  from {
+    transform: translateY(var(--rise));
+  }
+}
+@keyframes bz-fall {
+  from {
+    opacity: 0;
+    transform: translateY(-260px) rotate(-200deg);
+  }
+  15% {
+    opacity: 1;
+  }
+}
+@keyframes bz-float {
+  50% {
+    transform: translateY(-9px);
+  }
+}
+@keyframes bz-zoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.09);
+  }
+}
+@keyframes bz-glint {
+  0%,
+  45%,
+  100% {
+    opacity: 0.25;
+  }
+  12% {
+    opacity: 1;
+  }
+}
+
+/* ---------- The stage ---------- */
+.bz {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: calc(var(--safe-top) + 12px) 16px calc(var(--safe-bottom) + 18px);
+  background: var(--bg-deep);
+  color: var(--text);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  animation: fade-in var(--t-base) var(--ease) backwards;
+}
+/* The story always plays at night, so the pictures and the glow work in the light look too. */
+:root[data-theme='light'] .bz {
+  color-scheme: dark;
+  --bg: #0f1319;
+  --bg-deep: #0a0d12;
+  --surface: #181e27;
+  --raised: #222b37;
+  --line: #2d3745;
+  --line-strong: #3d4a5c;
+  --text: #eef2f7;
+  --muted: #9eabbc;
+  --accent-hot: #ffa15c;
+  --steel: #74b4ec;
+  --steel-dim: #3b5f80;
+  --gold: #f2c14e;
+  --silver: #c3cedb;
+  --bronze: #d08a55;
+  --heat-0: #1d2531;
+  --heat-1: #5a2c1f;
+  --heat-2: #94401f;
+  --heat-3: #d1541f;
+  --heat-4: #ff8a4d;
+  --plate-hi: #3a4658;
+  --plate-lo: #1c232d;
+}
+/* A bought accent colour stays; the standard one takes its night shade. */
+:root[data-theme='light']:not([data-accent]) .bz {
+  --accent: #ff6b3d;
+  --on-accent: #17100d;
+}
+.bz.tone-ember {
+  background: radial-gradient(130% 75% at 50% 108%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 70%), var(--bg-deep);
+}
+.bz.tone-steel {
+  background: radial-gradient(120% 70% at 10% -5%, color-mix(in srgb, var(--steel) 32%, transparent), transparent 70%), var(--bg-deep);
+}
+.bz.tone-gold {
+  background: radial-gradient(120% 70% at 90% 8%, color-mix(in srgb, var(--gold) 26%, transparent), transparent 70%),
+    radial-gradient(100% 60% at 20% 110%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%), var(--bg-deep);
+}
+
+/* Background picture under a veil that keeps the words readable. */
+.bz-pic {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--t-slow) var(--ease);
+}
+.bz-pic.on {
+  opacity: 1;
+}
+.bz-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bz-pic::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(8 10 15 / 0.82), rgb(8 10 15 / 0.58) 32%, rgb(8 10 15 / 0.72) 62%, rgb(8 10 15 / 0.93));
+}
+.bz .bz-pic img {
+  animation: bz-zoom 12s ease-out both;
+}
+
+.bz-bars {
+  position: relative;
+  display: flex;
+  gap: 3px;
+}
+.bz-bars i {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.bz-bars b {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.bz-bars i.done b {
+  transform: scaleX(1);
+}
+.bz-bars i.now b {
+  animation: bz-fill 6s linear forwards;
+}
+.bz-tap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bz-close {
+  position: relative;
+  align-self: flex-end;
+  margin-top: var(--sp-1);
+}
+.bz-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  /* Taps fall through to the layer that turns the pages. */
+  pointer-events: none;
+}
+.bz.held .bz-body *,
+.bz.held .bz-bars b,
+.bz.held .bz-pic img {
+  animation-play-state: paused !important;
+}
+
+/* ---------- A chapter ---------- */
+.bz-slide {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 10px;
+  width: 100%;
+  max-width: 480px;
+  min-width: 0;
+  margin: 0 auto;
+  text-align: center;
+}
+.bz-slide > * {
+  flex-shrink: 0;
+  animation: rise-in var(--t-slow) var(--ease-out) backwards;
+}
+.bz-body.back .bz-slide > * {
+  animation-name: fade-in;
+}
+.bz-slide > :nth-child(2) {
+  animation-delay: 90ms;
+}
+.bz-slide > :nth-child(3) {
+  animation-delay: 200ms;
+}
+.bz-slide > :nth-child(4) {
+  animation-delay: 320ms;
+}
+.bz-slide > :nth-child(n + 5) {
+  animation-delay: 450ms;
+}
+.bz-head {
+  max-width: 340px;
+  font-size: 2rem;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.bz-title {
+  font-size: 3.5rem;
+  line-height: 1;
+}
+.bz-intro .bz-title {
+  margin-bottom: var(--sp-4);
+}
+.bz-mega {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 26vw, 7.5rem);
+  font-weight: 700;
+  line-height: 0.92;
+  text-shadow: 0 0 34px color-mix(in srgb, var(--accent) 48%, transparent);
+}
+.bz-mega small {
+  font-size: 0.36em;
+  color: var(--muted);
+  text-shadow: none;
+}
+.bz-name {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.bz-lead {
+  max-width: 330px;
+  font-size: var(--fs-l);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.bz-next {
+  max-width: 330px;
+  color: var(--accent-hot);
+  font-weight: 600;
+  text-wrap: balance;
+}
+.bz-sub {
+  color: var(--muted);
+  font-size: var(--fs-s);
+}
+.bz-foot {
+  max-width: 320px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.bz-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 340px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  font-size: var(--fs-m);
+}
+.bz-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: min(320px, 100%);
+  pointer-events: auto;
+}
+
+/* ---------- Scenes ---------- */
+.bz-scene {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.bz-athlete {
+  max-width: 100%;
+  max-height: 30vh;
+  fill: none;
+  stroke-linecap: round;
+}
+.bz-athlete .limb {
+  stroke: #a9b8cb;
+}
+.bz-athlete .hot {
+  stroke: var(--accent);
+}
+.bz-athlete .skull {
+  fill: #c9d5e4;
+}
+.bz-athlete .floor {
+  stroke: var(--line-strong);
+  stroke-width: 0.025;
+}
+.bz-stage {
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 40%, transparent));
+}
+
+.bz-pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 150px;
+  justify-content: flex-end;
+  color: var(--steel);
+}
+.bz-pile-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px 8px;
+  margin: 0 auto;
+}
+.bz-drop {
+  display: flex;
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.5));
+  animation: bz-drop 520ms var(--ease-out) backwards;
+}
+.bz-part {
+  position: relative;
+}
+.bz-part > svg {
+  opacity: 0.2;
+}
+.bz-part > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.bz-height {
+  width: min(360px, 100%);
+  max-height: 33vh;
+  overflow: visible;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.bz-height .bz-goal {
+  fill: var(--steel-dim);
+  color: var(--steel-dim);
+}
+.bz-height .ground {
+  stroke: var(--line-strong);
+  stroke-width: 2;
+}
+.bz-height .goal-name {
+  fill: var(--muted);
+  font-size: 15px;
+}
+.bz-height .rail {
+  fill: var(--accent);
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow-y 1600ms var(--ease) 300ms backwards;
+}
+.bz-height .mark {
+  animation: bz-rise-rail 1600ms var(--ease) 300ms backwards;
+}
+.bz-height .mark line {
+  stroke: var(--accent-hot);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 5;
+}
+.bz-height .mark circle {
+  fill: var(--accent-hot);
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+.bz-height .mark text {
+  fill: var(--text);
+  font-size: 19px;
+  paint-order: stroke;
+  stroke: var(--bg-deep);
+  stroke-width: 4px;
+}
+
+.bz-ring {
+  position: relative;
+  max-width: 100%;
+}
+.bz-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.bz-ring-fill {
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 0 5px currentColor);
+  animation: bz-ring 1600ms var(--ease) 150ms backwards;
+}
+.bz-ring-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.bz-time {
+  font-size: clamp(3.5rem, 20vw, 6rem);
+}
+
+.bz-days,
+.bz-months,
+.bz-medals,
+.bz-bosses {
+  margin-inline: auto;
+}
+.bz-chart + .bz-foot {
+  margin-top: -4px;
+}
+.bz-slide .bz-chart {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 6px;
+  width: min(340px, 100%);
+  height: min(230px, 27vh);
+}
+.bz-slide .bz-chart > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+  min-width: 0;
+  color: var(--muted);
+}
+.bz-slide .bz-chart > span i {
+  flex: none;
+  width: 100%;
+  max-width: 30px;
+  /* The room above and below belongs to the trophy and the date. */
+  height: max(4px, calc((100% - 50px) * var(--h)));
+  border-radius: 6px 6px 2px 2px;
+  background: var(--line-strong);
+  transform-origin: bottom;
+  animation: grow-y 700ms var(--ease-out) backwards;
+}
+.bz-slide .bz-chart > span.best {
+  color: var(--gold);
+}
+.bz-slide .bz-chart > span.best i {
+  background: linear-gradient(var(--gold), var(--accent));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 55%, transparent);
+}
+.bz-chart small {
+  font-size: 11px;
+}
+
+.bz-fire {
+  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--accent) 65%, transparent));
+}
+.bz-flame {
+  display: block;
+  transform-origin: 50% 100%;
+  animation: bz-flicker 1.7s ease-in-out infinite;
+}
+.bz-days {
+  display: grid;
+  grid-template-columns: repeat(7, 22px);
+  gap: 5px;
+  justify-content: center;
+}
+.bz-days i {
+  height: 22px;
+  border-radius: 6px;
+  background: var(--raised);
+  animation: pop-in 320ms var(--ease-impact) backwards;
+}
+.bz-days i.on {
+  background: var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.bz-days i.later {
+  background: transparent;
+  border: 1px dashed var(--line-strong);
+}
+.bz-days i.today {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.bz-track {
+  position: relative;
+  width: min(340px, 100%);
+}
+.bz-track svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.bz-track rect {
+  fill: none;
+}
+.bz-track .lane {
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+.bz-track .trail {
+  stroke: var(--steel);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 22 78;
+  stroke-dashoffset: 0;
+  opacity: 0.75;
+  animation: bz-run 3.2s linear infinite;
+}
+.bz-track .runner {
+  stroke: var(--text);
+  stroke-width: 14;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 99.9;
+  stroke-dashoffset: -22;
+  filter: drop-shadow(0 0 8px var(--steel));
+  animation: bz-run-head 3.2s linear infinite;
+}
+.bz-track-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.bz-big {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  line-height: 1;
+}
+.bz-pair {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-6);
+}
+.bz-pair p {
+  display: flex;
+  flex-direction: column;
+}
+.bz-pair b {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+}
+.bz-pair span {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.bz-muscles .muscle-map {
+  width: min(330px, 100%);
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: 0;
+}
+.bz-muscles .muscle-map figcaption,
+.bz-muscles .muscle-map > p {
+  display: none;
+}
+.bz-muscles .muscle-map svg {
+  width: 100%;
+  max-height: 40vh;
+}
+
+.bz-months {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  width: min(340px, 100%);
+  text-align: left;
+}
+.bz-month h3 {
+  margin-bottom: 4px;
+  font-family: var(--font-body);
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+.bz-month-row {
+  display: grid;
+  grid-template-columns: 34px 1fr 52px;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.bz-month-row i {
+  height: 18px;
+}
+.bz-month-row b {
+  display: block;
+  height: 100%;
+  border-radius: 2px 7px 7px 2px;
+  background: var(--steel-dim);
+  transform-origin: left;
+  animation: grow-x 900ms var(--ease-out) backwards;
+}
+.bz-month-row em {
+  font-family: var(--font-display);
+  font-size: var(--fs-l);
+  font-style: normal;
+  font-weight: 700;
+  text-align: right;
+}
+.bz-month-row.now {
+  color: var(--text);
+}
+.bz-month-row.now b {
+  background: linear-gradient(90deg, var(--accent), var(--accent-hot));
+}
+
+.bz-hex {
+  position: relative;
+  width: 150px;
+  height: 162px;
+  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--accent) 55%, transparent));
+}
+.bz-slide > .bz-hex {
+  animation: bz-stamp 620ms var(--ease-impact) 120ms backwards;
+}
+.bz-hex svg {
+  width: 100%;
+  height: 100%;
+}
+.bz-hex .rim {
+  fill: var(--accent);
+}
+.bz-hex .core {
+  fill: var(--surface);
+}
+.bz-hex b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 4.75rem;
+}
+.bz-xp {
+  width: min(300px, 100%);
+}
+.bz-xp .meter i {
+  animation: grow-x 1400ms var(--ease) 500ms backwards;
+}
+
+.bz-medals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 104px));
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.bz-medals span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  animation: bz-stamp 460ms var(--ease-impact) backwards;
+}
+.bz-medals .badge-art {
+  width: min(86px, 9.5vh);
+  height: auto;
+}
+.bz-medals small {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bz-coins {
+  position: relative;
+  width: min(340px, 100%);
+  height: min(220px, 27vh);
+}
+.bz-rain {
+  position: absolute;
+  bottom: 0;
+  animation: bz-fall 900ms var(--ease-in) backwards;
+}
+.bz-rain:nth-child(3n) {
+  bottom: 16px;
+}
+.bz-rain:nth-child(4n) {
+  bottom: 30px;
+}
+.bz-coin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -58%;
+  filter: drop-shadow(0 0 30px rgb(255 150 60 / 0.65));
+  animation: bz-float 3s ease-in-out infinite;
+}
+
+.bz-crest {
+  padding: 14px 0 4px;
+  filter: drop-shadow(0 0 28px color-mix(in srgb, var(--steel) 40%, transparent));
+}
+.bz-slide > .bz-crest {
+  animation: bz-stamp 700ms var(--ease-impact) 150ms backwards;
+}
+
+.bz-bosses {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 8px;
+  width: min(360px, 100%);
+}
+.bz-bosses span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  animation: bz-stamp 460ms var(--ease-impact) backwards;
+}
+.bz-bosses img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 14px;
+  background: var(--raised);
+  border: 2px solid var(--line);
+}
+.bz-bosses .beaten img {
+  border-color: var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.bz-bosses .open img {
+  filter: brightness(0.12) saturate(0);
+}
+.bz-bosses small {
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.bz-bosses .beaten small {
+  color: var(--text);
+}
+
+.bz-climb {
+  width: min(360px, 100%);
+}
+.bz-almost {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+  padding: 8px 16px 8px 8px;
+  border-radius: var(--r-panel);
+  background: color-mix(in srgb, var(--raised) 82%, transparent);
+  text-align: left;
+}
+.bz-almost p {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs-s);
+}
+.bz-almost span {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.bz-end {
+  gap: var(--sp-3);
+}
+.bz-card {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 120px;
+}
+.bz-slide > .bz-card {
+  animation: bz-forge 700ms var(--ease-impact) 150ms backwards;
+}
+.bz-card canvas {
+  max-width: 100%;
+  max-height: min(500px, calc(100vh - 300px));
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* ---------- For new users ---------- */
+.bz-cold {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.55;
+}
+.bz-soon {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(340px, 100%);
+  padding: 0;
+  margin: 0 0 var(--sp-3);
+  list-style: none;
+  text-align: left;
+}
+.bz-soon li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 12px 14px;
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--raised) 85%, transparent);
+  color: var(--muted);
+  animation: rise-in var(--t-slow) var(--ease-out) backwards;
+}
+.bz-soon li span {
+  color: var(--text);
+  font-size: var(--fs-s);
+}
+.bz-soon svg {
+  flex-shrink: 0;
+}
+
+/* ---------- Invitation on the progress page ---------- */
+.bz-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 116px;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 28px 14px 18px 16px;
+  background: radial-gradient(110% 160% at 0% 110%, rgb(255 107 61 / 0.55), transparent 62%), #181e27;
+  color: #eef2f7;
+  text-align: left;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  transition: transform var(--t-quick) var(--ease);
+}
+.bz-entry:active {
+  transform: scale(0.98);
+}
+.bz-entry:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+.bz-entry > :not(.bz-pic) {
+  position: relative;
+}
+.bz-entry > .bz-entry-bars {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  left: var(--cut);
+  display: flex;
+  gap: 4px;
+}
+.bz-entry-bars i {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: #ffa15c;
+  opacity: 0.25;
+  animation: bz-glint 2.7s linear infinite;
+}
+.bz-entry-flame {
+  filter: drop-shadow(0 0 14px rgb(255 107 61 / 0.8));
+}
+.bz-entry-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.bz-entry-words b {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.05;
+}
+.bz-entry-words span {
+  color: #c3cedb;
+  font-size: var(--fs-xs);
+}
+.bz-entry-go {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bz *,
+  .bz-entry * {
+    animation-delay: 0ms !important;
+  }
+}
+:root[data-motion='reduced'] .bz *,
+:root[data-motion='reduced'] .bz-entry * {
+  animation-delay: 0ms !important;
+}

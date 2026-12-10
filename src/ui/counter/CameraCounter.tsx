@@ -194,6 +194,8 @@ export function CameraCounter({
         });
         if (cancelled || !video.current) return;
         if (stageRef.current === 'loading') setStage('setup');
+        // Arena only: highest elbow angle since the last repetition (see below).
+        let lockout = 0;
         stop = frameLoop(video.current, (t) => {
           const el = video.current;
           const c = counter.current!;
@@ -231,20 +233,26 @@ export function CameraCounter({
           const current = stageRef.current;
 
           if (current === 'setup' || current === 'counting') {
-            for (const event of c.update(t, m)) {
+            const events = c.update(t, m);
+            if (current === 'counting' && arenaRef.current && c.current) lockout = Math.max(lockout, c.current.elbow);
+            for (const event of events) {
               if (event.type === 'ready' && current === 'setup') {
                 setStage(arenaRef.current ? 'armed' : 'countdown');
                 arenaRef.current?.onReady();
               }
               if (current !== 'counting') continue;
               if (event.type === 'repCompleted') {
+                // The counter reads the top angle while the arm is already bending again, so a full lockout
+                // arrives some 20 degrees short and "very clean" would never happen in a fight.
+                const rep = arenaRef.current ? { ...event.rep, topElbow: Math.max(event.rep.topElbow, Math.round(lockout)) } : event.rep;
+                lockout = 0;
                 if (event.rep.valid) {
                   flashAt = t;
                   setCount(event.validCount);
                   sounds.rep(event.validCount);
                   haptics.rep();
                   speak(String(event.validCount), { interrupt: true, rate: 1.35, priority: 'count' });
-                  arenaRef.current?.onRep(event.rep);
+                  arenaRef.current?.onRep(rep);
                   if (calibration && event.validCount >= CALIBRATION_REPS) finishRef.current();
                   if (!calibration && target && event.validCount === target) {
                     sounds.success();

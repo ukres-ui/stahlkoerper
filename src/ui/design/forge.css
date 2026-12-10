@@ -21,12 +21,12 @@
   flex: none;
   filter: drop-shadow(0 0 5px rgb(255 138 61 / 0.45));
 }
-.glut-coin-glow {
+.funken-coin .glut-coin {
   animation: glut-glimmer 3.4s ease-in-out infinite;
 }
 @keyframes glut-glimmer {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 0.95; }
+  0%, 100% { filter: drop-shadow(0 0 3px rgb(255 138 61 / 0.35)); }
+  50% { filter: drop-shadow(0 0 8px rgb(255 170 80 / 0.75)); }
 }
 
 .funken-counter {
@@ -776,14 +776,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fs-embers circle, .glut-coin-glow, .fs-flame-a, .fs-flame-b, .fs-fireglow, .fs-hot, .heat-bar li.now i,
+  .fs-embers circle, .funken-coin .glut-coin, .fs-flame-a, .fs-flame-b, .fs-fireglow, .fs-hot, .heat-bar li.now i,
   .forge-scene .bit, .forge-scene .fs-rings path, .shelf-row li, .bench-tab svg,
   .funken-counter .funken-coin, .funken-counter .funken-coin::after, .funken-counter .funken-num,
   .forge-stage .fs-hammer, .forge-stage .fs-flash, .forge-stage .forge-scene, .forge-stage .fs-piece, .forge-stage .forge-stamp {
     animation: none !important;
   }
 }
-:root[data-motion='reduced'] :is(.fs-embers circle, .glut-coin-glow, .fs-flame-a, .fs-flame-b, .fs-fireglow, .fs-hot, .heat-bar li.now i, .forge-scene .bit, .forge-scene .fs-rings path, .shelf-row li, .bench-tab svg, .funken-coin, .funken-coin::after, .funken-num, .fs-hammer, .fs-flash, .forge-scene, .fs-piece, .forge-stamp) {
+:root[data-motion='reduced'] :is(.fs-embers circle, .funken-coin .glut-coin, .fs-flame-a, .fs-flame-b, .fs-fireglow, .fs-hot, .heat-bar li.now i, .forge-scene .bit, .forge-scene .fs-rings path, .shelf-row li, .bench-tab svg, .funken-coin, .funken-coin::after, .funken-num, .fs-hammer, .fs-flash, .forge-scene, .fs-piece, .forge-stamp) {
   animation: none !important;
 }
 

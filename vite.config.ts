@@ -54,7 +54,7 @@ export default defineConfig({
       manifest: {
         name: 'Stahlkörper',
         short_name: 'Stahlkörper',
-        description: '100 Liegestütze, Core, Ausdauer und Ernährung. Alle Daten bleiben auf deinem Gerät.',
+        description: '100 Liegestütze, Core, Ausdauer und Ernährung. Ohne Konto bleiben deine Daten auf deinem Gerät.',
         lang: 'de',
         dir: 'ltr',
         display: 'standalone',
@@ -70,7 +70,7 @@ export default defineConfig({
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
         shortcuts: [
-          { name: 'Satz zählen', url: './#/zaehler', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Liegestütze zählen', url: './#/zaehler', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
           { name: 'Training starten', url: './#/training', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
           { name: 'Essen eintragen', url: './#/essen', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
         ],

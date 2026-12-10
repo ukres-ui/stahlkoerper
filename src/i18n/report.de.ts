@@ -128,8 +128,9 @@ export const rep = {
   },
   water: {
     avg: 'Wasser pro Tag, Schnitt',
-    goalDays: 'Tage mit erreichtem Ziel',
+    goalDays: 'Tage mit erreichtem Tagesziel',
     target: (value: string) => `Ziel ${value}`,
+    targetLast: (value: string) => `Ziel zuletzt ${value}`,
     none: 'Kein Wasser eingetragen.',
   },
   body: {
@@ -148,8 +149,8 @@ export const rep = {
     streakNowCurrent: 'Serie aktuell',
     days: (n: number) => plural(n, 'Tag', 'Tage'),
     badges: 'Neue Abzeichen',
-    quests: 'Tagesaufgaben',
-    challenges: 'Wochenaufgaben',
+    quests: 'Tagesquests',
+    challenges: 'Wochen-Herausforderungen',
     bestDay: 'Bester Tag',
     bestDayLine: (day: string, xp: number) => `${day}, ${num(xp)} XP`,
   },
@@ -191,7 +192,7 @@ export const highlightTexts = {
   level: (end: number, gained: number) =>
     gained === 1 ? `Level ${num(end)} erreicht.` : `${num(gained)} Level aufgestiegen, bis Level ${num(end)}.`,
   badges: (n: number) => (n === 1 ? 'Ein neues Abzeichen freigeschaltet.' : `${num(n)} neue Abzeichen freigeschaltet.`),
-  quests: (n: number) => `${plural(n, 'Tagesaufgabe', 'Tagesaufgaben')} erledigt.`,
+  quests: (n: number) => `${plural(n, 'Tagesquest', 'Tagesquests')} erledigt.`,
   weight: (first: number, last: number, delta: number) =>
     `Dein Gewicht ging von ${num(first, 1)} auf ${num(last, 1)} kg (${delta > 0 ? '+' : '−'}${num(Math.abs(delta), 1)} kg).`,
   logging: (days: number, of: number) => `Du hast an ${num(days)} von ${num(of)} Tagen Essen eingetragen.`,
