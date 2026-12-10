@@ -45,7 +45,7 @@ function fakeServer() {
 const row = (id: string, at: number, extra: Record<string, unknown> = {}) => ({ id, createdAt: at, updatedAt: at, ...extra });
 function backup(rows: { sets?: unknown[]; onboarded?: boolean; name?: string }): Backup {
   const tables = emptyTables();
-  tables.profile = [{ ...row('me', 1), name: rows.name ?? 'Philipp', onboardedAt: rows.onboarded === false ? undefined : 5 } as never];
+  tables.profile = [{ ...row('me', 1), name: rows.name ?? 'Alex', onboardedAt: rows.onboarded === false ? undefined : 5 } as never];
   tables.sets = (rows.sets ?? []) as never;
   return { app: 'stahlkoerper', schema: 1, createdAt: 1, tables, flags: {} };
 }
@@ -80,10 +80,10 @@ class Device {
 }
 
 const ITER = 2000; // fast for the check, the app uses 310 000
-const a1 = await deriveIdentity('Philipp  M', 'Gym-App-Stahl-42', ITER);
-const a2 = await deriveIdentity('philipp m', ' gym-app-stahl-42', ITER);
-const b = await deriveIdentity('philipp m', 'Gym-App-Stahl-43', ITER);
-const c = await deriveIdentity('anna', 'Gym-App-Stahl-42', ITER);
+const a1 = await deriveIdentity('Alex  B', 'Beispiel-Code-Eins-42', ITER);
+const a2 = await deriveIdentity('alex b', ' beispiel-code-eins-42', ITER);
+const b = await deriveIdentity('alex b', 'Beispiel-Code-Eins-43', ITER);
+const c = await deriveIdentity('anna', 'Beispiel-Code-Eins-42', ITER);
 check('same name and code on two phones give the same address', a1.id === a2.id && /^[0-9a-f]{64}$/.test(a1.id));
 check('other code or other name give another address', a1.id !== b.id && a1.id !== c.id);
 
@@ -111,10 +111,10 @@ check('code strength', codeStrength('abc') === 0 && codeStrength('Gym-App-42') =
 
 // Round trips
 const server = fakeServer();
-const phone = new Device(backup({ sets: [row('s1', 10), row('s2', 20)], name: 'Philipp' }), server, a1.id, a1.key);
+const phone = new Device(backup({ sets: [row('s1', 10), row('s2', 20)], name: 'Alex' }), server, a1.id, a1.key);
 check('login to nothing says none', (await phone.sync('login')) === 'none');
 check('create saves the first copy', (await phone.sync('create')) === 'created' && server.store.size === 1);
-check('stored copy is not readable', ![...server.store.values()][0]!.value.includes('Philipp'));
+check('stored copy is not readable', ![...server.store.values()][0]!.value.includes('Alex'));
 check('creating the same account again says exists', (await new Device(backup({ onboarded: false }), server, a2.id, a2.key).sync('create')) === 'exists');
 
 const tablet = new Device(backup({ onboarded: false }), server, a2.id, a2.key);
@@ -190,10 +190,10 @@ check('merging identical copies changes nothing', sameData(mergeBackups(x, struc
   const srv = fakeServer();
   const opts = { url: 'https://sync.test', fetchImpl: srv.impl };
   const identity = await recoveryIdentity(key);
-  check('store note', (await storeRecovery(opts, identity, { name: 'Philipp', code: 'Gym-App-42' })) === 'ok' && srv.store.size === 1);
+  check('store note', (await storeRecovery(opts, identity, { name: 'Alex', code: 'Gym-App-42' })) === 'ok' && srv.store.size === 1);
   check('note is not readable on the server', ![...srv.store.values()][0]!.value.includes('Gym'));
   const read = await readRecovery(opts, await recoveryIdentity(key.toLowerCase()));
-  check('key (typed in lower case) gives name and code back', read.result === 'ok' && read.note.name === 'Philipp' && read.note.code === 'Gym-App-42');
+  check('key (typed in lower case) gives name and code back', read.result === 'ok' && read.note.name === 'Alex' && read.note.code === 'Gym-App-42');
   const other = await readRecovery(opts, await recoveryIdentity(newRecoveryKey()));
   check('another key finds nothing', other.result === 'none');
   check('delete removes the note', (await deleteRecovery(opts, identity.id)) === 'ok' && srv.store.size === 0);

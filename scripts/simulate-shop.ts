@@ -98,7 +98,7 @@ check('nothing on both sides stays nothing', mergeShop(undefined, undefined) ===
 
 const profileBackup = (shopState: ShopState, at: number): Backup => {
   const tables = emptyTables();
-  tables.profile = [{ id: 'me', createdAt: 1, updatedAt: at, name: 'Philipp', onboardedAt: 5, shop: shopState } as never];
+  tables.profile = [{ id: 'me', createdAt: 1, updatedAt: at, name: 'Alex', onboardedAt: 5, shop: shopState } as never];
   tables.sets = [{ id: `s${at}`, createdAt: at, updatedAt: at } as never];
   return { app: 'stahlkoerper', schema: 1, createdAt: 1, tables, flags: {} };
 };
