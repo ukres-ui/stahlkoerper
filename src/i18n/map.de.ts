@@ -1,5 +1,13 @@
 /** Texts of the street map under a route. */
 export const map = {
+  nearbyTitle: 'Deine Gegend',
+  nearbyHint: 'Straßen, Wälder und Wege rund um dich.',
+  nearbyShow: 'Karte zeigen',
+  nearbyWait: 'Standort wird gesucht …',
+  nearbyDenied: 'Standort ist gesperrt. Erlaube ihn in den Einstellungen deines Handys.',
+  nearbyNone: 'Die Karte lädt gerade nicht.',
+  nearbyMe: 'Zu mir',
+  nearbyRough: (m: number) => `auf etwa ${m} m genau`,
   credit: '© OpenStreetMap-Mitwirkende',
   creditUrl: 'https://www.openstreetmap.org/copyright',
   label: (km: string) => `Karte mit deiner Strecke, ${km}`,

@@ -3,7 +3,7 @@ import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { arenaProfile, arenaRank, arenaStanding, findBotOpponent } from '../../data/arena';
 import { account, serverConfigured } from '../../data/account';
-import { href } from '../../app/router';
+import { href, openHash } from '../../app/router';
 import { BOTS } from '../../domain/arena/bots';
 import { MATCH_FORMATS, type MatchFormat } from '../../domain/arena/types';
 import { arenaOnline, arenaReachable } from '../../services/arena-net';
@@ -158,7 +158,7 @@ function Opponents({ format }: { format: MatchFormat }) {
           class="ar-alt"
           onClick={(e) => {
             strike(e, 14);
-            location.hash = fightHash({ kind: 'duel', format, opponent: 'bot', botId: findBotOpponent().id });
+            openHash(fightHash({ kind: 'duel', format, opponent: 'bot', botId: findBotOpponent().id }));
           }}
         >
           <Icon name="swap" />

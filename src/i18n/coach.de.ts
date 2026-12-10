@@ -161,6 +161,7 @@ export const coach = {
   /* ---------- exercise school ---------- */
   startDirect: (name: string) => `${name} starten`,
   details: (name: string) => `${name}: Technik`,
+  view3d: '3D ansehen',
   cameraBadge: 'Kamera',
   tapBadge: 'Tippen',
   timerBadge: 'Uhr',

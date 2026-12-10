@@ -4,7 +4,7 @@ import { appData, derived, foods, profile, templates } from '../../data/store';
 import { addFoodEntries, remove, saveBody, saveProfile, saveTemplate } from '../../data/repo';
 import { builtinFoods } from '../../data/builtin-foods';
 import { addDays, lastDays } from '../../domain/dates';
-import { sumEntries, trainingBonus, portion } from '../../domain/nutrition';
+import { sumEntries, trainingBonus, portion, sameMeal } from '../../domain/nutrition';
 import { goals as goalText } from '../../i18n/goals.de';
 import { GoalHint } from '../components/GoalNotes';
 import { mealAt } from '../../domain/food-search';
@@ -143,6 +143,7 @@ function Summary({ day }: { day: DayKey }) {
 function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (open: Open) => void }) {
   const entries = appData.value.food.filter((e) => e.day === day && e.meal === meal);
   const yesterday = appData.value.food.filter((e) => e.day === addDays(day, -1) && e.meal === meal);
+  const saved = templates.value.find((t) => sameMeal(t.items, entries));
   const total = sumEntries(entries);
   const repeating = useRef(false);
 
@@ -191,11 +192,16 @@ function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (op
           {text.repeatYesterday}: {yesterday.map((e) => e.name).join(', ').slice(0, 40)}
         </Button>
       )}
-      {entries.length > 1 && (
-        <Button small variant="quiet" icon="star" onClick={() => onOpen({ kind: 'template', meal })}>
-          {text.saveTemplate}
-        </Button>
-      )}
+      {entries.length > 1 &&
+        (saved ? (
+          <p class="saved-as small muted">
+            <Icon name="check" size={16} /> {text.savedAs(saved.name)}
+          </p>
+        ) : (
+          <Button small variant="quiet" icon="star" onClick={() => onOpen({ kind: 'template', meal })}>
+            {text.saveTemplate}
+          </Button>
+        ))}
     </section>
   );
 }

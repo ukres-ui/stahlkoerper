@@ -12,7 +12,13 @@ const parse = (hash: string): Route => {
   return { path: path || 'heute', params: new URLSearchParams(query) };
 };
 
-export const route = signal<Route>(parse(typeof location === 'undefined' ? '' : location.hash));
+// An installed web app on the iPhone asks for the camera again whenever the address changes (WebKit bug 215884).
+// There the page address stays as it is and the route lives in the history state instead.
+const frozen = typeof navigator !== 'undefined' && (navigator as Navigator & { standalone?: boolean }).standalone === true;
+let current = typeof location === 'undefined' ? '' : location.hash;
+const address = () => (frozen ? current : location.hash);
+
+export const route = signal<Route>(parse(current));
 /** Slide direction of the last tab change. */
 export const direction = signal<'next' | 'prev' | 'none'>('none');
 
@@ -39,12 +45,20 @@ export function setLeaveGuard(fn: Guard | undefined) {
   guard = fn;
 }
 
-async function onHashChange(event: HashChangeEvent) {
+/** Writes a new history entry for a route. */
+function push(hash: string) {
+  if (frozen) {
+    current = hash;
+    history.pushState({ depth: ++depth, hash }, '');
+  } else history.pushState({ depth: ++depth }, '', hash);
+}
+
+async function onChange(oldHash: string) {
   if (ignoreNext) {
     ignoreNext = false;
     return;
   }
-  const target = parse(location.hash);
+  const target = parse(address());
   const samePath = target.path === route.value.path;
   // A detail view (?id=) is a new page even though the path stays.
   const samePage = samePath && target.params.get('id') === route.value.params.get('id');
@@ -52,8 +66,7 @@ async function onHashChange(event: HashChangeEvent) {
     const ask = guard;
     // Put the old address back while the question is open.
     ignoreNext = true;
-    const oldHash = new URL(event.oldURL).hash;
-    history.pushState({ depth: ++depth }, '', oldHash || '#/heute');
+    push(oldHash || '#/heute');
     ignoreNext = false;
     // The target lies right below the entry just pushed, so going back keeps the history clean.
     if (await ask()) {
@@ -71,14 +84,45 @@ async function onHashChange(event: HashChangeEvent) {
 }
 
 export function startRouter() {
-  const known = (history.state as { depth?: number } | null)?.depth;
-  if (known === undefined) history.replaceState({ depth: 0 }, '');
-  else depth = known;
-  window.addEventListener('hashchange', (e) => {
-    track();
-    void onHashChange(e);
-  });
-  route.value = parse(location.hash);
+  const state = history.state as { depth?: number; hash?: string } | null;
+  if (state?.depth === undefined) history.replaceState({ depth: 0, ...(frozen ? { hash: current } : {}) }, '');
+  else {
+    depth = state.depth;
+    if (frozen && state.hash !== undefined) current = state.hash;
+  }
+  if (frozen) {
+    window.addEventListener('popstate', () => {
+      const old = current;
+      const now = history.state as { depth?: number; hash?: string } | null;
+      depth = now?.depth ?? 0;
+      current = now?.hash ?? '#/heute';
+      void onChange(old);
+    });
+    // Plain links would change the address, so they are taken over here.
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0) return;
+      const link = (e.target as Element | null)?.closest?.('a[href^="#/"]');
+      if (!link) return;
+      e.preventDefault();
+      openHash(link.getAttribute('href')!);
+    });
+  } else {
+    window.addEventListener('hashchange', (e) => {
+      track();
+      void onChange(new URL(e.oldURL).hash);
+    });
+  }
+  route.value = parse(address());
+}
+
+/** Goes to a ready-made route address such as `#/kampf?kind=boss`. */
+export function openHash(hash: string) {
+  if (!frozen) location.hash = hash;
+  else if (hash !== current) {
+    const old = current;
+    push(hash);
+    void onChange(old);
+  }
 }
 
 export const href = (path: string, params?: Record<string, string | number | undefined>) => {
@@ -91,13 +135,20 @@ export const href = (path: string, params?: Record<string, string | number | und
 export function navigate(path: string, params?: Record<string, string | number | undefined>, options: { replace?: boolean } = {}) {
   const hash = href(path, params);
   if (options.replace) replaceHash(hash);
-  else location.hash = hash;
+  else openHash(hash);
 }
 
 /** Swaps the current history entry and keeps its position mark. */
 function replaceHash(hash: string) {
+  if (address() === hash) return;
+  if (frozen) {
+    const old = current;
+    current = hash;
+    history.replaceState({ depth, hash }, '');
+    void onChange(old);
+    return;
+  }
   const oldURL = location.href;
-  if (location.hash === hash) return;
   history.replaceState({ depth }, '', hash);
   window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: location.href }));
 }

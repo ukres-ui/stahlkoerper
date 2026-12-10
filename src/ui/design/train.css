@@ -602,3 +602,30 @@ a.banner {
 .row > .stepper input {
   font-size: var(--fs-xl);
 }
+
+/* painted picture behind the card of the day; the text side stays dark so it reads in both themes */
+.hero.with-art {
+  position: relative;
+  color: #fff;
+}
+.hero.with-art .hero-art {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+.hero.with-art .hero-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(8 11 16 / 0.9), rgb(8 11 16 / 0.66) 58%, rgb(8 11 16 / 0.3)), linear-gradient(rgb(8 11 16 / 0) 45%, rgb(8 11 16 / 0.82));
+}
+.hero.with-art .hero-kicker,
+.hero.with-art p,
+.hero.with-art .muted {
+  color: #e4eaf2;
+}
+.hero.with-art .btn:not(.primary) {
+  background: rgb(12 17 24 / 0.72);
+  color: #fff;
+}

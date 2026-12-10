@@ -181,7 +181,7 @@ function DataSection({ openImport }: { openImport: boolean }) {
     if (!(await confirmDialog({ title: text.wipeTitle, text: text.wipeText, confirm: text.wipeConfirm, danger: true }))) return;
     if (!(await confirmDialog({ title: text.wipeSecond, confirm: text.wipeConfirm, danger: true }))) return;
     await wipeAll();
-    location.hash = '#/heute';
+    navigate('heute');
     location.reload();
   };
 

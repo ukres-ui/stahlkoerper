@@ -20,6 +20,7 @@ import { confirmDialog, toast } from '../components/overlay';
 import { Countdown } from '../components/Countdown';
 import { HoldButton } from '../components/HoldButton';
 import { MapView } from '../components/MapView';
+import { NearbyMap } from '../components/NearbyMap';
 import { Icon } from '../design/icons';
 
 interface RunDraft {
@@ -314,6 +315,7 @@ export function RunPage() {
             </p>
             {accuracy !== undefined && !error && <p class="muted small">{text.signal(accuracy)}</p>}
           </div>
+          <NearbyMap height={230} />
           <Banner>{text.honest}</Banner>
           <details class="small muted">
             <summary>{text.simulateTitle}</summary>
@@ -437,7 +439,7 @@ export function RunPage() {
           )}
         </div>
         <div class="panel">
-          <MapView points={points} height={200} live />
+          {points.length ? <MapView points={points} height={200} live /> : <NearbyMap height={200} />}
         </div>
         {state.lapTimesSec.length > 0 && (
           <p class="center muted">{text.lapSaved(state.lapTimesSec.length, clock(state.lapTimesSec[state.lapTimesSec.length - 1]!))}</p>

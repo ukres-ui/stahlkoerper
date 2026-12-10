@@ -1143,3 +1143,20 @@
   background: var(--accent);
   color: var(--on-accent);
 }
+
+/* The 3D view is a feature of its own, so it gets a visible button on every card. */
+.px-card-3d {
+  position: relative;
+  z-index: 2;
+  margin-top: var(--sp-2);
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent);
+  font-size: var(--fs-s);
+  font-weight: 600;
+  text-decoration: none;
+}
+.px-card-3d:active {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}

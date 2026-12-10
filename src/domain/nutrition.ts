@@ -228,3 +228,13 @@ export function per100FromServing(values: Per100, servingG: number): Per100 {
     salt: scale(values.salt),
   };
 }
+
+type Portion = { foodId: string; name: string; grams: number; snapshot: Per100 };
+const portionKey = (p: Portion) => `${p.foodId === 'quick' ? p.name : p.foodId}|${Math.round(p.grams)}|${Math.round(p.snapshot.kcal)}`;
+
+/** The same food in the same amounts, in any order: such a meal needs no second template. */
+export function sameMeal(a: readonly Portion[], b: readonly Portion[]): boolean {
+  if (a.length !== b.length) return false;
+  const left = a.map(portionKey).sort();
+  return b.map(portionKey).sort().every((k, i) => k === left[i]);
+}

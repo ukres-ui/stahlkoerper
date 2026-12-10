@@ -115,6 +115,7 @@ function Picker({ onStart }: { onStart: (choice: Choice) => void }) {
     })),
     { title: cardio.presets.pyramid, plan: pyramidTimer() },
   ];
+  const samePreset = presets.value.find((p) => (Object.keys(custom) as (keyof SimpleTimer)[]).every((k) => p[k] === custom[k]));
   const own: (Choice & { id: string })[] = presets.value.map((p) => ({ id: p.id, title: p.name, plan: simpleTimer(p.id, p) }));
   const customPlan = simpleTimer('custom', custom);
 
@@ -156,6 +157,11 @@ function Picker({ onStart }: { onStart: (choice: Choice) => void }) {
             <Button variant="primary" block icon="play" onClick={() => onStart({ title: name || cardio.presets.custom, plan: customPlan })}>
               {common.start} ({duration(totalSeconds(customPlan))})
             </Button>
+            {samePreset ? (
+              <p class="saved-as small muted">
+                <Icon name="check" size={16} /> {text.presetSaved(samePreset.name)}
+              </p>
+            ) : (
             <div class="row">
               <div class="grow">
                 <TextInput value={name} onCommit={setName} placeholder={text.presetName} label={text.presetName} />
@@ -171,6 +177,7 @@ function Picker({ onStart }: { onStart: (choice: Choice) => void }) {
                 {text.savePreset}
               </Button>
             </div>
+            )}
           </>
         )}
       </div>

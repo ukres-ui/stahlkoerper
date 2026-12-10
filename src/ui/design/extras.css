@@ -172,3 +172,51 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+.saved-as {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: var(--sp-2) 0;
+}
+.saved-as svg {
+  color: var(--ok, #4cc38a);
+}
+
+.jumps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.jump {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line, rgb(255 255 255 / 0.08));
+  border-radius: 12px;
+  background: var(--raised);
+  color: inherit;
+  text-align: left;
+  font-size: var(--fs-s);
+}
+.jump svg {
+  color: var(--accent);
+  flex: none;
+}
+.jump span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.anchor {
+  display: block;
+  margin-bottom: calc(-1 * var(--sp-4));
+  scroll-margin-top: var(--sp-5);
+}
+.challenge {
+  scroll-margin-top: var(--sp-5);
+}

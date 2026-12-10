@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Hotfix 1.2.1: painted rank crests, small enemies and day pictures, nearby map, no repeated camera prompt in the installed iPhone app, "already saved" instead of saving twice, visible 3D button, shortcuts to quests.
 - Update 2: duel arena with bots, bosses, ranks and league, expanded Stahl-Bilanz with a shareable card, new coin and backgrounds, consistency fixes, fairer repetition quality score.
 - Update 1 of the night work: account creation hardened with readable errors, own-voice recording as WAV, music keeps playing, better barcode amounts (ml, water, own products), map with streets and forests, daily goals follow age, weight and progress, new Funken display and forge shop, exercises can be started directly with camera coaching.
 - Exercise figure rebuilt: a real human body (MakeHuman base mesh, CC0) animated by a skeleton instead of primitive shapes; shorts and shoes, soft muscle glow per region, the figure fills the stage, floor disc no longer clipped. New asset public/figure/body.bin (430 KB, cached for offline use), built by scripts/build-body.mjs.

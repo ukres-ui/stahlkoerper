@@ -48,9 +48,9 @@ import { ReportSheet } from '../components/ReportSheet';
 import { ReportBanners } from '../components/ReportBanner';
 import { HomeFunken } from '../components/HomeFunken';
 import { Icon } from '../design/icons';
-import { Embers } from '../fx/Embers';
 import { burstAt } from '../fx/sparks';
 import { ArenaEntry } from '../arena/ArenaEntry';
+import { CameraPermit } from '../components/CameraPermit';
 
 /** The streak glows like heated steel: hotter from a week on, white hot from a month on. */
 const streakHeat = (days: number) => (days >= 30 ? ' white-hot' : days >= 7 ? ' hot' : '');
@@ -303,10 +303,17 @@ function todayDone(type: DayPlanType): boolean {
   }
 }
 
+/** Each kind of day has its own painted picture. */
+function heroArt() {
+  const { type, vacation } = derived.value.todayPlan;
+  const art: Record<string, string> = { push: 'hero-push', core: 'hero-core', run: 'hero-run', body: 'hero-full', hiit: 'hero-hiit', mobility: 'hero-mob' };
+  return (!vacation && art[type]) || 'hero-rest';
+}
+
 function Hero({ title, kicker, children, actions }: { title: string; kicker: string; children?: ComponentChildren; actions?: ComponentChildren }) {
   return (
-    <section class="hero forged">
-      <Embers />
+    <section class="hero forged with-art">
+      <div class="hero-art" aria-hidden="true" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}art/${heroArt()}.webp)` }} />
       <div class="hero-body">
         <p class="hero-kicker">{kicker}</p>
         <h2 class="hero-title">{title}</h2>
@@ -571,11 +578,35 @@ function MicroSets() {
   );
 }
 
+/** Two short ways down to the quests and the weekly challenge, which sit far below. */
+function Jumps() {
+  const d = derived.value;
+  const c = d.challenge;
+  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return (
+    <div class="jumps">
+      <button type="button" class="jump" onClick={() => go('quests')}>
+        <Icon name="check" size={18} />
+        <span>{text.quests}</span>
+        <b class="num">
+          {d.quests.filter((q) => q.done).length}/{d.quests.length}
+        </b>
+      </button>
+      <button type="button" class="jump" onClick={() => go('wochenziel')}>
+        <Icon name="trophy" size={18} />
+        <span>{text.jumpWeek}</span>
+        <b class="num">{Math.min(100, Math.round((c.progress / c.target) * 100))} %</b>
+      </button>
+    </div>
+  );
+}
+
 function Quests() {
   const d = derived.value;
   const c = d.challenge;
   return (
     <>
+      <span id="quests" class="anchor" />
       <Section title={text.quests}>
         <ul class="quests">
           {d.quests.map((q) => (
@@ -592,7 +623,7 @@ function Quests() {
           ))}
         </ul>
       </Section>
-      <div class={`panel challenge${c.done ? ' tone-good' : ''}`}>
+      <div id="wochenziel" class={`panel challenge${c.done ? ' tone-good' : ''}`}>
         <div class="row between">
           <p class="small muted">{text.challenge}</p>
           <span class="muted tiny">{text.xpGain(GAME.xp.weeklyChallenge)}</span>
@@ -696,12 +727,14 @@ export function HomePage() {
   return (
     <main class="page home enter">
       <Header />
+      <CameraPermit />
       <LevelBar />
       <FunkenBar />
       <Banners />
       <Report />
       <ReportBanners />
       <TodayHero />
+      <Jumps />
       <ArenaEntry />
       <div class="grid-2">
         <Button href={href('zaehler')} icon="camera" class="tall">

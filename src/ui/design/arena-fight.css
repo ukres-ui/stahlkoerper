@@ -2420,3 +2420,46 @@
     animation-duration: 1.8s !important;
   }
 }
+
+/* painted crest and enemies */
+span.af-crest {
+  display: block;
+  position: relative;
+}
+span.af-crest img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+span.af-crest .af-crest-num {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #10151d;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.af-minion-set {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.af-minion-set img {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 18%;
+  box-shadow: 0 0 22px rgb(255 120 50 / 0.45);
+}
+.af-minion-set img.gone {
+  filter: grayscale(1) brightness(0.35);
+  box-shadow: none;
+}

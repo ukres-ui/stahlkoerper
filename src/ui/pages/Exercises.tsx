@@ -160,8 +160,8 @@ export function ExercisesPage() {
                   <Icon name="camera" size={16} />
                 </span>
               )}
-              <a class="px-card-info" href={href('uebungen', { id: ex.id })} aria-label={coach.details(name)}>
-                <Icon name="info" size={20} />
+              <a class="px-card-3d" href={href('uebungen', { id: ex.id })} aria-label={coach.details(name)}>
+                {coach.view3d}
               </a>
             </div>
           );

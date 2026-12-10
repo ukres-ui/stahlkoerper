@@ -3274,3 +3274,75 @@ a.ar-hint {
   clip-path: var(--ar-octa);
   animation: ar-nudge 2.4s ease-in-out 1s infinite;
 }
+
+/* ---------- painted crests and enemies ---------- */
+.crest {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+}
+.crest img {
+  width: 114%;
+  max-width: none;
+  height: auto;
+  grid-area: 1 / 1;
+}
+.crest-div {
+  position: absolute;
+  bottom: -2%;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 2.4em;
+  padding: 0 0.5em;
+  border-radius: 999px;
+  border: 1px solid var(--tier);
+  background: #10151d;
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+.crest.shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.55) 50%, transparent 60%) 180% 0 / 250% 100% no-repeat;
+  -webkit-mask: var(--art) center / 114% auto no-repeat;
+  mask: var(--art) center / 114% auto no-repeat;
+  animation: crest-sheen 4.2s ease-in-out 1.2s infinite;
+}
+@keyframes crest-sheen {
+  0% { background-position: 180% 0; }
+  35%, 100% { background-position: -80% 0; }
+}
+.mn {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.mn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: mn-breathe 2.6s ease-in-out infinite;
+}
+.mn.still img {
+  animation: none;
+  filter: grayscale(1) brightness(0.55);
+}
+@keyframes mn-breathe {
+  50% { transform: scale(1.09); }
+}
+:root[data-motion='reduced'] :is(.mn img, .crest.shine::after) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn img,
+  .crest.shine::after {
+    animation: none;
+  }
+}

@@ -17,6 +17,7 @@ import { Banner, Button, Chips, Empty, Field, NumberInput, Page, Section, Stat }
 import { Sheet, toast, undoToast } from '../components/overlay';
 import { Icon, type IconName } from '../design/icons';
 import { MapView } from '../components/MapView';
+import { NearbyMap } from '../components/NearbyMap';
 import { saveFiles } from '../share/save';
 
 export const KIND_ICON: Record<CardioKind, IconName> = {
@@ -322,6 +323,8 @@ export function CardioPage() {
 
   return (
     <Page title={text.title}>
+      <NearbyMap />
+
       <a class="hero forged slim" href={href('lauf')}>
         <span class="record-dot" aria-hidden="true" />
         <span class="grow">
