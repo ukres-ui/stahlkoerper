@@ -31,8 +31,6 @@ type Open =
   | { kind: 'templates' }
   | { kind: 'body' };
 
-const MEAL_ICON: Record<Meal, IconName> = { breakfast: 'sun', lunch: 'food', dinner: 'moon', snack: 'star' };
-
 function burnedOn(day: DayKey): number {
   const data = appData.value;
   return (
@@ -162,9 +160,6 @@ function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (op
   return (
     <section class="meal panel">
       <header class="row">
-        <span class="item-icon">
-          <Icon name={MEAL_ICON[meal]} />
-        </span>
         <Art name={meal} size={38} />
         <h3 class="grow">{mealText[meal]}</h3>
         {entries.length > 0 && <span class="num muted">{kcal(total.kcal)}</span>}

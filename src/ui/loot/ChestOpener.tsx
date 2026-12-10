@@ -5,7 +5,7 @@ import { busy as appBusy } from '../../app/state';
 import { equipItem } from '../../data/shop';
 import { derived, profile } from '../../data/store';
 import { dayMonth } from '../../i18n/format';
-import { pet as text } from '../../i18n/pet.de';
+import { loot as text } from '../../i18n/loot.de';
 import { shop as shopText } from '../../i18n/shop.de';
 import { sounds } from '../../services/audio';
 import { haptics } from '../../services/haptics';
@@ -21,13 +21,13 @@ import { confetti } from '../fx/confetti';
 import { flyFunken } from '../fx/funken';
 import { openChests, type Opening } from './actions';
 import { ChestArt } from './ChestArt';
-import { calm, emit } from './particles';
-import { voice } from './voice';
+import { calm, clank, sparks } from './effects';
+import '../design/loot.css';
 
 const KNOCKS = 3;
 
 export const chestWhen = (chest: Chest, today: DayKey) =>
-  chest.kind === 'welcome' ? text.loot.forYou : chest.day === today ? text.loot.today : chest.day === addDays(today, -1) ? text.loot.yesterday : dayMonth(chest.day);
+  chest.kind === 'welcome' ? text.forYou : chest.day === today ? text.today : chest.day === addDays(today, -1) ? text.yesterday : dayMonth(chest.day);
 
 function Reward({ results }: { results: Opening[] }) {
   const funken = results.reduce((sum, r) => sum + r.funken, 0);
@@ -46,8 +46,8 @@ function Reward({ results }: { results: Opening[] }) {
         <div class="loot-bonus">
           <Icon name="shield" size={30} />
           <span>
-            <strong>{text.loot.shields(shields)}</strong>
-            <small>{text.loot.shieldNote}</small>
+            <strong>{text.shields(shields)}</strong>
+            <small>{text.shieldNote}</small>
           </span>
         </div>
       )}
@@ -57,16 +57,16 @@ function Reward({ results }: { results: Opening[] }) {
           <div class="loot-bonus" key={id}>
             <Icon name="medal" size={30} />
             <span>
-              <strong>{text.loot.titleBonus(name)}</strong>
-              <small>{text.loot.titleNote}</small>
+              <strong>{text.titleBonus(name)}</strong>
+              <small>{text.titleNote}</small>
             </span>
             <Button small disabled={worn === id} onClick={() => void equipItem('title', id)}>
-              {worn === id ? text.loot.worn : text.loot.wear}
+              {worn === id ? text.worn : text.wear}
             </Button>
           </div>
         );
       })}
-      {results.some((r) => r.swapped) && <p class="small loot-swapped">{text.loot.swapped}</p>}
+      {results.some((r) => r.swapped) && <p class="small loot-swapped">{text.swapped}</p>}
     </div>
   );
 }
@@ -113,10 +113,10 @@ export function ChestOpener({ chests, all, onClose }: { chests: Chest[]; all: bo
     if (busy.current || results) return;
     const step = calm() ? KNOCKS : knocks + 1;
     setKnocks(step);
-    voice.clank(step);
+    clank(step);
     haptics.tap();
     shake(step);
-    emit(fx.current, 'spark', 4 + step * 3, 50, 52, 60 + step * 40, 40 + step * 30);
+    sparks(fx.current, 4 + step * 3, 50, 52, 60 + step * 40, 40 + step * 30);
     if (step < KNOCKS) return;
     busy.current = true;
     try {
@@ -127,7 +127,7 @@ export function ChestOpener({ chests, all, onClose }: { chests: Chest[]; all: bo
       if (bonus || chest.kind === 'week') sounds.record();
       else sounds.success();
       haptics.success();
-      emit(fx.current, 'spark', 34, 50, 46, 220, 220);
+      sparks(fx.current, 34, 50, 46, 220, 220);
       confetti({ count: bonus || all ? 130 : 60, origin: 'center', durationMs: 1900, style: 'gold' });
       if (box.current && purse.current) void flyFunken(box.current, purse.current, 12);
     } catch {
@@ -144,28 +144,28 @@ export function ChestOpener({ chests, all, onClose }: { chests: Chest[]; all: bo
     setResults(undefined);
   };
 
-  const title = all ? text.loot.allTitle(queue.length) : text.loot.kinds[chest.kind];
+  const title = all ? text.allTitle(queue.length) : text.kinds[chest.kind];
 
   return createPortal(
     <div class="opener" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
       <div class="opener-top">
         <FunkenCounter value={funken.balance} size={30} label={shopText.balance(funken.balance)} coinRef={(el) => (purse.current = el)} />
-        <button type="button" class="icon-btn" onClick={onClose} aria-label={text.loot.close}>
+        <button type="button" class="icon-btn" onClick={onClose} aria-label={text.close}>
           <Icon name="close" />
         </button>
       </div>
       <div class="opener-head">
-        <h2>{all && !results ? text.loot.waiting(queue.length) : title}</h2>
+        <h2>{all && !results ? text.waiting(queue.length) : title}</h2>
         {!all && <p>{chestWhen(chest, today)}</p>}
       </div>
       <div class={`opener-stage${results ? ' open' : ''}`} style={{ '--charge': knocks }}>
-        <span class="cere-rays" aria-hidden="true" />
-        <button type="button" key={chest.id} class="opener-chest" ref={box} onClick={() => void knock()} aria-label={text.loot.openNow} disabled={!!results}>
+        <span class="loot-rays" aria-hidden="true" />
+        <button type="button" key={chest.id} class="opener-chest" ref={box} onClick={() => void knock()} aria-label={text.openNow} disabled={!!results}>
           <span ref={art}>
             <ChestArt kind={chest.kind} open={!!results} size="100%" />
           </span>
         </button>
-        <div class="pet-fx" ref={fx} aria-hidden="true" />
+        <div class="loot-fx" ref={fx} aria-hidden="true" />
       </div>
       <div class="opener-foot" aria-live="polite">
         {results ? (
@@ -173,17 +173,17 @@ export function ChestOpener({ chests, all, onClose }: { chests: Chest[]; all: bo
             <Reward results={results} />
             {!all && left > 0 ? (
               <Button variant="primary" block onClick={next}>
-                {text.loot.next(left)}
+                {text.next(left)}
               </Button>
             ) : (
               <Button variant="primary" block onClick={onClose}>
-                {text.loot.close}
+                {text.close}
               </Button>
             )}
           </>
         ) : (
           <>
-            <p class="opener-hint">{calm() ? text.loot.openNow : knocks === 0 ? text.loot.tap : text.loot.tapLeft(KNOCKS - knocks)}</p>
+            <p class="opener-hint">{calm() ? text.openNow : knocks === 0 ? text.tap : text.tapLeft(KNOCKS - knocks)}</p>
             <span class="opener-pips" aria-hidden="true">
               {Array.from({ length: KNOCKS }, (_, i) => (
                 <i key={i} class={i < knocks ? 'on' : ''} />

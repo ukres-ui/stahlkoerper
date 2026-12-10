@@ -1,4 +1,4 @@
-/** The four chests as drawings. Colours come from the kind (pet.css), closed and open share the same body. */
+/** The four chests as drawings. Colours come from the kind (loot.css), closed and open share the same body. */
 import type { ChestKind } from '../../domain/loot';
 
 export function ChestArt({ kind, open = false, size = 96 }: { kind: ChestKind; open?: boolean; size?: number | string }) {

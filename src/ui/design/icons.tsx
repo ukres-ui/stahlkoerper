@@ -75,9 +75,12 @@ interface Props {
   label?: string;
   filled?: boolean;
   class?: string;
+  /** The painted picture even though the size is small. */
+  painted?: boolean;
 }
 
-/** Names that have a painted picture (made with Dunkelkammer). Controls and very small sizes stay line drawings. */
+/** Names that have a painted picture (made with Dunkelkammer). It is only readable when large, so below 28 px
+ * the line drawing is used; the tab bar is the one exception. */
 const PAINTED = new Set<string>(['home', 'dumbbell', 'run', 'food', 'chart', 'settings', 'calendar', 'camera', 'flame', 'trophy', 'shield', 'star', 'bolt', 'water', 'barcode', 'clock', 'map', 'flag', 'target', 'medal', 'book', 'metronome', 'scale', 'moon', 'sun', 'history', 'mountain', 'timer', 'ghost', 'heart', 'sparkles', 'tap']);
 
 /** A painted picture by name, also for things that have no line drawing (meals, alarm clock). */
@@ -95,8 +98,8 @@ export function Art({ name, size = 28, label, class: className }: { name: string
   );
 }
 
-export function Icon({ name, size = 24, label, filled, class: className }: Props) {
-  if (PAINTED.has(name) && size >= 16) return <Art name={name} size={Math.round(size * 1.2)} label={label} class={className} />;
+export function Icon({ name, size = 24, label, filled, class: className, painted }: Props) {
+  if (PAINTED.has(name) && (painted || size >= 28)) return <Art name={name} size={Math.round(size * 1.2)} label={label} class={className} />;
   return (
     <svg
       class={className}

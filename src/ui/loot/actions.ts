@@ -1,11 +1,20 @@
-/** Writes of the dragon screens. All of them only add lines to the shop log, one after the other. */
+/** Chests: which are still closed, and opening them. Opening only adds lines to the shop log, one after the other. */
 import { derived, profile } from '../../data/store';
 import { saveProfile } from '../../data/repo';
 import { toDayKey } from '../../domain/dates';
-import { needsSwap, openMarker, openedChests, payout, rollChest, type Chest, type Loot } from '../../domain/loot';
-import { nameMarker, seenMarker, type Stage } from '../../domain/pet';
+import { earnedChests, needsSwap, openMarker, openedChests, payout, rollChest, type Chest, type Loot } from '../../domain/loot';
 import { MAX_SHIELDS_HELD, ownedIds } from '../../domain/shop';
 import type { ShopEntry } from '../../domain/types';
+
+/** The welcome chest first, then newest first: today's chest is the one the player is looking for. Call it while rendering. */
+export function closedChests(): Chest[] {
+  const d = derived.value;
+  const opened = openedChests(profile.value.shop?.log ?? []);
+  const closed = earnedChests(d.xp.entries, d.today)
+    .filter((c) => !opened.has(c.id))
+    .reverse();
+  return [...closed.filter((c) => c.kind === 'welcome'), ...closed.filter((c) => c.kind !== 'welcome')];
+}
 
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -46,13 +55,3 @@ export async function openChests(chests: readonly Chest[]): Promise<Opening[]> {
   });
   return results;
 }
-
-export const markSeen = (stage: Stage) => {
-  const now = Date.now();
-  return append(() => [seenMarker(stage, toDayKey(now), now)]);
-};
-
-export const renameDragon = (name: string) => {
-  const now = Date.now();
-  return append(() => [nameMarker(name, toDayKey(now), now)]);
-};

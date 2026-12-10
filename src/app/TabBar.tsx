@@ -33,7 +33,7 @@ export function TabBar() {
         {TABS.map((tab) => (
           <li key={tab}>
             <a href={href(tab)} aria-current={tab === active ? 'page' : undefined} onClick={() => haptics.tap()}>
-              <Icon name={ICONS[tab]} />
+              <Icon name={ICONS[tab]} painted />
               <span>{nav[tab]}</span>
             </a>
           </li>

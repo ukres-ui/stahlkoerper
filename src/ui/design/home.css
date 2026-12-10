@@ -52,7 +52,9 @@
   border: 1px solid var(--line);
   background: var(--surface);
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2);
+  color: inherit;
   text-align: left;
+  text-decoration: none;
   font-size: var(--fs-s);
 }
 .hm-jump span {
@@ -512,6 +514,23 @@
     radial-gradient(80% 90% at 85% 20%, rgb(255 138 61 / 0.5), transparent 70%),
     linear-gradient(135deg, #1b2a44, #3a1d16);
   color: #fff;
+  text-decoration: none;
+  transition: transform var(--t-quick) var(--ease);
+}
+.hm-week-goal:active {
+  transform: scale(0.98);
+}
+.hm-week-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 48px;
+  border-radius: var(--r-control);
+  background: linear-gradient(180deg, var(--accent-hot), var(--accent));
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.22);
+  color: #231006;
+  font-weight: 700;
 }
 .hm-week-goal.done {
   border-color: var(--gold);

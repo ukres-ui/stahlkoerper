@@ -14,7 +14,7 @@ import { addDays, diffDays, weekday } from '../../domain/dates';
 import { hashString, sum } from '../../domain/util';
 import { LEARN_RUN_SESSIONS } from '../../domain/intervals';
 import type { DayPlanType } from '../../domain/types';
-import type { Quest, QuestId } from '../../domain/quests';
+import type { ChallengeId, Quest, QuestId } from '../../domain/quests';
 import {
   cardio as cardioText,
   challenge as challengeText,
@@ -50,7 +50,8 @@ import { Art, Icon } from '../design/icons';
 import { burstAt } from '../fx/sparks';
 import { ArenaEntry } from '../arena/ArenaEntry';
 import { AlarmCard } from '../alarm/AlarmCard';
-import { PetCard } from '../pet/PetCard';
+import { ChestLine } from '../loot/ChestLine';
+import { recall } from '../remember';
 import { CameraPermit } from '../components/CameraPermit';
 import { MuscleCard } from '../muscles/MuscleCard';
 import '../design/home.css';
@@ -681,7 +682,35 @@ function MicroSets() {
   );
 }
 
-/** Two short ways down to the quests and the weekly challenge, which sit far below. */
+/** The camera counter with the variant counted last. */
+const countHref = () => href('zaehler', { mode: 'camera', ex: recall('variant', 'pushup_std') });
+
+/** Today's training, started right away; the overview when there is none (rest day or already done). */
+function trainingHref() {
+  const d = derived.value;
+  const { type, vacation } = d.todayPlan;
+  if (vacation || type === 'rest' || todayDone(type)) return href('training');
+  if (type === 'run') return href('lauf');
+  if (type === 'push') return href('player', { w: d.push.blocked ? 'core' : d.push.kind === 'test' ? 'test' : 'push' });
+  return href('player', { w: type });
+}
+
+const CHALLENGE_TO: Record<ChallengeId, () => string> = {
+  weekPushups: countHref,
+  weekPlank: () => href('ueben', { id: 'plank' }),
+  weekKm: () => href('lauf'),
+  weekDays: trainingHref,
+  weekMinutes: trainingHref,
+};
+
+/** Browsers only allow sound and voice after a tap, so the links into an activity unlock both. */
+function prime() {
+  unlockAudio();
+  unlockSpeech();
+  haptics.tap();
+}
+
+/** Two shortcuts near the top: down to the quests, and straight into this week's challenge. */
 function Jumps() {
   const d = derived.value;
   const c = d.challenge;
@@ -695,11 +724,11 @@ function Jumps() {
           {d.quests.filter((q) => q.done).length}/{d.quests.length}
         </b>
       </button>
-      <button type="button" class="hm-jump" onClick={() => go('wochenziel')}>
+      <a class="hm-jump" href={CHALLENGE_TO[c.id]()} onClick={prime}>
         <Art name="trophy" size={28} />
         <span>{text.jumpWeek}</span>
         <b class="num">{Math.min(100, Math.round((c.progress / c.target) * 100))} %</b>
-      </button>
+      </a>
     </div>
   );
 }
@@ -727,15 +756,15 @@ function Actions() {
 
 /** Picture, colour group and the place where each quest gets done. */
 const QUEST_LOOK: Record<QuestId, { art: string; care?: boolean; to: () => string }> = {
-  pushTotal: { art: 'dumbbell', to: () => href('zaehler') },
-  pushLight: { art: 'bolt', to: () => href('zaehler') },
+  pushTotal: { art: 'dumbbell', to: countHref },
+  pushLight: { art: 'bolt', to: countHref },
   plankTotal: { art: 'timer', to: () => href('ueben', { id: 'plank' }) },
-  moveMinutes: { art: 'run', to: () => href('ausdauer') },
-  protein: { art: 'food', care: true, to: () => href('essen') },
+  moveMinutes: { art: 'run', to: () => href('lauf', { kind: derived.value.todayPlan.type === 'run' ? 'run' : 'walk' }) },
+  protein: { art: 'food', care: true, to: () => href('essen', { add: 1 }) },
   water: { art: 'water', care: true, to: () => href('essen', { show: 'water' }) },
   logMeals: { art: 'lunch', care: true, to: () => href('essen', { add: 1 }) },
   mobility: { art: 'moon', to: () => href('player', { w: 'mobility' }) },
-  quality: { art: 'camera', to: () => href('zaehler') },
+  quality: { art: 'camera', to: countHref },
   weigh: { art: 'scale', care: true, to: () => href('essen', { body: 1 }) },
 };
 
@@ -799,7 +828,7 @@ function QuestCard({ quest, day }: { quest: Quest; day: string }) {
 
   const count = questCount(quest);
   return (
-    <a ref={ref} class={`hm-quest${look.care ? ' care' : ''}${quest.done ? ' done' : ''}${claim ? ` ${claim}` : ''}`} href={look.to()}>
+    <a ref={ref} class={`hm-quest${look.care ? ' care' : ''}${quest.done ? ' done' : ''}${claim ? ` ${claim}` : ''}`} href={look.to()} onClick={prime}>
       <span class="hm-medal">
         <svg viewBox="0 0 72 72" aria-hidden="true">
           <circle cx="36" cy="36" r="32" class="hm-medal-track" />
@@ -853,7 +882,7 @@ function Challenge() {
   const steps = c.id === 'weekDays' ? c.target : 4;
   const art = `url(${import.meta.env.BASE_URL}art/scene/week.webp)`;
   return (
-    <div id="wochenziel" class={`hm-week-goal${c.done ? ' done' : ''}`} style={{ '--art': art }}>
+    <a id="wochenziel" class={`hm-week-goal${c.done ? ' done' : ''}`} style={{ '--art': art }} href={CHALLENGE_TO[c.id]()} onClick={prime}>
       <div class="hm-banner-top">
         <p class="hm-banner-name">{text.challenge}</p>
         <span class="hm-xp-tag num">{text.xpGain(GAME.xp.weeklyChallenge)}</span>
@@ -869,7 +898,11 @@ function Challenge() {
         <b>{c.id === 'weekPlank' ? `${num(c.progress / 60, 1)} / ${num(c.target / 60)} min` : `${num(c.progress, c.id === 'weekKm' ? 1 : 0)} / ${num(c.target)}`}</b>
         <span>{c.done ? text.questDone : text.daysLeft(7 - weekday(d.today))}</span>
       </p>
-    </div>
+      <span class="hm-week-go">
+        <Icon name="play" size={18} filled />
+        {text.keepGoing}
+      </span>
+    </a>
   );
 }
 
@@ -1051,13 +1084,13 @@ export function HomePage() {
       <CameraPermit />
       <LevelBar />
       <FunkenBar />
+      <ChestLine />
       <Banners />
       <Report />
       <ReportBanners />
       <TodayHero />
       <Jumps />
       <ArenaEntry />
-      <PetCard />
       <AlarmCard />
       <Actions />
       <MicroSets />

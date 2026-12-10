@@ -167,6 +167,7 @@ export const home = {
   quests: 'Tagesquests',
   challenge: 'Wochen-Herausforderung',
   jumpWeek: 'Wochenziel',
+  keepGoing: 'Weitermachen',
   goalsDone: 'Ziele geschafft',
   goalsAll: 'Alles geschafft!',
   questDone: 'Geschafft',
@@ -1399,13 +1400,10 @@ export const update = {
   offlineReady: 'Bereit für den Betrieb ohne Internet.',
   whatsNew: 'Neu in dieser Version',
   notes: [
-    'Liegestütz-Wecker: Er hört erst auf, wenn die Kamera deine Liegestütze gezählt hat.',
-    'Glutdrache und Beute-Truhen: Dein Ei wächst mit jedem Training.',
-    'Muskelkarte in 3D: Du siehst, was du trainiert hast.',
-    'Neue Startseite mit Zielring, Quest-Karten, Wochenziel und „Weg zur 100“ als Berg.',
-    'Ausdauer komplett neu, mit großer Karte, Wochenziel und Deutschland-Reise.',
-    'Überall neue gemalte Icons und 3D-Übungsbilder statt Zeichnungen.',
-    'Die App merkt sich mehr und fragt weniger.',
+    'Der Glutdrache ist weg. Die Beute-Truhen findest du jetzt in der Schmiede.',
+    'Das Wochenziel startet beim Antippen gleich die passende Übung.',
+    'Ruhigere Icons: die gemalten nur noch dort, wo sie groß genug sind.',
+    'Neues Bild für „Heute“ in der Leiste und für dein Lauf-Wochenziel.',
   ],
 };
 

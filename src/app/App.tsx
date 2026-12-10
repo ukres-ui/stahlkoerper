@@ -1,7 +1,7 @@
 /** Shell of the app: picks the page for the address and keeps the global hosts alive. */
 import type { ComponentChildren } from 'preact';
 import { lazy, Suspense } from 'preact/compat';
-import { useErrorBoundary } from 'preact/hooks';
+import { useEffect, useErrorBoundary } from 'preact/hooks';
 import { profile } from '../data/store';
 import { errors } from '../i18n/de';
 import { Button, Empty } from '../ui/components/base';
@@ -13,7 +13,7 @@ import { TrainingPage } from '../ui/pages/Training';
 import { CardioPage } from '../ui/pages/Cardio';
 import { FoodPage } from '../ui/pages/Food';
 import { OnboardingPage } from '../ui/pages/Onboarding';
-import { FULLSCREEN, direction, href, route } from './router';
+import { FULLSCREEN, direction, href, navigate, route } from './router';
 import { online, secondTab } from './state';
 import { takeOver } from './effects';
 import { Failure } from './Failure';
@@ -38,8 +38,13 @@ const ArenaPage = lazy(() => import('../ui/arena/ArenaPage').then((m) => m.Arena
 const FightPage = lazy(() => import('../ui/arena/fight/FightPage').then((m) => m.FightPage));
 const PracticePage = lazy(() => import('../ui/practice/PracticePage').then((m) => m.PracticePage));
 const AlarmPage = lazy(() => import('../ui/alarm/AlarmPage').then((m) => m.AlarmPage));
-const PetPage = lazy(() => import('../ui/pet/PetPage').then((m) => m.PetPage));
 const MusclePage = lazy(() => import('../ui/muscles/MusclePage').then((m) => m.MusclePage));
+
+/** Old address of the loot chests, which live in the Schmiede now. */
+function ToForge() {
+  useEffect(() => navigate('schmiede', undefined, { replace: true }), []);
+  return <div class="spinner" />;
+}
 
 const PAGES: Record<string, () => ComponentChildren> = {
   heute: () => <HomePage />,
@@ -64,7 +69,7 @@ const PAGES: Record<string, () => ComponentChildren> = {
   kampf: () => <FightPage />,
   ueben: () => <PracticePage />,
   wecker: () => <AlarmPage />,
-  drache: () => <PetPage />,
+  drache: () => <ToForge />,
   muskeln: () => <MusclePage />,
 };
 

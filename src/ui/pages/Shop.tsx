@@ -12,6 +12,7 @@ import { Banner, Page } from '../components/base';
 import { BenchIcon, ForgeScene, LockGlyph, PieceArt, type Bench, type StageLook } from '../components/ForgeArt';
 import { FunkenCounter, GlutCoin } from '../components/Funken';
 import { toast } from '../components/overlay';
+import { LootSection } from '../loot/LootSection';
 import { Icon } from '../design/icons';
 import { confetti, type ConfettiStyle } from '../fx/confetti';
 import { flyFunken } from '../fx/funken';
@@ -232,6 +233,8 @@ export function ShopPage() {
 
   return (
     <Page title={text.title} backTo="heute" actions={<FunkenCounter class="purse-top" value={balance} size={30} label={text.purseLabel(balance)} onClick={egg} coinRef={(el) => (coin.current = el)} />}>
+      <LootSection />
+
       <div class={`forge-stage${moment ? ` ${moment}` : ''}`} ref={stage} data-state={selected.state}>
         <ForgeScene look={look} focus={bench} />
         <div class="stage-info">

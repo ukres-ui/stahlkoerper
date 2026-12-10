@@ -1,0 +1,438 @@
+/* Loot chests: the shelf in the Schmiede, the opening screen and the line on the home page. */
+
+/* ---------- Loot ---------- */
+.loot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-3);
+}
+.loot > .tap-link {
+  align-self: flex-start;
+}
+.loot-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.loot-count {
+  color: var(--accent-hot);
+  font-weight: 600;
+}
+/* A stone ledge the chests stand on. */
+.loot-shelf {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  margin: 0 calc(-1 * var(--sp-4));
+  padding: var(--sp-3) var(--sp-4) 0;
+  background: radial-gradient(70% 90% at 50% 100%, rgb(255 120 40 / 0.2), transparent);
+  border-bottom: 8px solid var(--plate-hi);
+  box-shadow: 0 6px 0 var(--plate-lo);
+  margin-bottom: var(--sp-2);
+  scrollbar-width: none;
+}
+.loot-shelf li {
+  flex: none;
+}
+.loot-chest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 112px;
+  padding: 0 0 var(--sp-2);
+  line-height: 1.2;
+}
+.loot-chest strong {
+  font-family: var(--font-display);
+  font-size: var(--fs-s);
+}
+.loot-chest small {
+  color: var(--muted);
+}
+.loot-chest .chest {
+  transform-origin: 50% 90%;
+  animation: chest-hop 3.4s ease-in-out calc(var(--i) * 0.45s) infinite;
+}
+.loot-chest:active .chest {
+  scale: 0.94;
+}
+@keyframes chest-hop {
+  0%, 74%, 100% { transform: none; }
+  79% { transform: translateY(-9px) rotate(-5deg); }
+  85% { transform: translateY(0) rotate(4deg) scale(1.05, 0.93); }
+  91% { transform: rotate(-2deg); }
+}
+
+.loot-ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.loot-ways a {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 72px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.way-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.way-text small {
+  color: var(--muted);
+}
+.way-bar {
+  height: 5px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--bg-deep);
+}
+.way-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform var(--t-slow) var(--ease-out);
+}
+.done .way-bar i {
+  background: var(--green);
+}
+.way-state {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--green);
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+
+/* ---------- Chest drawing ---------- */
+.chest {
+  display: block;
+  overflow: visible;
+  --wood: #9a5a2c;
+  --wood-dark: #5f3417;
+  --band: #4c5566;
+  --shine: #8d99ae;
+  --plate: #f2c14e;
+  --glow: #ffd27a;
+}
+.chest-quest {
+  --wood: #3d6c9e;
+  --wood-dark: #234466;
+  --band: #b9c6d8;
+  --shine: #f1f6fd;
+  --plate: #dfe8f4;
+  --glow: #bfe0ff;
+}
+.chest-week {
+  --wood: #b4232f;
+  --wood-dark: #6d1119;
+  --band: #f2c14e;
+  --shine: #fff0b8;
+  --plate: #ffdd7a;
+  --glow: #ffe58f;
+}
+.chest-welcome {
+  --wood: #e8662a;
+  --wood-dark: #9c3510;
+  --band: #4a2a63;
+  --shine: #b48ad6;
+  --plate: #ffd27a;
+  --glow: #ffc069;
+}
+.c-shadow { fill: rgb(0 0 0 / 0.35); }
+.c-wood { fill: var(--wood); }
+.c-wood-dark { fill: var(--wood-dark); }
+.c-inside { fill: #1c0d08; }
+.c-grain { fill: none; stroke: var(--wood-dark); stroke-width: 2.5; stroke-linecap: round; }
+.c-band { fill: var(--band); }
+.c-shine { fill: var(--shine); }
+.c-plate { fill: var(--plate); stroke: var(--wood-dark); stroke-width: 2.5; }
+.c-hole { fill: var(--wood-dark); }
+.c-seam { fill: none; stroke: var(--glow); stroke-width: 2.5; opacity: 0.25; }
+.c-glow { fill: var(--glow); filter: blur(5px); }
+.c-coin { fill: #f2b634; }
+.c-coin-in { fill: #ffe08a; }
+
+/* ---------- Section in the Schmiede and line on the home page ---------- */
+.loot-head h2 {
+  flex: 1;
+}
+.loot-badge {
+  min-width: 36px;
+  padding: 2px 10px;
+  border-radius: var(--r-chip);
+  background: var(--raised);
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: var(--fs-l);
+  text-align: center;
+}
+.loot.waiting .loot-badge {
+  background: linear-gradient(#ffd981, #e9ae2c);
+  color: #241800;
+}
+.loot-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 52px;
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border-radius: var(--r-chip);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.loot-line span {
+  flex: 1;
+  min-width: 0;
+}
+.loot-line:active {
+  transform: scale(0.98);
+}
+
+/* ---------- Opening ---------- */
+.opener {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: calc(var(--safe-top) + var(--sp-4)) var(--sp-5) calc(var(--safe-bottom) + var(--sp-5));
+  background: radial-gradient(120% 70% at 50% 40%, #46210e 0%, #1a0d0a 45%, #08070a 100%);
+  color: #fff;
+  animation: fade-in var(--t-base) var(--ease) both;
+}
+.opener:focus {
+  outline: none;
+}
+.loot-rays {
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 180 80 / 0.28) 0 7deg, transparent 7deg 22deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent 78%);
+  mask-image: radial-gradient(closest-side, #000 25%, transparent 78%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease);
+  animation: spin 18s linear infinite;
+}
+.opener-stage.open .loot-rays {
+  opacity: 1;
+}
+.opener-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 420px;
+}
+.opener-top .icon-btn {
+  color: #fff;
+}
+.opener-head {
+  text-align: center;
+}
+.opener-head p {
+  color: #ffc489;
+}
+.opener-stage {
+  --charge: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(72vw, 300px, 36vh);
+  aspect-ratio: 1;
+  flex: none;
+  margin-top: auto;
+}
+/* The light in the seam grows with every knock. */
+.opener-stage::before {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 170 70 / 0.75), transparent);
+  opacity: calc(0.2 + var(--charge) * 0.27);
+  transform: scale(calc(0.8 + var(--charge) * 0.2));
+  transition: opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease-impact);
+}
+.opener-chest {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  animation: chest-land 0.6s var(--ease-impact) both;
+}
+.opener-chest:disabled {
+  opacity: 1;
+}
+.opener-chest > span {
+  display: block;
+  transform-origin: 50% 90%;
+}
+.opener-chest .c-seam {
+  opacity: calc(0.25 + var(--charge) * 0.25);
+  stroke-width: calc(2px + var(--charge) * 1.2px);
+}
+@keyframes chest-land {
+  0% { transform: translateY(-120px) scale(0.9, 1.1); opacity: 0; }
+  65% { transform: translateY(0) scale(1.1, 0.88); opacity: 1; }
+  100% { transform: none; }
+}
+.opener-stage.open .c-backlid {
+  transform-origin: 60px 53px;
+  animation: lid-up 0.45s var(--ease-impact) both;
+}
+.opener-stage.open .c-treasure {
+  transform-origin: 60px 60px;
+  animation: treasure-up 0.5s var(--ease-impact) 0.1s both;
+}
+@keyframes lid-up {
+  0% { transform: scaleY(0); }
+  100% { transform: scaleY(1); }
+}
+@keyframes treasure-up {
+  0% { transform: translateY(8px) scale(0.7); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+.opener-foot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+  width: 100%;
+  max-width: 360px;
+  margin-bottom: auto;
+}
+.opener-foot .btn.primary {
+  flex: none;
+}
+.opener-hint {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+}
+.opener-pips {
+  display: flex;
+  gap: var(--sp-3);
+}
+.opener-pips i {
+  width: 14px;
+  height: 14px;
+  rotate: 45deg;
+  border: 2px solid #ffb85c;
+}
+.opener-pips i.on {
+  background: #ffb85c;
+  box-shadow: 0 0 12px #ff8a2e;
+}
+.loot-reward {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  text-align: center;
+}
+.loot-funken {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  animation: pop-in 0.5s var(--ease-impact) 0.15s backwards;
+}
+.loot-bonus {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid #ffb85c;
+  border-radius: var(--r-control);
+  background: rgb(255 140 50 / 0.14);
+  text-align: left;
+  animation: pop-in 0.5s var(--ease-impact) 0.45s backwards;
+}
+.loot-bonus > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.loot-bonus small,
+.loot-swapped {
+  color: #d9c3b4;
+}
+.loot-bonus .btn {
+  background: #ffb85c;
+  color: #231006;
+}
+
+/* ---------- Sparks off the chest ---------- */
+.loot-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.loot-spark {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: #ffd27a;
+  box-shadow: 0 0 9px 2px rgb(255 130 40 / 0.85);
+  opacity: 0;
+  animation: loot-fly 0.95s var(--ease-out) both;
+}
+@keyframes loot-fly {
+  0% { transform: translate(0, 0) scale(0.3); opacity: 0; }
+  15% { opacity: 1; }
+  65% { transform: translate(calc(var(--dx) * 0.8), var(--dy)) scale(var(--s)); opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) * 0.78)) scale(calc(var(--s) * 0.5)); opacity: 0; }
+}
+
+.loot-all,
+.loot-rules {
+  min-height: 44px;
+  color: var(--steel);
+  font-size: var(--fs-s);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.loot-rules {
+  align-self: flex-start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loot-rays,
+  .loot-chest .chest {
+    animation: none !important;
+  }
+}
+:root[data-motion='reduced'] :is(.loot-rays, .loot-chest .chest) {
+  animation: none !important;
+}
