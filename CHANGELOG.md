@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 1.4.0: personal journey from your town to a destination (running and cycling), dumbbell inventory with buildable weights, adaptive training with easy/fine/hard feedback, sixpack levels, 22 new exercises, weak spots on the muscle map, small animations and press feedback on iOS.
 - 1.3.1: dragon removed, chests moved to the forge, weekly challenge starts its activity, painted icons only at large sizes, new home tab icon and weekly goal picture.
 - 1.3.0: push-up alarm clock, ember dragon with loot chests, 3D muscle map, new home and endurance screens, painted icons and 3D exercise pictures everywhere, smarter defaults and fewer repeated questions.
 - Hotfix 1.2.1: painted rank crests, small enemies and day pictures, nearby map, no repeated camera prompt in the installed iPhone app, "already saved" instead of saving twice, visible 3D button, shortcuts to quests.

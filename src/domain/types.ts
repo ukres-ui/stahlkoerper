@@ -39,6 +39,37 @@ export const EQUIPMENT = [
 ] as const;
 export type Equipment = (typeof EQUIPMENT)[number];
 
+/** A dumbbell with one fixed weight. */
+export interface FixedDumbbell {
+  kg: number;
+  /** Two of them. */
+  pair: boolean;
+}
+
+export interface Plate {
+  kg: number;
+  count: number;
+}
+
+/** Adjustable dumbbell: the handle (or two equal ones) and the plates they share. */
+export interface AdjustableDumbbell {
+  handleKg: number;
+  handles: 1 | 2;
+  plates: Plate[];
+}
+
+export interface DumbbellInventory {
+  fixed: FixedDumbbell[];
+  sets: AdjustableDumbbell[];
+}
+
+/** What the person wants to build up; shapes the suggested week. */
+export const FOCUS = ['sixpack', 'arms', 'back', 'legs', 'shoulders', 'chest'] as const;
+export type FocusId = (typeof FOCUS)[number];
+
+/** The quick answer after a workout. */
+export type Feel = 'easy' | 'ok' | 'hard';
+
 export interface Profile {
   id: 'me';
   createdAt: number;
@@ -54,6 +85,8 @@ export interface Profile {
   goalPushups: 100;
   trainingDays: Weekday[];
   equipment: Equipment[];
+  dumbbells?: DumbbellInventory;
+  focus?: FocusId[];
   calorieMode: CalorieMode;
   kcalTargetOverride?: number;
   proteinPerKg: number;
@@ -119,6 +152,10 @@ export interface SetLog extends Row {
   repTimes?: number[];
   /** Camera count before the user corrected it. */
   cameraCount?: number;
+  /** Weight of each dumbbell used in this set. */
+  weightKg?: number;
+  /** 2 = one dumbbell in each hand. */
+  dumbbells?: 1 | 2;
   /** Index inside the planned session, if any. */
   planIndex?: number;
 }
@@ -146,6 +183,7 @@ export interface WorkoutSession extends Row {
   activeSeconds: number;
   kcal: number;
   rpe?: number;
+  feel?: Feel;
   note?: string;
   /** True when every planned step was finished. */
   completed: boolean;

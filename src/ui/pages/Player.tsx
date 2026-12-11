@@ -10,15 +10,15 @@ import { newId } from '../../data/db';
 import { stepsKcal, stretching, warmup, estimateMinutes, type WorkoutStep } from '../../domain/workouts';
 import { ALL_PUSHUPS } from '../../domain/exercises';
 import { hasCamera } from '../../domain/exercise-track/specs';
-import { buildProgram, program } from '../../domain/programs';
+import { coreDays, program, sixpackLevel } from '../../domain/programs';
 import { toDayKey } from '../../domain/dates';
 import { DEFAULT_WEIGHT_KG } from '../../domain/energy';
 import { trainingBonus } from '../../domain/nutrition';
 import { outlook, pushHistory } from '../../domain/plan';
-import type { SessionPlanSnapshot, SetLog, WristPain } from '../../domain/types';
+import type { Feel, SessionPlanSnapshot, SetLog, WristPain } from '../../domain/types';
 import { common, player as text, rpe as rpeText } from '../../i18n/de';
 import { exerciseName, exerciseText } from '../../i18n/exercises.de';
-import { coach, programName } from '../../i18n/coach.de';
+import { coach } from '../../i18n/coach.de';
 import { practice as practiceText } from '../../i18n/practice.de';
 import { clock, duration, kcal } from '../../i18n/format';
 import { back, href, navigate, route, setLeaveGuard } from '../../app/router';
@@ -36,11 +36,21 @@ import { Icon } from '../design/icons';
 import { Figure, FigureThumb } from '../figure/Figure';
 import { confetti } from '../fx/confetti';
 import { burstAt } from '../fx/sparks';
-import { buildWorkout, stepDetail } from '../workout';
+import { stepDetail } from '../workout';
+import { buildAny, buildText, loadLabel } from '../adaptive/plan';
+import { LevelUp } from '../adaptive/LevelUp';
+import { WeightLine } from '../adaptive/WeightLine';
+import { NextTime } from '../adaptive/NextTime';
+import { dyn, feelText } from '../../i18n/dynamic.de';
 import { CameraCounter } from '../counter/CameraCounter';
 import { ExerciseCamera, type CameraOutcome } from '../practice/ExerciseCamera';
 import { isPerSide, storedReps } from '../practice/plan';
 import { keep, recall } from '../remember';
+
+const FEEL_RPE: Record<Feel, number> = { easy: 3, ok: 6, hard: 9 };
+
+/** With a single dumbbell for a two-arm exercise the camera cannot follow, so it is not offered. */
+const withCamera = (step: WorkoutStep) => hasCamera(step.exerciseId) && !step.load?.alternate;
 
 /** What the camera knows about a set beyond its number. */
 type CameraData = Pick<SetLog, 'source' | 'validReps' | 'invalidReps' | 'quality' | 'minElbowAngle' | 'bodyLineScore' | 'repTimes' | 'cameraCount'>;
@@ -92,14 +102,6 @@ async function saveWorkout(current: PlayerState) {
     completed,
     plan: current.plan,
   });
-}
-
-/** A planned workout or one of the ready-made programs. */
-function buildAny(key: string): ReturnType<typeof buildWorkout> {
-  const info = program(key);
-  if (!info) return buildWorkout(key, derived.value, profile.value);
-  const workout = buildProgram(key);
-  return workout && { title: programName(info.key, info.minutes), workout };
 }
 
 async function initialState(): Promise<PlayerState | undefined> {
@@ -249,7 +251,7 @@ function RepStep({
       ) : (
         <div class="target">
           <b class="mega">{target}</b>
-          <span class="muted">{step.amrap ? text.amrap(target) : common.reps}</span>
+          <span class="muted">{step.amrap ? text.amrap(target) : isPerSide(step.exerciseId) || step.load?.alternate ? dyn.repsPerSide : common.reps}</span>
         </div>
       )}
       {step.tempoDown ? <p class="steel">{text.tempoHint(step.tempoDown)}</p> : null}
@@ -266,7 +268,7 @@ function RepStep({
         >
           {text.setDone}
         </Button>
-        {hasCamera(step.exerciseId) && (
+        {withCamera(step) && (
           <div class="grid-2">
             <Button small icon="camera" onClick={onCamera}>
               {text.useCamera}
@@ -349,6 +351,8 @@ function Rest({
           <p class="muted tiny">{text.nextUp}</p>
           <p class="item-title">{exerciseName(next.exerciseId)}</p>
           <p class="item-sub">{stepDetail(next)}</p>
+          {/* Time to screw the plates on while resting. */}
+          {next.load && <p class="item-sub">{buildText(next.load)}</p>}
         </div>
       </div>
       {children}
@@ -359,6 +363,7 @@ function Rest({
 function Summary({ state }: { state: PlayerState }) {
   const d = derived.value;
   const [rating, setRating] = useState<number>();
+  const [feel, setFeel] = useState<Feel>();
   const [note, setNote] = useState('');
   const [pain, setPain] = useState<WristPain>(profile.value.wristPain);
   const session = appData.value.sessions.find((s) => s.id === state.sessionId);
@@ -378,6 +383,10 @@ function Summary({ state }: { state: PlayerState }) {
   const counted = valid + mine.reduce((a, s) => a + (s.invalidReps ?? 0), 0);
   const bonus = session ? trainingBonus(session.kcal, p.trainingCredit) : 0;
   const needRating = next === 'progress' && rating === undefined;
+  // Did this core day lift the sixpack level? Compared with the same history without it.
+  const levelOfDays = (list: typeof appData.value.sessions) => sixpackLevel(coreDays(list), d.stats.longestPlankSec).level;
+  const levelNow = levelOfDays(appData.value.sessions);
+  const levelledUp = !!session && state.templateId.startsWith('core') && levelNow > levelOfDays(appData.value.sessions.filter((s) => s.id !== state.sessionId));
 
   useEffect(() => {
     sounds.success();
@@ -412,6 +421,8 @@ function Summary({ state }: { state: PlayerState }) {
         />
       </div>
 
+      {levelledUp && <LevelUp level={levelNow} />}
+
       {(next || (item && planned > 0)) && (
         <section class="panel stack-s" aria-live="polite">
           <h3>{text.review.title}</h3>
@@ -426,31 +437,66 @@ function Summary({ state }: { state: PlayerState }) {
         </section>
       )}
 
-      <section class="stack-s">
-        <h3>{text.howHard}</h3>
-        <div class="rpe" role="group" aria-label={text.howHard}>
-          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-            <button
-              key={n}
-              type="button"
-              aria-pressed={rating === n}
-              aria-label={`${n}: ${rpeText[n]}`}
-              style={{ '--h': `${130 - n * 13}` }}
-              onClick={() => {
-                setRating(n);
-                sounds.tap();
-                // Saved at once, so the review above shows what this rating changes.
-                if (session) void updateSession(session.id, { rpe: n });
-              }}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-        <p class="muted small" aria-live="polite">
-          {rating ? rpeText[rating] : ''}
-        </p>
-      </section>
+      {!state.plan && session && (
+        <>
+          <section class="stack-s">
+            <h3>{dyn.feelTitle}</h3>
+            <div class="dy-feel" role="group" aria-label={dyn.feelTitle}>
+              {(['easy', 'ok', 'hard'] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  class={value}
+                  aria-pressed={feel === value}
+                  onClick={() => {
+                    setFeel(value);
+                    // The same answer as an effort rating, for history and reports.
+                    const rpe = FEEL_RPE[value];
+                    setRating(rpe);
+                    sounds.tap();
+                    haptics.tap();
+                    void updateSession(session.id, { feel: value, rpe });
+                  }}
+                >
+                  {feelText[value].label}
+                </button>
+              ))}
+            </div>
+            <p class="muted small" aria-live="polite">
+              {feel ? feelText[feel].after : ''}
+            </p>
+          </section>
+          <NextTime ids={state.steps.filter((s) => s.phase === 'main').map((s) => s.exerciseId)} workoutKey={state.key} />
+        </>
+      )}
+
+      {state.plan && (
+        <section class="stack-s">
+          <h3>{text.howHard}</h3>
+          <div class="rpe" role="group" aria-label={text.howHard}>
+            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={rating === n}
+                aria-label={`${n}: ${rpeText[n]}`}
+                style={{ '--h': `${130 - n * 13}` }}
+                onClick={() => {
+                  setRating(n);
+                  sounds.tap();
+                  // Saved at once, so the review above shows what this rating changes.
+                  if (session) void updateSession(session.id, { rpe: n });
+                }}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <p class="muted small" aria-live="polite">
+            {rating ? rpeText[rating] : ''}
+          </p>
+        </section>
+      )}
 
       <section class="stack-s">
         <h3>{text.pain}</h3>
@@ -582,6 +628,8 @@ function Runner({ initial }: { initial: PlayerState }) {
         seconds: timed ? result.seconds : undefined,
         source: count?.source ?? 'player',
         planIndex: step.planIndex,
+        weightKg: step.load?.kg,
+        dumbbells: step.load?.count,
         isRecordAttempt: state.plan?.kind === 'test' ? true : undefined,
         validReps: count?.validReps,
         invalidReps: count?.invalidReps,
@@ -650,7 +698,7 @@ function Runner({ initial }: { initial: PlayerState }) {
     setAuto(false);
     setCamera(false);
   };
-  const automatic = auto && state.stage === 'work' && step.phase === 'main' && hasCamera(step.exerciseId);
+  const automatic = auto && state.stage === 'work' && step.phase === 'main' && withCamera(step);
 
   if (camera || automatic) {
     if (ALL_PUSHUPS.has(step.exerciseId)) {
@@ -682,7 +730,12 @@ function Runner({ initial }: { initial: PlayerState }) {
         key={`${state.index}-${round}`}
         exerciseId={step.exerciseId}
         goal={step.seconds ? { seconds: step.seconds } : { reps: (step.reps ?? 10) * sides }}
-        sub={<span>{step.side ? `${text.step(state.index + 1, state.steps.length)}, ${coach.sideHint[step.side]}` : text.step(state.index + 1, state.steps.length)}</span>}
+        sub={
+          <span>
+            {step.side ? `${text.step(state.index + 1, state.steps.length)}, ${coach.sideHint[step.side]}` : text.step(state.index + 1, state.steps.length)}
+            {step.load ? `, ${loadLabel(step.load)}` : ''}
+          </span>
+        }
         workout
         onDone={finished}
         onCancel={dropCamera}
@@ -728,13 +781,15 @@ function Runner({ initial }: { initial: PlayerState }) {
           {state.stage === 'work' && (
             <>
               <div class="player-figure">
-                <Figure id={shown.exerciseId} height={190} playing={!paused} />
+                {/* A little smaller with a weight card below, so the buttons stay in reach. */}
+                <Figure id={shown.exerciseId} height={step.load ? 150 : 190} playing={!paused} />
               </div>
               <h2 class="center">
                 {exerciseName(step.exerciseId)}
                 {step.side ? ` (${step.side === 'left' ? text.left : text.right})` : ''}
               </h2>
               <p class="muted small center cue">{exerciseText[step.exerciseId].cues[round % exerciseText[step.exerciseId].cues.length]}</p>
+              {step.load && <WeightLine step={step} onChange={(load) => setState({ ...state, steps: state.steps.map((s, i) => (i >= state.index && s.exerciseId === step.exerciseId ? { ...s, load } : s)) })} />}
               {step.seconds ? (
                 <TimedStep step={step} paused={halted} onDone={(seconds) => void complete({ seconds })} onCamera={takeCamera} />
               ) : (
@@ -750,7 +805,7 @@ function Runner({ initial }: { initial: PlayerState }) {
               onDone={() => void goTo(state.index + 1)}
               onRepeat={state.results[state.index] ? () => void repeat() : undefined}
             >
-              {state.steps.some((s, i) => i > state.index && s.phase === 'main' && hasCamera(s.exerciseId)) && (
+              {state.steps.some((s, i) => i > state.index && s.phase === 'main' && withCamera(s)) && (
                 <div class="full">
                   <Switch label={practiceText.cameraSwitch} checked={auto} onChange={chooseAuto} />
                 </div>

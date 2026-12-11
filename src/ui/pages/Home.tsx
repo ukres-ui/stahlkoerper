@@ -1,17 +1,20 @@
 /** "Heute": one clear next step on top, everything else below (chapter 8.2). */
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
 import { account as accountSignal } from '../../data/account';
+import { celebrations } from '../../app/state';
 import { addCheckin, addSet, clearDraft, getDraft, getMeta, setMeta } from '../../data/repo';
 import { weekReport } from '../../domain/derived';
 import { targetFor } from '../../domain/quests';
 import { rankIndex } from '../../domain/level';
 import { microSetReps, PLAN } from '../../domain/plan';
-import { estimateMinutes, workoutFor, type Workout } from '../../domain/workouts';
+import { estimateMinutes, type Workout } from '../../domain/workouts';
 import { sumEntries } from '../../domain/nutrition';
 import { addDays, diffDays, weekday } from '../../domain/dates';
-import { hashString, sum } from '../../domain/util';
+import { sum } from '../../domain/util';
+import { buildAny } from '../adaptive/plan';
+import { dyn } from '../../i18n/dynamic.de';
 import { LEARN_RUN_SESSIONS } from '../../domain/intervals';
 import type { DayPlanType } from '../../domain/types';
 import type { ChallengeId, Quest, QuestId } from '../../domain/quests';
@@ -48,6 +51,8 @@ import { ReportBanners } from '../components/ReportBanner';
 import { HomeFunken } from '../components/HomeFunken';
 import { Art, Icon } from '../design/icons';
 import { burstAt } from '../fx/sparks';
+import { confetti } from '../fx/confetti';
+import { lastShown, useSeen } from '../fx/seen';
 import { ArenaEntry } from '../arena/ArenaEntry';
 import { AlarmCard } from '../alarm/AlarmCard';
 import { ChestLine } from '../loot/ChestLine';
@@ -65,17 +70,43 @@ function Header() {
   const [info, setInfo] = useState(false);
   const taps = useRef<number[]>([]);
   const hour = new Date().getHours();
-  // The chip hops when the streak grows while the app is open.
-  const lastStreak = useRef(d.streak.current);
+  // The chip hops when the streak is higher than last time it was shown, also after coming back from a training.
+  const chip = useRef<HTMLButtonElement>(null);
   const [bump, setBump] = useState(false);
+  // Behind a celebration nobody would see it.
+  const covered = celebrations.value.length > 0;
   useEffect(() => {
-    const grew = d.streak.current > lastStreak.current;
-    lastStreak.current = d.streak.current;
-    if (!grew) return;
-    setBump(true);
-    const timer = setTimeout(() => setBump(false), 1000);
-    return () => clearTimeout(timer);
-  }, [d.streak.current]);
+    if (covered) return;
+    const current = d.streak.current;
+    const timers: number[] = [];
+    let gone = false;
+    void getMeta<number>('streakShown').then((before) => {
+      if (gone || before === current) return;
+      // A first start or a broken streak is nothing to celebrate.
+      if (before === undefined || current < before) {
+        void setMeta('streakShown', current);
+        return;
+      }
+      // After the opening picture, once the page stands still.
+      timers.push(
+        window.setTimeout(
+          () => {
+            void setMeta('streakShown', current);
+            setBump(true);
+            const box = chip.current?.getBoundingClientRect();
+            if (box) burstAt(box.left + box.width / 2, box.top + box.height / 2, 16);
+            timers.push(window.setTimeout(() => setBump(false), 1400));
+          },
+          document.querySelector('.splash') ? 1650 : 450,
+        ),
+      );
+    });
+    return () => {
+      gone = true;
+      timers.forEach(clearTimeout);
+      setBump(false);
+    };
+  }, [d.streak.current, covered]);
   const titleId = equippedId(p.shop, 'title');
   const title = titleId === 'default' ? undefined : shopText.items[titleId]?.name;
 
@@ -105,7 +136,7 @@ function Header() {
           {title && <span class="title-chip">{title}</span>}
         </p>
       </div>
-      <button type="button" class={`streak${d.streak.current > 0 ? ' lit' : ''}${streakHeat(d.streak.current)}${bump ? ' bump' : ''}`} onClick={() => setInfo(true)} aria-label={`${text.streakLabel}: ${text.streak(d.streak.current)}`}>
+      <button type="button" ref={chip} class={`streak${d.streak.current > 0 ? ' lit' : ''}${streakHeat(d.streak.current)}${bump ? ' bump' : ''}`} onClick={() => setInfo(true)} aria-label={`${text.streakLabel}: ${text.streak(d.streak.current)}`}>
         <Icon name="flame" size={22} filled={d.streak.current > 0} class={d.streak.current > 0 ? 'flame' : ''} />
         <span class="num">{d.streak.current}</span>
       </button>
@@ -331,11 +362,36 @@ function Hero({ title, kicker, children, actions }: { title: string; kicker: str
   );
 }
 
+/** The tick of a finished day draws itself once; afterwards it simply stands there. */
+function DoneMark({ day }: { day: string }) {
+  const [ref, seen] = useSeen<HTMLDivElement>(0.6);
+  const [look, setLook] = useState<'wait' | 'fresh' | 'calm'>('wait');
+  const covered = celebrations.value.length > 0;
+  useEffect(() => {
+    if (!seen || covered) return;
+    let timer: number | undefined;
+    void getMeta<string>('doneCheered').then((last) => {
+      if (last === day) return setLook('calm');
+      void setMeta('doneCheered', day);
+      setLook('fresh');
+      timer = window.setTimeout(() => {
+        const box = ref.current?.getBoundingClientRect();
+        if (box) burstAt(box.left + box.width / 2, box.top + box.height / 2, 18);
+      }, 620);
+    });
+    return () => clearTimeout(timer);
+  }, [seen, covered, day]);
+  return (
+    <div ref={ref} class={`done-mark ${look}`}>
+      <Icon name="check" size={54} />
+    </div>
+  );
+}
+
 const minutesOf = (w: Workout) => estimateMinutes(w.steps);
 
 function TodayHero() {
   const d = derived.value;
-  const p = profile.value;
   const plan = appData.value.plan;
   const type = d.todayPlan.type;
   const done = todayDone(type);
@@ -360,9 +416,7 @@ function TodayHero() {
           </Button>
         }
       >
-        <div class="done-mark">
-          <Icon name="check" size={54} />
-        </div>
+        <DoneMark day={d.today} />
         <p>{text.streakDone(d.streak.current)}</p>
       </Hero>
     );
@@ -429,14 +483,8 @@ function TodayHero() {
     );
   }
 
-  const workout = workoutFor(type, {
-    push: d.push,
-    coreLevel: d.coreLevel,
-    longestPlankSec: d.stats.longestPlankSec,
-    equipment: p.equipment,
-    max: d.max,
-    seed: hashString(d.today),
-  });
+  // The same growing workout the player starts, so name and minutes match.
+  const built = type === 'push' ? undefined : buildAny(type);
 
   if (type === 'push') {
     const test = d.push.kind === 'test';
@@ -477,7 +525,7 @@ function TodayHero() {
   return (
     <Hero
       kicker={text.today}
-      title={name}
+      title={type === 'core' && built ? built.title : name}
       actions={
         <Button variant="primary" big block icon="play" href={href('player', { w: type })}>
           {text.startTraining}
@@ -485,7 +533,12 @@ function TodayHero() {
       }
     >
       <p>{dayType[type].about}</p>
-      {workout && <p class="muted small">{text.minutes(minutesOf(workout))}</p>}
+      {built && (
+        <p class="muted small">
+          {text.minutes(minutesOf(built.workout))}
+          {built.targets?.some((t) => t.change === 'up') && <span class="accent">. {dyn.harder}</span>}
+        </p>
+      )}
       {d.needsRest && <p class="warn small">{text.needsRest}</p>}
     </Hero>
   );
@@ -496,7 +549,10 @@ interface Goal {
   label: string;
   value: number;
   max: number;
-  text: string;
+  /** The number that counts up and what stands behind it; without a number `unit` stands alone. */
+  count?: number;
+  digits?: number;
+  unit: string;
   color: string;
   art: string;
   to: string;
@@ -516,13 +572,59 @@ function arc(from: number, to: number, r: number) {
 /** Where each goal sits on the ring: next to its corner. */
 const ARCS: Record<Goal['key'], [number, number]> = { push: [270, 360], move: [0, 90], water: [90, 180], protein: [180, 270] };
 
-function GoalRing({ goals }: { goals: Goal[] }) {
+/** Once per day and goal: a small party when the ring shows a goal as reached for the first time. */
+function useGoalMoment(ring: RefObject<HTMLDivElement>, seen: boolean, day: string, met: string[], all: boolean) {
+  const [fresh, setFresh] = useState<string[]>([]);
+  const [crowned, setCrowned] = useState(false);
+  const names = met.join(',');
+  const covered = celebrations.value.length > 0;
+  useEffect(() => {
+    if (!seen || covered || !names) return;
+    const store = `goals-cheered-${day}`;
+    let timer: number | undefined;
+    let gone = false;
+    void getMeta<string[]>(store).then((before = []) => {
+      const news = names.split(',').filter((k) => !before.includes(k));
+      const crown = all && !before.includes('all');
+      if (gone || (!news.length && !crown)) return;
+      // First the ring fills, then the news light up.
+      timer = window.setTimeout(() => {
+        void setMeta(store, [...before, ...news, ...(crown ? ['all'] : [])]);
+        setFresh(news);
+        setCrowned(crown);
+        sounds.success();
+        haptics.success();
+        for (const name of news) {
+          const box = ring.current?.querySelector(`.at-${name} .hm-goal-art`)?.getBoundingClientRect();
+          if (box) burstAt(box.left + box.width / 2, box.top + box.height / 2, 14);
+        }
+        if (crown) confetti({ count: 70, origin: 'center', durationMs: 1800 });
+      }, 1100);
+    });
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
+  }, [seen, covered, day, names, all]);
+  return { fresh, crowned };
+}
+
+function GoalRing({ goals, day }: { goals: Goal[]; day: string }) {
   const counted = goals.filter((g) => !g.free);
-  const reached = counted.filter((g) => g.value >= g.max).length;
+  const met = counted.filter((g) => g.value >= g.max).map((g) => g.key);
+  const reached = met.length;
   const all = counted.length > 0 && reached === counted.length;
   const two = goals.length === 2;
+  // The ring lies below the fold: it fills when it comes into view, starting from what was seen last.
+  const [ref, seen] = useSeen<HTMLDivElement>(0.6);
+  const memory = (name: string) => `ring-${day}-${name}`;
+  const shown = (name: string, value: number) => (seen ? value : (lastShown.get(memory(name)) ?? 0));
+  const { fresh, crowned } = useGoalMoment(ref, seen, day, met, all);
+  useEffect(() => {
+    if (seen) for (const g of goals) lastShown.set(memory(g.key), g.value);
+  });
   return (
-    <div class={`hm-ring${two ? ' two' : ''}${all ? ' all' : ''}`}>
+    <div ref={ref} class={`hm-ring${two ? ' two' : ''}${all ? ' all' : ''}${crowned ? ' crowned' : ''}`}>
       <div class="hm-ring-dial">
         <svg viewBox="0 0 200 200" aria-hidden="true">
           <circle cx="100" cy="100" r="98" class="hm-plate" />
@@ -530,14 +632,15 @@ function GoalRing({ goals }: { goals: Goal[] }) {
           <circle cx="100" cy="100" r="62" class="hm-plate-core" />
           {goals.map((g, i) => {
             const [a0, a1] = two ? (g.key === 'push' ? [180, 360] : [0, 180]) : ARCS[g.key];
-            const ratio = g.max > 0 ? Math.min(1, g.value / g.max) : 0;
+            const ratio = g.max > 0 ? Math.min(1, shown(g.key, g.value) / g.max) : 0;
             const d = arc(a0! + 7, a1! - 7, 84);
             const tip = ((a0! + 7 + (a1! - a0! - 14) * ratio - 90) * Math.PI) / 180;
             return (
               <g key={g.key} style={{ '--c': g.color, '--delay': `${i * 130}ms` }}>
                 <path d={d} class={`hm-track${g.free ? ' free' : ''}`} />
                 <path d={d} class="hm-fill" pathLength="100" stroke-dashoffset={100 * (1 - ratio)} visibility={ratio > 0 ? undefined : 'hidden'} />
-                {ratio > 0 && ratio < 1 && <circle class="hm-tip" cx={100 + 84 * Math.cos(tip)} cy={100 + 84 * Math.sin(tip)} r="3.2" />}
+                {/* Keyed by the fill, so the dot waits for the arc again after every change. */}
+                {ratio > 0 && ratio < 1 && <circle key={ratio} class="hm-tip" cx={100 + 84 * Math.cos(tip)} cy={100 + 84 * Math.sin(tip)} r="3.2" />}
               </g>
             );
           })}
@@ -545,13 +648,13 @@ function GoalRing({ goals }: { goals: Goal[] }) {
         <div class="hm-ring-mid">
           {all ? (
             <>
-              <Art name="trophy" size={58} />
+              <Art name="trophy" size={50} />
               <span>{text.goalsAll}</span>
             </>
           ) : (
             <>
               <b class="num">
-                {reached}
+                <CountUp value={shown('reached', reached)} remember={memory('reached')} />
                 <small>/{counted.length}</small>
               </b>
               <span>{text.goalsDone}</span>
@@ -560,7 +663,7 @@ function GoalRing({ goals }: { goals: Goal[] }) {
         </div>
       </div>
       {goals.map((g) => (
-        <a key={g.key} class={`hm-goal at-${g.key}${!g.free && g.value >= g.max ? ' met' : ''}`} href={g.to} style={{ '--c': g.color }}>
+        <a key={g.key} class={`hm-goal at-${g.key}${!g.free && g.value >= g.max ? ' met' : ''}${fresh.includes(g.key) ? ' fresh' : ''}`} href={g.to} style={{ '--c': g.color }}>
           <span class="hm-goal-art">
             <Art name={g.art} size={34} />
             <i>
@@ -568,7 +671,10 @@ function GoalRing({ goals }: { goals: Goal[] }) {
             </i>
           </span>
           <span class="hm-goal-label">{g.label}</span>
-          <b class="num">{g.text}</b>
+          <b class="num">
+            {g.count !== undefined && <CountUp value={shown(`${g.key}-n`, g.count)} digits={g.digits} duration={900} remember={memory(`${g.key}-n`)} />}
+            {g.unit}
+          </b>
         </a>
       ))}
     </div>
@@ -601,7 +707,8 @@ function Goals() {
       value: pushGoal ? pushToday : pushToday > 0 ? 1 : 0,
       max: pushGoal || 1,
       color: 'var(--accent)',
-      text: pushGoal ? `${num(pushToday)} / ${num(pushGoal)}` : pushToday ? num(pushToday) : text.noPushGoal,
+      count: pushGoal || pushToday ? pushToday : undefined,
+      unit: pushGoal ? ` / ${num(pushGoal)}` : pushToday ? '' : text.noPushGoal,
       art: 'dumbbell',
       to: href('zaehler'),
       free: !pushGoal,
@@ -612,7 +719,8 @@ function Goals() {
       value: minutes,
       max: moveGoal,
       color: 'var(--green)',
-      text: `${num(minutes)} / ${moveGoal} min`,
+      count: minutes,
+      unit: ` / ${moveGoal} min`,
       art: 'run',
       to: href('ausdauer'),
     },
@@ -624,7 +732,8 @@ function Goals() {
       value: protein,
       max: proteinGoal,
       color: 'var(--yellow)',
-      text: `${num(protein)} / ${num(proteinGoal)} g`,
+      count: protein,
+      unit: ` / ${num(proteinGoal)} g`,
       art: 'food',
       to: href('essen'),
     });
@@ -634,7 +743,9 @@ function Goals() {
       value: water,
       max: waterGoal,
       color: 'var(--steel)',
-      text: `${num(water / 1000, 1)} / ${num(waterGoal / 1000, 1)} l`,
+      count: water / 1000,
+      digits: 1,
+      unit: ` / ${num(waterGoal / 1000, 1)} l`,
       art: 'water',
       to: href('essen', { show: 'water' }),
     });
@@ -642,7 +753,7 @@ function Goals() {
   return (
     <Section title={text.goals}>
       <div class="panel hm-goals-panel">
-        <GoalRing goals={goals} />
+        <GoalRing key={d.today} goals={goals} day={d.today} />
         <GoalNotes food={p.foodEnabled} pushPlan={pushDay} />
       </div>
     </Section>
@@ -946,12 +1057,16 @@ function Road() {
   const part = camp < STOPS.length - 1 ? (record - STOPS[camp]!) / (STOPS[camp + 1]! - STOPS[camp]!) : 0;
   const [x, y] = part > 0 ? onLeg(camp, part) : CAMPS[camp]!;
   const art = `url(${import.meta.env.BASE_URL}art/scene/road100.webp)`;
+  // The way is drawn when it comes into view, and only when there is a record not shown yet.
+  const [ref, seen] = useSeen<HTMLAnchorElement>(0.35);
+  const [known] = useState(() => lastShown.get('road'));
+  const play = known !== record;
   return (
     <Section title={text.road}>
-      <a class="hm-road" href={href('fortschritt')}>
+      <a ref={ref} class={`hm-road${play ? (seen ? ' play' : ' wait') : ''}`} href={href('fortschritt')}>
         <div class="hm-road-art" style={{ '--art': art }}>
           <b class="hm-road-record">
-            <CountUp value={record} duration={900} />
+            <CountUp value={seen || !play ? record : (known ?? 0)} duration={900} remember="road" />
           </b>
           <span>{record > 0 ? text.record : text.noRecord}</span>
           <strong>{record >= 100 ? text.goalReached : d.nextMilestone ? text.nextMilestone(d.nextMilestone, d.nextMilestone - record) : ''}</strong>
@@ -962,7 +1077,7 @@ function Road() {
           {CAMPS.slice(1).map((_, i) => (
             <g key={i}>
               <path class="hm-trail" d={legPath(i)} />
-              {(i < camp || (i === camp && part > 0)) && <path class="hm-walked" d={legPath(i)} pathLength="100" stroke-dasharray={`${i < camp ? 100 : part * 100} 100`} style={{ animationDelay: `${i * 90}ms` }} />}
+              {(i < camp || (i === camp && part > 0)) && <path class="hm-walked" d={legPath(i)} pathLength="100" stroke-dasharray={`${i < camp ? 100 : part * 100} 100`} style={{ animationDelay: `${i * 70}ms` }} />}
             </g>
           ))}
           {CAMPS.map(([cx, cy], i) => {

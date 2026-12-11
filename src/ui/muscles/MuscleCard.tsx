@@ -3,9 +3,11 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { appData, derived } from '../../data/store';
 import { muscleName } from '../../i18n/exercises.de';
 import { muscleText as text } from '../../i18n/muscles.de';
+import { focusName } from '../../i18n/dynamic.de';
 import { href } from '../../app/router';
 import { Art, Icon } from '../design/icons';
 import { MAPPED, muscleLoad } from './load';
+import { weakSpots } from './weak';
 import '../design/muscles.css';
 
 /** Pictures stay for the session, so going back and forth does not render again. */
@@ -60,12 +62,14 @@ export function MuscleCard() {
     .slice(0, 2)
     .map((m) => capital(muscleName[m]));
   const any = MAPPED.some((m) => load[m].level > 0);
+  // A neglected group matters more than what is already glowing.
+  const weak = weakSpots(appData.value.sets, d.stats.implausibleSets, d.today)?.[0];
 
   return (
     <a class="mc-card" ref={ref} href={href('muskeln')}>
       <span class="mc-text">
         <strong>{text.cardTitle}</strong>
-        <span class="mc-sub">{hottest.length ? text.cardHot(hottest) : any ? text.cardWarm : text.cardEmpty}</span>
+        <span class="mc-sub">{weak ? text.cardWeak(focusName[weak.group]) : hottest.length ? text.cardHot(hottest) : any ? text.cardWarm : text.cardEmpty}</span>
         <span class="mc-go">
           {text.cardOpen}
           <Icon name="right" size={18} />

@@ -22,6 +22,7 @@ import { Banner, Button, Field, NumberInput, Page, Section, Segmented, Stepper, 
 import { confirmDialog, Sheet, toast } from '../components/overlay';
 import { AccountSheet, ServerField } from '../components/AccountSheet';
 import { GoalSettings } from '../components/GoalSettings';
+import { DumbbellSection } from '../adaptive/DumbbellSection';
 import { RecoverySheet } from '../components/RecoverySheet';
 import { saveFiles } from '../share/save';
 import { Icon, type IconName } from '../design/icons';
@@ -317,6 +318,7 @@ export function SettingsPage() {
             </button>
           ))}
         </div>
+        {(p.equipment.includes('dumbbells') || !!p.dumbbells) && <DumbbellSection />}
       </Section>
 
       <Section title={text.body}>

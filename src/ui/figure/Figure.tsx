@@ -129,8 +129,15 @@ function drawProp(ctx: CanvasRenderingContext2D, prop: Prop, s: Skeleton, to: To
         l([prop.x, prop.y, z], [prop.x, 0, z], 0.025);
       }
       break;
+    case 'dumbbell': {
+      const mid = [0, 1, 2].map((i) => (s.handR[i]! + s.handL[i]!) / 2 + (prop.at?.[i] ?? 0));
+      const end = (d: number) => [mid[0]! + prop.axis[0] * d, mid[1]! + prop.axis[1] * d, mid[2]! + prop.axis[2] * d] as const;
+      l(end(-0.1), end(0.1), 0.035, colors.prop);
+      for (const d of [-0.1, 0.1]) dot(ctx, to(end(d)), 0.07 * unit, colors.prop);
+      break;
+    }
     case 'weights':
-      for (const hand of [s.handR, s.handL]) {
+      for (const hand of prop.one ? [s.handR] : [s.handR, s.handL]) {
         l([hand[0], hand[1], hand[2] - 0.1], [hand[0], hand[1], hand[2] + 0.1], 0.035, colors.prop);
         dot(ctx, to([hand[0], hand[1], hand[2] - 0.11]), 0.06 * unit, colors.prop);
         dot(ctx, to([hand[0], hand[1], hand[2] + 0.11]), 0.06 * unit, colors.prop);

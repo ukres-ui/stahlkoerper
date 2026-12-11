@@ -1,0 +1,404 @@
+/* Growing programs: sixpack card, what changed, weights, feedback, dumbbells and weak spots. */
+
+/* ---------- Sixpack: the one loud thing, six plates that heat up ---------- */
+.six {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  background:
+    radial-gradient(60% 55% at 18% 22%, rgb(255 107 61 / 0.16), transparent 70%),
+    var(--raised);
+}
+.six-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.six-abs {
+  width: 112px;
+  flex: none;
+  overflow: visible;
+}
+.six-hot-low {
+  stop-color: var(--accent-deep);
+}
+.six-hot {
+  stop-color: var(--accent-hot);
+}
+.six-cold {
+  stop-color: var(--plate-lo);
+}
+.six-seg {
+  stroke: var(--line-strong);
+  stroke-width: 1.6;
+}
+.six-seg.done {
+  stroke: var(--accent-hot);
+  filter: drop-shadow(0 0 5px rgb(255 107 61 / 0.6));
+}
+.six-seg.warm {
+  stroke: color-mix(in srgb, var(--accent-hot) 60%, var(--line-strong));
+}
+/* A level was reached: the plates flare up one after the other, like struck metal. */
+.six-abs.ignite .six-seg {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: six-ignite 0.7s var(--ease) backwards;
+  animation-delay: calc(var(--i) * 140ms + 200ms);
+}
+@keyframes six-ignite {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.2;
+  }
+  55% {
+    transform: scale(1.14);
+    opacity: 1;
+    filter: drop-shadow(0 0 12px var(--accent-hot)) brightness(1.8);
+  }
+}
+.six-new {
+  display: inline-block;
+  margin: 2px 0;
+  padding: 0 8px;
+  border: 1px solid var(--accent-hot);
+  border-radius: var(--r-chip);
+  color: var(--accent-hot);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  animation: impact 0.6s var(--ease) 1.1s backwards;
+}
+.six-brings {
+  color: var(--muted);
+}
+.six.risen .six-level {
+  animation: impact 0.7s var(--ease) 0.9s backwards;
+}
+
+/* ---------- Level reached, on the summary ---------- */
+.six-up {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  background:
+    radial-gradient(70% 70% at 20% 50%, rgb(255 107 61 / 0.22), transparent 70%),
+    var(--raised);
+}
+.six-up h2 {
+  font-size: var(--fs-2xl);
+  line-height: 1.05;
+  animation: impact 0.7s var(--ease) 0.9s backwards;
+}
+.six-up li {
+  font-weight: 600;
+  animation: rise-in 0.45s var(--ease) backwards;
+  animation-delay: calc(var(--i) * 120ms + 1100ms);
+}
+.six-up li::before {
+  content: '+ ';
+  color: var(--accent-hot);
+}
+.six-level {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-2xl);
+  line-height: 1.05;
+}
+.six-week {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--sp-2);
+}
+.six-week i {
+  width: 18px;
+  height: 10px;
+  transform: skewX(-18deg);
+  background: var(--plate-lo);
+  border: 1px solid var(--line-strong);
+}
+.six-week i.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.six-week span {
+  width: 100%;
+}
+
+/* ---------- What changed ---------- */
+.dy-changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.dy-changes-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-l);
+}
+.dy-changes-title.quiet {
+  color: var(--muted);
+  font-size: var(--fs-m);
+}
+.dy-changes li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--sp-3);
+  align-items: baseline;
+  padding: 6px 0;
+  animation: rise-in 0.4s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+/* More than last time: a small arrow that climbs into place. */
+.dy-changes li.up b::before {
+  content: '▲';
+  display: inline-block;
+  margin-right: 5px;
+  font-size: 0.65em;
+  animation: dy-climb 0.7s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 80ms + 250ms);
+}
+@keyframes dy-climb {
+  0% {
+    transform: translateY(9px);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+.dy-changes li + li {
+  border-top: 1px solid var(--line);
+}
+.dy-changes li b {
+  font-family: var(--font-display);
+  font-size: var(--fs-m);
+  color: var(--accent-hot);
+  text-align: right;
+}
+.dy-changes li.down b {
+  color: var(--steel);
+}
+.dy-changes li small {
+  grid-column: 1 / -1;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+/* ---------- Weight of the running set ---------- */
+.dy-weight {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: 520px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-control);
+  border: 1px solid color-mix(in srgb, var(--steel) 45%, transparent);
+  background: color-mix(in srgb, var(--steel) 9%, transparent);
+  text-align: left;
+}
+.dy-weight > .ic,
+.dy-weight > svg {
+  flex: none;
+  color: var(--steel);
+}
+.dy-weight b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  line-height: 1.05;
+}
+.dy-weight small {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.dy-weight-change {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-control);
+  border: 1px solid var(--line-strong);
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+
+/* ---------- Feedback after training ---------- */
+.dy-feel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.dy-feel button {
+  min-height: 64px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-l);
+  --f: var(--steel);
+}
+.dy-feel button.easy {
+  --f: var(--green);
+}
+.dy-feel button.hard {
+  --f: var(--yellow);
+}
+.dy-feel button[aria-pressed='true'] {
+  border-color: var(--f);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--f) 22%, transparent);
+}
+
+/* ---------- Focus and suggested week ---------- */
+.dy-sub {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-m);
+}
+.dy-week-row.today {
+  background: var(--raised);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.dy-week-row.past {
+  opacity: 0.55;
+}
+.dy-day {
+  width: 28px;
+  flex: none;
+  font-family: var(--font-display);
+  font-size: var(--fs-l);
+  color: var(--muted);
+}
+.dy-week-row .item-title,
+.dy-week-row .block {
+  display: block;
+}
+.dy-tag {
+  display: inline-block;
+  margin-left: var(--sp-2);
+  padding: 0 8px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--accent);
+  font-size: var(--fs-xs);
+  vertical-align: 1px;
+}
+
+/* ---------- Dumbbell inventory ---------- */
+.dy-gear {
+  margin-top: var(--sp-3);
+}
+.dy-bell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-control);
+  background: var(--bg-deep);
+  border: 1px solid var(--line);
+}
+.dy-bell .segmented {
+  width: 120px;
+}
+.dy-remove {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-control);
+  color: var(--muted);
+}
+.dy-count {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.dy-count button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-control);
+  background: var(--raised);
+}
+.dy-count button:disabled {
+  opacity: 0.35;
+}
+.dy-count b {
+  min-width: 68px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: var(--fs-l);
+}
+.dy-plates li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+.dy-plates li:not(.on) > span {
+  color: var(--muted);
+}
+.dy-loads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.dy-loads span {
+  padding: 2px 10px;
+  border-radius: var(--r-chip);
+  border: 1px solid color-mix(in srgb, var(--steel) 45%, transparent);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-m);
+}
+
+/* The counted-up number on the summary is a span too and must not look like the label under it. */
+.summary .stat b > span {
+  font-size: inherit;
+  color: inherit;
+}
+
+/* ---------- Weak spots ---------- */
+.dy-weak li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+}
+.dy-weak li + li {
+  border-top: 1px solid var(--line);
+}
+.dy-weak-name {
+  flex: 1;
+  min-height: 44px;
+  text-align: left;
+  color: inherit;
+}
+.dy-weak-name b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--fs-l);
+}
+.dy-weak-name small {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.dy-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.dy-legend::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(135deg, #ffd25e 0 3px, #5d6a80 3px 6px);
+}

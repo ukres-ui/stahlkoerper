@@ -1,0 +1,138 @@
+/** Texts of the growing programs: sixpack, focus, progression, dumbbells and weak spots. */
+import type { Why } from '../domain/progression';
+import type { Feel, FocusId } from '../domain/types';
+import { num, plural } from './format';
+
+export const focusName: Record<FocusId, string> = {
+  sixpack: 'Sixpack',
+  arms: 'Arme',
+  back: 'Rücken',
+  legs: 'Beine',
+  shoulders: 'Schultern',
+  chest: 'Brust',
+};
+
+export const focusAbout: Record<FocusId, string> = {
+  sixpack: 'Bauch und Rumpf, drei Tage im Wechsel',
+  arms: 'Bizeps und Trizeps',
+  back: 'Breiter und aufrechter, auch an der Stange',
+  legs: 'Oberschenkel, Po und Waden',
+  shoulders: 'Runde, stabile Schultern',
+  chest: 'Drücken am Boden und mit Hanteln',
+};
+
+export const whyText: Record<Why, string> = {
+  start: 'zum Kennenlernen',
+  twice: 'du hast es zweimal geschafft',
+  easy: 'es fiel dir leicht',
+  confirm: 'noch einmal so, dann wird es mehr',
+  best: 'wieder so viel, wie du schon geschafft hast',
+  hard: 'es war zu schwer',
+  slipping: 'kurz leichter, damit die Kraft zurückkommt',
+  break: 'sanfter Start nach der Pause',
+  heavier: 'oben angekommen, jetzt das nächste Gewicht',
+  lighter: 'das Gewicht war noch zu schwer',
+  gear: 'passend zu deinen Hanteln',
+  variant: 'die nächste Stufe der Übung',
+  easier: 'erst noch einmal die leichtere Stufe',
+  sets: 'ein Satz mehr, weil kein schwereres Gewicht passt',
+};
+
+export const feelText: Record<Feel, { label: string; after: string }> = {
+  easy: { label: 'Zu leicht', after: 'Beim nächsten Mal gibt es etwas mehr.' },
+  ok: { label: 'Passt', after: 'Genau richtig. So wächst es Schritt für Schritt.' },
+  hard: { label: 'Zu schwer', after: 'Beim nächsten Mal machen wir es etwas leichter.' },
+};
+
+export const dyn = {
+  /* ---------- sixpack ---------- */
+  sixTitle: 'Dein Sixpack',
+  today: 'Heute geplant',
+  level: (n: number) => `Level ${n}`,
+  toNext: (days: number, level: number) => (days ? `Noch ${plural(days, 'Core-Tag', 'Core-Tage')} bis Level ${level + 1}` : 'Höchstes Level. Jetzt wachsen die Wiederholungen.'),
+  weekDays: (n: number, goal: number) => `${n} von ${goal} Core-Tagen diese Woche`,
+  sixStart: 'Sixpack trainieren',
+  sixAgain: 'Plan ansehen',
+  sixRest: 'Stark. Gönn dem Bauch jetzt eine Pause, morgen wächst er.',
+  sixTitleLevel: (n: number) => `Sixpack Level ${n}`,
+  levelAria: (level: number) => `Sixpack Level ${level} von 12`,
+  levelUp: (n: number) => `Level ${n} erreicht!`,
+  levelNew: 'Neu: Level aufgestiegen',
+  levelBrings: (level: number, what: string) => `Level ${level} bringt: ${what}`,
+  levelOpens: 'Ab jetzt dabei',
+  levelKeep: 'Dein Rumpf ist richtig stark. Ab jetzt zählen saubere Wiederholungen.',
+  moreExercises: 'eine Übung mehr',
+  moreLaps: 'eine Runde mehr',
+  shorterRest: 'kürzere Pausen',
+  /* ---------- what changed ---------- */
+  harder: 'Heute härter',
+  lighter: 'Heute etwas leichter',
+  asBefore: 'Heute wie beim letzten Mal',
+  firstTime: 'Fang sauber an, danach passt sich alles an dich an.',
+  secondsMore: (n: number) => `${num(n)} s länger`,
+  secondsLess: (n: number) => `${num(n)} s kürzer`,
+  repsMore: (n: number) => `${num(n)} Wdh. mehr`,
+  repsLess: (n: number) => `${num(n)} Wdh. weniger`,
+  kgChange: (now: number, before: number) => `${num(now, 2)} kg statt ${num(before, 2)} kg`,
+  harderStep: 'neue Stufe',
+  easierStep: 'Stufe leichter',
+  oneMoreSet: 'ein Satz mehr',
+  moreChanges: (n: number) => `und ${num(n)} weitere`,
+  /* ---------- after training ---------- */
+  feelTitle: 'Wie war das Training?',
+  nextTime: 'Beim nächsten Mal',
+  nextSame: 'Noch einmal gleich viel. Klappt es wieder, wird es mehr.',
+  /* ---------- focus ---------- */
+  focusTitle: 'Was willst du aufbauen?',
+  focusHint: 'Wähle aus, was dir wichtig ist. Dein Wochenvorschlag richtet sich danach.',
+  weekTitle: 'Dein Wochenvorschlag',
+  extra: (name: string) => `danach kurz ${name}`,
+  rest: 'Pause',
+  programs: 'Aufbauprogramme',
+  chosen: 'dein Ziel',
+  fresh: 'Gestern oder heute schon dran. Lieber morgen wieder.',
+  sixFresh: 'Gestern war der Bauch schon dran. Heute lieber etwas anderes.',
+  focusRules: 'Immer sauber statt schwer. Zwischen zwei Tagen für dieselben Muskeln liegt eine Pause.',
+  focusStart: 'Starten',
+  /* ---------- weights ---------- */
+  weight: (count: number, kg: number) => `${count}\u00a0×\u00a0${num(kg, 2)}\u00a0kg`,
+  perSide: 'je Seite',
+  fixedOne: 'feste Hantel',
+  fixedTwo: 'feste Hanteln',
+  build: (handle: number, plates: string) => (plates ? `Griff ${num(handle, 2)} kg, je Seite ${plates}` : `nur die Griffstange, ${num(handle, 2)} kg`),
+  alternate: 'Eine Seite nach der anderen.',
+  repsPerSide: 'Wiederholungen je Seite',
+  changeWeight: 'Gewicht ändern',
+  chooseWeight: 'Welches Gewicht nimmst du?',
+  noWeights: 'Trag in den Einstellungen deine Hanteln ein, dann schlage ich Gewichte vor.',
+  /* ---------- dumbbell inventory ---------- */
+  gearTitle: 'Meine Kurzhanteln',
+  gearEmpty: 'Noch keine eingetragen. Dann kann die App dir keine Gewichte vorschlagen.',
+  addFixed: 'Feste Hantel',
+  addSet: 'Hantel mit Scheiben',
+  fixedTitle: 'Feste Hantel',
+  setTitle: 'Hantel mit Scheiben',
+  weightEach: 'Gewicht',
+  pair: 'Ich habe zwei davon',
+  handle: 'Griffstange',
+  handles: 'Griffstangen',
+  plates: 'Scheiben, alle zusammen gezählt',
+  plate: (kg: number) => `${num(kg, 2)} kg`,
+  remove: 'Entfernen',
+  removeAria: (what: string) => `${what} entfernen`,
+  oneArm: 'In einer Hand',
+  twoArm: 'In beiden Händen gleich',
+  cannot: 'geht noch nicht',
+  even: 'Gerechnet wird immer mit gleich vielen Scheiben auf beiden Seiten.',
+  kg: (kg: number) => `${num(kg, 2)}`,
+  /* ---------- weak spots ---------- */
+  weakTitle: 'Schwachpunkte',
+  weakNone: 'In den letzten 3 Wochen kam nichts zu kurz. Stark!',
+  weakEarly: 'Nach ein paar Trainingstagen siehst du hier, was zu kurz kommt.',
+  weakNever: 'noch nie trainiert',
+  weakZero: 'seit 3 Wochen nicht trainiert',
+  weakFew: (n: number) => `nur ${plural(n, 'Satz', 'Sätze')} in 3 Wochen`,
+  weakStart: 'Aufholen',
+  weakStartName: (name: string) => `${name}-Training starten`,
+  weakLegend: 'Gestreift: kommt zu kurz',
+};

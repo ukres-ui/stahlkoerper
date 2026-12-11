@@ -68,7 +68,7 @@ export function ProgressPage() {
         {figures.map(([value, label, note], i) => (
           <div key={label} class={`panel figure-card${i === 0 ? ' forged' : ''}`}>
             <b class="big-number">
-              <CountUp value={value} />
+              <CountUp value={value} remember={`progress-${i}`} />
             </b>
             <span>{label}</span>
             {note && (

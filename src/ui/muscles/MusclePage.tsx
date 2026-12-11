@@ -13,6 +13,8 @@ import { FigureThumb } from '../figure/Figure';
 import '../figure/figure.css';
 import { cardioMinutes, MAPPED, muscleLoad, type MuscleLoad } from './load';
 import type { MuscleView } from './muscleScene';
+import { WeakSpots } from './WeakSpots';
+import { weakSpots } from './weak';
 import '../design/muscles.css';
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -94,6 +96,8 @@ export function MusclePage() {
   const d = derived.value;
   const load = muscleLoad(appData.value.sets, d.stats.implausibleSets, d.today);
   const signature = MAPPED.map((m) => load[m].level).join('');
+  const weak = weakSpots(appData.value.sets, d.stats.implausibleSets, d.today);
+  const weakMuscles = weak?.flatMap((w) => w.muscles) ?? [];
   const cardio = cardioMinutes(appData.value.cardio, d.today);
   const [selected, setSelected] = useState<Muscle>();
   const [state, setState] = useState<'loading' | 'ready' | 'none'>('loading');
@@ -135,6 +139,7 @@ export function MusclePage() {
     view.current?.setLevels(Object.fromEntries(MAPPED.map((m) => [m, load[m].level])));
   }, [signature, state]);
   useEffect(() => view.current?.select(selected), [selected, state]);
+  useEffect(() => view.current?.setWeak(weakMuscles), [weakMuscles.join(), state]);
 
   const choose = (muscle: Muscle) => {
     haptics.tap();
@@ -178,6 +183,8 @@ export function MusclePage() {
           </>
         )}
       </div>
+
+      {!selected && <WeakSpots spots={weak} striped={state === 'ready'} onShow={choose} />}
 
       <div class="mm-focus">
         {selected ? (

@@ -141,7 +141,24 @@
   border-radius: var(--r-control);
 }
 .meal .list li {
-  animation: rise-in var(--t-slow) var(--ease-out) backwards;
+  position: relative;
+  animation: rise-in 280ms var(--ease-out) backwards;
+}
+.meal .list li.just-added::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-left: 3px solid var(--green);
+  background: color-mix(in srgb, var(--green) 24%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: added-glow 1.6s 120ms ease-out;
+}
+@keyframes added-glow {
+  15%,
+  45% {
+    opacity: 1;
+  }
 }
 
 /* ---------- Water ---------- */
@@ -237,7 +254,7 @@ ellipse.glass-line {
   border-radius: 4px 4px 0 0;
   background: var(--steel-dim);
   transform-origin: bottom;
-  animation: grow-y var(--t-slow) var(--ease) backwards;
+  animation: grow-y 290ms var(--ease) backwards;
 }
 .week-bars button.on .bar i {
   background: var(--accent);

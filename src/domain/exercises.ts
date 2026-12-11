@@ -78,6 +78,13 @@ export type ExerciseId =
   | 'hollow_hold'
   | 'twist_russian'
   | 'ab_wheel'
+  | 'situp'
+  | 'situp_weighted'
+  | 'crunch_reverse'
+  | 'vup'
+  | 'flutter_kicks'
+  | 'heel_touch'
+  | 'db_russian_twist'
   | 'squat'
   | 'squat_box'
   | 'squat_jump'
@@ -88,6 +95,10 @@ export type ExerciseId =
   | 'bridge_single'
   | 'db_goblet_squat'
   | 'db_lunge'
+  | 'db_rdl'
+  | 'db_split_squat'
+  | 'calf_raise'
+  | 'db_calf_raise'
   | 'kb_swing'
   | 'wall_sit'
   | 'pullup'
@@ -101,6 +112,17 @@ export type ExerciseId =
   | 'db_floor_press'
   | 'db_shoulder_press'
   | 'db_curl'
+  | 'db_hammer_curl'
+  | 'db_concentration_curl'
+  | 'db_triceps_extension'
+  | 'db_lateral_raise'
+  | 'db_front_raise'
+  | 'db_rear_fly'
+  | 'db_shrug'
+  | 'chinup'
+  | 'pullup_negative'
+  | 'dead_hang'
+  | 'back_extension'
   | 'burpee'
   | 'jumping_jack'
   | 'high_knees'
@@ -151,7 +173,7 @@ const CATALOG: Record<ExerciseId, Entry> = {
   plank_knee: e('core', 'seconds', 2.8, ['abs'], { harder: ['plank'] }),
   plank_reach: e('core', 'seconds', 4.0, ['abs', 'shoulders'], { easier: 'plank', harder: ['plank_side'] }),
   plank_side: e('core', 'seconds', 3.5, ['obliques'], { easier: 'plank', perSide: true }),
-  crunch: e('core', 'reps', 3.8, ['abs'], { harder: ['crunch_bicycle'] }),
+  crunch: e('core', 'reps', 3.8, ['abs'], { harder: ['crunch_bicycle', 'situp'] }),
   crunch_bicycle: e('core', 'reps', 4.5, ['obliques', 'abs'], { easier: 'crunch', harder: ['legraise'] }),
   legraise: e('core', 'reps', 4.0, ['abs', 'hipflexors'], { easier: 'legraise_bent', harder: ['hanging_kneeraise'] }),
   legraise_bent: e('core', 'reps', 3.5, ['abs'], { harder: ['legraise'] }),
@@ -163,6 +185,13 @@ const CATALOG: Record<ExerciseId, Entry> = {
   hollow_hold: e('core', 'seconds', 3.8, ['abs'], { easier: 'deadbug' }),
   twist_russian: e('core', 'reps', 4.0, ['obliques'], { easier: 'crunch' }),
   ab_wheel: e('core', 'reps', 5.0, ['abs', 'back'], { easier: 'plank', needs: ['ab_wheel'] }),
+  situp: e('core', 'reps', 3.8, ['abs', 'hipflexors'], { easier: 'crunch', harder: ['situp_weighted', 'vup'] }),
+  situp_weighted: e('core', 'reps', 5.0, ['abs', 'hipflexors'], { easier: 'situp', needs: ['dumbbells'] }),
+  crunch_reverse: e('core', 'reps', 3.5, ['abs'], { easier: 'crunch', harder: ['legraise'] }),
+  vup: e('core', 'reps', 5.5, ['abs', 'hipflexors'], { easier: 'situp' }),
+  flutter_kicks: e('core', 'seconds', 4.0, ['abs', 'hipflexors'], { easier: 'legraise_bent' }),
+  heel_touch: e('core', 'reps', 3.0, ['obliques', 'abs'], { easier: 'crunch', harder: ['crunch_bicycle'] }),
+  db_russian_twist: e('core', 'reps', 4.5, ['obliques', 'abs'], { easier: 'twist_russian', needs: ['dumbbells'] }),
 
   squat: e('legs', 'reps', 5.0, ['quads', 'glutes'], { easier: 'squat_box', harder: ['squat_jump', 'squat_pistol_assist'] }),
   squat_box: e('legs', 'reps', 4.5, ['quads', 'glutes'], { harder: ['squat'], needs: ['chair'] }),
@@ -176,11 +205,19 @@ const CATALOG: Record<ExerciseId, Entry> = {
   db_lunge: e('legs', 'reps', 5.5, ['quads', 'glutes'], { easier: 'lunge', needs: ['dumbbells'], perSide: true }),
   kb_swing: e('legs', 'reps', 8.0, ['glutes', 'hamstrings', 'cardio'], { needs: ['kettlebell'] }),
   wall_sit: e('legs', 'seconds', 3.5, ['quads', 'glutes'], { easier: 'squat_box', harder: ['squat_jump'] }),
+  db_rdl: e('legs', 'reps', 5.0, ['hamstrings', 'glutes', 'lowerback'], { easier: 'glute_bridge', needs: ['dumbbells'] }),
+  db_split_squat: e('legs', 'reps', 5.5, ['quads', 'glutes'], { easier: 'lunge', needs: ['dumbbells'], perSide: true }),
+  calf_raise: e('legs', 'reps', 3.0, ['calves'], { harder: ['db_calf_raise'] }),
+  db_calf_raise: e('legs', 'reps', 3.5, ['calves'], { easier: 'calf_raise', needs: ['dumbbells'] }),
 
   pullup: e('pull', 'reps', 8.0, ['back', 'biceps'], { easier: 'row_inverted', harder: ['pullup_wide'], needs: ['pullup_bar'] }),
   row_inverted: e('pull', 'reps', 5.0, ['back', 'biceps'], { harder: ['pullup'], needs: ['table'] }),
+  dead_hang: e('pull', 'seconds', 4.0, ['back', 'shoulders'], { harder: ['pullup_negative'], needs: ['pullup_bar'] }),
+  pullup_negative: e('pull', 'reps', 8.0, ['back', 'biceps'], { easier: 'dead_hang', harder: ['chinup'], needs: ['pullup_bar'] }),
+  chinup: e('pull', 'reps', 8.0, ['biceps', 'back'], { easier: 'pullup_negative', harder: ['pullup'], needs: ['pullup_bar'] }),
   pullup_wide: e('pull', 'reps', 8.5, ['back'], { easier: 'pullup', needs: ['pullup_bar'] }),
-  superman: e('pull', 'reps', 3.0, ['lowerback', 'glutes']),
+  superman: e('pull', 'reps', 3.0, ['lowerback', 'glutes'], { harder: ['back_extension'] }),
+  back_extension: e('pull', 'reps', 3.0, ['lowerback', 'glutes'], { easier: 'superman' }),
   towel_row: e('pull', 'reps', 3.5, ['back', 'biceps']),
   db_row: e('pull', 'reps', 5.0, ['back', 'biceps'], { needs: ['dumbbells'], perSide: true }),
   band_row: e('pull', 'reps', 3.5, ['back', 'biceps'], { needs: ['bands'] }),
@@ -188,6 +225,13 @@ const CATALOG: Record<ExerciseId, Entry> = {
   db_floor_press: e('push', 'reps', 5.0, ['chest', 'triceps'], { needs: ['dumbbells'] }),
   db_shoulder_press: e('push', 'reps', 5.0, ['shoulders', 'triceps'], { needs: ['dumbbells'] }),
   db_curl: e('arms', 'reps', 3.5, ['biceps'], { needs: ['dumbbells'] }),
+  db_hammer_curl: e('arms', 'reps', 3.5, ['biceps'], { needs: ['dumbbells'] }),
+  db_concentration_curl: e('arms', 'reps', 3.0, ['biceps'], { needs: ['dumbbells', 'chair'], perSide: true }),
+  db_triceps_extension: e('arms', 'reps', 3.5, ['triceps'], { needs: ['dumbbells'] }),
+  db_lateral_raise: e('push', 'reps', 3.5, ['shoulders'], { needs: ['dumbbells'] }),
+  db_front_raise: e('push', 'reps', 3.5, ['shoulders'], { needs: ['dumbbells'] }),
+  db_rear_fly: e('pull', 'reps', 3.5, ['shoulders', 'back'], { needs: ['dumbbells'] }),
+  db_shrug: e('pull', 'reps', 3.0, ['back', 'shoulders'], { needs: ['dumbbells'] }),
 
   burpee: e('cardio', 'seconds', 10.0, ['cardio', 'quads', 'chest'], { easier: 'mountain' }),
   jumping_jack: e('cardio', 'seconds', 8.0, ['cardio', 'calves'], { harder: ['burpee'] }),

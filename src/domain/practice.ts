@@ -37,6 +37,8 @@ export function practiceDefaults(id: string, level: PracticeLevel, ctx: Practice
     if (id === 'plank' || id === 'plank_knee') {
       return { sets, amount: Math.max(byLevel(level, [20, 40, 60]), ctx.longestPlankSec ? plankTarget(level, ctx.longestPlankSec) : 0), rest: 40, measure };
     }
+    // Hanging from the bar tires the grip long before anything else.
+    if (id === 'dead_hang') return { sets, amount: byLevel(level, [10, 20, 30]), rest: byLevel(level, [60, 45, 45]), measure };
     if (PLANKS.has(id) || id === 'wall_sit') return { sets, amount: byLevel(level, [20, 35, 50]), rest: byLevel(level, [45, 40, 30]), measure };
     if (ex?.family === 'mobility') return { sets: 1, amount: byLevel(level, [30, 40, 50]), rest: 10, measure };
     // Runs, bike and rower are one long stretch; jumps and sprints come in short rounds.
@@ -53,6 +55,8 @@ export function practiceDefaults(id: string, level: PracticeLevel, ctx: Practice
   }
   // Pull-ups, dips at the bar and jumps are hard: few clean ones.
   const hard = (ex?.met ?? 0) >= 8 || id === 'squat_pistol_assist' || id === 'ab_wheel';
+  // Lowering slowly is the hardest part of a pull-up: very few.
+  if (id === 'pullup_negative') return { sets, amount: byLevel(level, [2, 3, 5]), rest: 75, measure };
   if (hard) return { sets, amount: byLevel(level, [4, 7, 10]), rest: byLevel(level, [75, 60, 60]), measure };
   if (ex?.perSide) return { sets, amount: byLevel(level, [6, 10, 12]), rest, measure };
   if (ex?.family === 'core') return { sets, amount: byLevel(level, [10, 15, 20]), rest, measure };

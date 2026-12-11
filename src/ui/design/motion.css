@@ -86,6 +86,23 @@
     stroke-dashoffset: 0;
   }
 }
+/* A tick that draws itself: the path needs stroke-dasharray equal to --len. */
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: var(--len, 20);
+  }
+}
+/* A ring that leaves its centre once. */
+@keyframes ring-out {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
 @keyframes flicker {
   0%,
   100% {
@@ -214,35 +231,39 @@
   }
 }
 
-/* One orchestrated entrance when a screen appears. */
+/* One orchestrated entrance when a screen appears: all parts have landed within 400 ms. */
 .enter > * {
-  animation: rise-in var(--t-slow) var(--ease-out) backwards;
+  animation: rise-in 290ms var(--ease-out) backwards;
 }
 .enter > :nth-child(2) {
-  animation-delay: 40ms;
+  animation-delay: 22ms;
 }
 .enter > :nth-child(3) {
-  animation-delay: 80ms;
+  animation-delay: 44ms;
 }
 .enter > :nth-child(4) {
-  animation-delay: 120ms;
+  animation-delay: 66ms;
 }
 .enter > :nth-child(5) {
-  animation-delay: 160ms;
+  animation-delay: 88ms;
 }
-.enter > :nth-child(6) {
-  animation-delay: 200ms;
+.enter > :nth-child(n + 6) {
+  animation-delay: 105ms;
 }
-.enter > :nth-child(n + 7) {
-  animation-delay: 240ms;
+/* A tab that slides in moves as one piece; a second movement inside would only look restless. */
+:where(.screen.slide-next, .screen.slide-prev) .enter > * {
+  animation-name: none;
 }
 
-/* "backwards" so no transform stays behind, which would trap fixed children. */
-.slide-next {
-  animation: slide-from-right var(--t-slow) var(--ease-out) backwards;
+/* "backwards" so no transform stays behind, which would trap fixed children.
+   On a tab change the page moves, not its container: a page that loads late still gets its slide. */
+.slide-next:not(.screen),
+.screen.slide-next > main {
+  animation: slide-from-right 280ms var(--ease-out) backwards;
 }
-.slide-prev {
-  animation: slide-from-left var(--t-slow) var(--ease-out) backwards;
+.slide-prev:not(.screen),
+.screen.slide-prev > main {
+  animation: slide-from-left 280ms var(--ease-out) backwards;
 }
 
 .impact {
@@ -270,4 +291,20 @@
   box-shadow: 0 0 8px var(--accent);
   pointer-events: none;
   animation: spark var(--t-slow) var(--ease-out) forwards;
+}
+
+/* Reduced motion already cuts durations; without this, staggered parts would still wait their turn. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-delay: 0ms !important;
+  transition-delay: 0ms !important;
 }

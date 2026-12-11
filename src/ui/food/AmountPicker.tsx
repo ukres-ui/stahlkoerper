@@ -112,7 +112,7 @@ export function WaterQuick({
     await addWater(day, Math.round(ml));
     sounds.water();
     haptics.success();
-    toast(text.waterAdded(amountText(ml, 'ml')));
+    toast(text.waterAdded(amountText(ml, 'ml')), { done: true });
     onCounted();
   };
 

@@ -73,7 +73,7 @@ function Summary({ day }: { day: DayKey }) {
           <div class="row between">
             <div>
               <b class="big-number">
-                <CountUp value={Math.round(eaten.kcal)} />
+                <CountUp value={Math.round(eaten.kcal)} remember={`food-eaten-${day}`} />
               </b>
               <p class="muted">{goalText.food.eaten}</p>
             </div>
@@ -86,7 +86,7 @@ function Summary({ day }: { day: DayKey }) {
           <div class="row between">
             <div>
               <b class={`big-number ${left! < 0 ? 'warn' : ''}`}>
-                <CountUp value={Math.abs(left!)} />
+                <CountUp value={Math.abs(left!)} remember={`food-left-${day}`} />
               </b>
               <p class="muted">
                 kcal {left! < 0 ? text.over : text.left}
@@ -153,7 +153,7 @@ function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (op
     const undo = await addFoodEntries(
       yesterday.map((e) => ({ day, at: Date.now(), foodId: e.foodId, grams: e.grams, meal, snapshot: e.snapshot, name: e.name })),
     );
-    undoToast(text.repeated(yesterday.length), undo);
+    undoToast(text.repeated(yesterday.length), undo, { done: true });
     repeating.current = false;
   };
 
@@ -162,13 +162,18 @@ function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (op
       <header class="row">
         <Art name={meal} size={38} />
         <h3 class="grow">{mealText[meal]}</h3>
-        {entries.length > 0 && <span class="num muted">{kcal(total.kcal)}</span>}
+        {entries.length > 0 && (
+          <span class="num muted">
+            <CountUp value={Math.round(total.kcal)} remember={`meal-${day}-${meal}`} /> kcal
+          </span>
+        )}
         <IconButton icon="plus" label={text.addTo(mealText[meal])} filled onClick={() => onOpen({ kind: 'search', meal })} />
       </header>
       {entries.length > 0 && (
         <ul class="list">
           {entries.map((e) => (
-            <li key={e.id}>
+            // An entry that was added just now lights up once.
+            <li key={e.id} class={Date.now() - e.createdAt < 5000 ? 'just-added' : undefined}>
               <button
                 type="button"
                 class="item"
@@ -269,7 +274,7 @@ function TemplatesSheet({ day, onClose }: { day: DayKey; onClose: () => void }) 
                   if (adding.current) return;
                   adding.current = true;
                   const undo = await addFoodEntries(t.items.map((i) => ({ ...i, day, at: Date.now(), meal })));
-                  undoToast(text.templateAdded, undo);
+                  undoToast(text.templateAdded, undo, { done: true });
                   onClose();
                 }}
               >
@@ -370,7 +375,7 @@ function Week({ today, selected, onSelect }: { today: DayKey; selected: DayKey; 
             aria-label={`${relativeDay(d.day, today)}: ${kcal(d.value)}`}
           >
             <span class="bar">
-              <i style={{ height: `${((d.value / max) * 100).toFixed(1)}%`, animationDelay: `${i * 45}ms` }} />
+              <i style={{ height: `${((d.value / max) * 100).toFixed(1)}%`, animationDelay: `${i * 18}ms` }} />
             </span>
             <span class="tiny muted">{shortWeekday(d.day)}</span>
           </button>

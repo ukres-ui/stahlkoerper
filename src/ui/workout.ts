@@ -8,6 +8,7 @@ import type { DayPlanType, Profile, SessionPlanSnapshot } from '../domain/types'
 import { dayType, player, pushKind, common } from '../i18n/de';
 import { clock, plural } from '../i18n/format';
 import { exerciseName } from '../i18n/exercises.de';
+import { dyn } from '../i18n/dynamic.de';
 
 export type WorkoutKey = 'push' | 'test' | 'core' | 'body' | 'hiit' | 'mobility';
 
@@ -55,10 +56,11 @@ export function buildWorkout(key: string, d: Derived, profile: Profile): BuiltWo
 /** "12 Wiederholungen", "45 s", with the side when needed. */
 export function stepDetail(step: Workout['steps'][number]): string {
   const side = step.side ? ` ${step.side === 'left' ? player.left : player.right}` : '';
-  if (step.seconds) return `${step.seconds >= 90 ? clock(step.seconds) : `${step.seconds} ${common.sec}`}${side}`;
+  const weight = step.load ? `, ${dyn.weight(step.load.count, step.load.kg)}` : '';
+  if (step.seconds) return `${step.seconds >= 90 ? clock(step.seconds) : `${step.seconds}\u00a0${common.sec}`}${side}${weight}`;
   const ex = exercise(step.exerciseId);
-  const perSide = ex?.perSide ? ' je Seite' : '';
-  return `${plural(step.reps ?? 0, 'Wiederholung', common.reps)}${step.amrap ? ' oder mehr' : ''}${perSide}`;
+  const perSide = ex?.perSide || step.load?.alternate ? ' je Seite' : '';
+  return `${plural(step.reps ?? 0, 'Wiederholung', common.reps)}${step.amrap ? ' oder mehr' : ''}${perSide}${weight}`;
 }
 
 export const stepName = (step: Workout['steps'][number]) => exerciseName(step.exerciseId);

@@ -141,6 +141,8 @@ export function ShopPage() {
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const [moment, setMoment] = useState<'' | 'fly' | 'strike' | 'stamp'>('');
   const [how, setHow] = useState(false);
+  /** The piece just paid for jumps on its shelf, once. */
+  const [bought, setBought] = useState('');
   const busy = useRef(false);
   const coin = useRef<HTMLElement | null>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -198,7 +200,9 @@ export function ShopPage() {
       haptics.success();
       burstAt(target.x, target.y, 26);
       setFresh((old) => new Set(old).add(piece.id));
+      setBought(piece.id);
     }, 230);
+    later(() => setBought(''), 1300);
     later(() => setMoment('stamp'), 520);
     later(() => {
       setMoment('');
@@ -305,7 +309,7 @@ export function ShopPage() {
             <li key={piece.id} style={{ '--i': i }}>
               <button
                 type="button"
-                class={`piece ${piece.state}${fresh.has(piece.id) ? ' fresh' : ''}`}
+                class={`piece ${piece.state}${fresh.has(piece.id) ? ' fresh' : ''}${bought === piece.id ? ' bought' : ''}`}
                 aria-pressed={piece.id === selected.id}
                 onClick={() => pick(piece)}
               >

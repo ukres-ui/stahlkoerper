@@ -30,6 +30,14 @@ export interface Pose {
   /** Direction of the shoulder line and the hip line (towards the right side). */
   side?: V;
   hipSide?: V;
+  /** Direction the right palm faces (mirrored for the left). Default: towards the body. */
+  palm?: V;
+  /** Left palm where it differs (mirrored like `palm`). */
+  palmL?: V;
+  /** Direction the right foot points (mirrored for the left), for standing on the toes. */
+  toe?: V;
+  /** Shoulders pulled up while the head stays where it is. */
+  lift?: number;
 }
 
 export type Prop =
@@ -37,7 +45,10 @@ export type Prop =
   | { type: 'wall'; x: number }
   | { type: 'bar'; x: number; y: number }
   | { type: 'rails'; x: number; y: number }
-  | { type: 'weights' }
+  /** A dumbbell in each hand, or only in the right one. */
+  | { type: 'weights'; one?: boolean }
+  /** One dumbbell held with both hands: handle along `axis`, centre shifted by `at` from between the hands. */
+  | { type: 'dumbbell'; axis: V; at?: V }
   | { type: 'wheel' }
   | { type: 'band'; anchor: V }
   | { type: 'rope' }
@@ -52,6 +63,12 @@ export interface Motion {
   props?: Prop[];
   /** Camera yaw in degrees (0 = pure side view). */
   yaw?: number;
+  /** Trunk, arms and legs swing around their joint instead of moving in a straight line. */
+  arc?: boolean;
+  /** Relative duration of the way from each frame to the next (default: all the same). */
+  pace?: number[];
+  /** Frames 2 and 4 are only passing points of a curved path: do not stop there. */
+  through?: boolean;
 }
 
 const merge = (base: Pose, patch: Partial<Pose>): Pose => ({ ...base, ...patch });
@@ -191,7 +208,157 @@ const bikeFrame = (angle: number): Pose => {
   };
 };
 
+/* ---------- Sit-ups ---------- */
+const SIT_LIE: Pose = merge(SUPINE, { h: [-0.66, 0.15, 0.12], e: [0, 0, 1] });
+const SIT_UP: Pose = merge(SUPINE, { c: [-0.13, 0.593, 0], h: [-0.18, 0.8, 0.12], e: [0.7, 0, 1] });
+
+/* ---------- Bar ---------- */
+const BAR: Prop = { type: 'bar', x: 0, y: 2.22 };
+const PULL_TOP: Pose = merge(HANG, { p: [-0.03, 1.55, 0], c: [-0.05, 2.04, 0], f: [-0.18, 0.76, 0.1], e: [0.1, -1, 0.7] });
+const CHIN_HANG: Pose = merge(HANG, { h: [0, 2.2, 0.17], palm: [-1, 0, 0], e: [0.8, -0.2, 0.5] });
+const CHIN_TOP: Pose = merge(CHIN_HANG, { p: [-0.11, 1.58, 0], c: [-0.13, 2.07, 0], f: [-0.24, 0.78, 0.1], e: [0.7, -1, 0.3] });
+
+/* ---------- Standing with weights ---------- */
+const WEIGHTS: Prop = { type: 'weights' };
+const CALF_FLAT: Pose = merge(STAND, { h: [0.04, 0.84, 0.27], f: [0.02, 0.06, 0.11] });
+const CALF_UP: Pose = merge(CALF_FLAT, { p: [0.05, 0.977, 0], c: [0.07, 1.477, 0], h: [0.09, 0.927, 0.27], f: [0.07, 0.147, 0.11], toe: [0.866, -0.5, 0] });
+const SPLIT_TOP: Pose = merge(LUNGE, { p: [-0.02, 0.82, 0], c: [0, 1.32, 0], h: [0.04, 0.81, 0.27] });
+const SPLIT_DOWN: Pose = merge(LUNGE, { h: [0.04, 0.54, 0.27] });
+const TRICEPS = (h: V, e: V): Pose => merge(STAND, { h, e, palm: [0, 0.2, -1] });
+const SHRUG_LOW: Pose = merge(STAND, { h: [0.05, 0.84, 0.27], palm: [0, 0, -1] });
+const CONCENTRATION: Pose = {
+  p: [-0.05, 0.56, 0],
+  c: [0.33, 0.88, 0],
+  h: [0.43, 0.345, 0.11],
+  hl: [0.34, 0.56, -0.25],
+  f: [0.42, 0.06, 0.3],
+  // The elbow stays on the inner thigh: its direction changes with the forearm.
+  e: [-1, 0, 0],
+  el: [-0.5, 0, -1],
+  k: [0.6, 1, 0.3],
+  palm: [1, 0.4, 0],
+  palmL: [0, -1, 0],
+};
+const CONCENTRATION_MID: Pose = merge(CONCENTRATION, { h: [0.585, 0.63, 0.11], e: [-0.72, -0.69, 0], palm: [0, 1, 0] });
+const CONCENTRATION_TOP: Pose = merge(CONCENTRATION, { h: [0.345, 0.88, 0.11], e: [-0.13, -1, 0], palm: [-1, 0.2, 0] });
+const REAR_FLY: Pose = {
+  p: [-0.18, 0.82, 0],
+  c: [0.27, 1.04, 0],
+  h: [0.31, 0.48, 0.12],
+  f: [0, 0.06, 0.15],
+  e: [-1, 0.3, 0.6],
+  k: [1, 0, 0],
+  palm: [0, 0, -1],
+};
+
 export const MOTIONS: Record<ExerciseId, Motion> = {
+  situp: loop(3000, [SIT_LIE, SIT_UP], { arc: true }),
+  situp_weighted: loop(
+    3200,
+    [
+      merge(SUPINE, { h: [-0.38, 0.28, 0.09], e: [0, -0.4, 1] }),
+      merge(SUPINE, { c: [-0.13, 0.593, 0], h: [0.06, 0.52, 0.09], e: [-0.3, -1, 0.7] }),
+    ],
+    { arc: true, props: [{ type: 'dumbbell', axis: [0, 0, 1] }] },
+  ),
+  crunch_reverse: loop(2400, [
+    merge(SUPINE, { f: [0.42, 0.52, 0.11] }),
+    merge(SUPINE, { p: [-0.08, 0.23, 0], f: [0.0, 0.66, 0.11], k: [-1, 0.8, 0], hd: [0, 0.07, 0] }),
+  ]),
+  vup: loop(
+    2800,
+    [
+      merge(SUPINE, { c: [-0.5, 0.12, 0], h: [-1.08, 0.12, 0.18], f: [0.85, 0.12, 0.09] }),
+      merge(SUPINE, { p: [0, 0.12, 0], c: [-0.24, 0.56, 0], h: [0.29, 0.79, 0.14], f: [0.48, 0.81, 0.09], k: [-0.5, 1, 0] }),
+    ],
+    { arc: true },
+  ),
+  flutter_kicks: loop(1100, [
+    merge(SUPINE, { c: [-0.49, 0.17, 0], h: [-0.02, 0.05, 0.2], f: [0.8, 0.43, 0.1], fl: [0.84, 0.19, -0.1] }),
+    merge(SUPINE, { c: [-0.49, 0.17, 0], h: [-0.02, 0.05, 0.2], f: [0.84, 0.19, 0.1], fl: [0.8, 0.43, -0.1] }),
+  ], { yaw: 20 }),
+  heel_touch: loop(
+    2200,
+    [
+      merge(SUPINE, { c: [-0.37, 0.27, 0.13], h: [0.23, 0.09, 0.29], hl: [0.03, 0.22, -0.24], f: [0.33, 0.05, 0.25], side: [0.35, 0, 1] }),
+      merge(SUPINE, { c: [-0.37, 0.27, -0.13], h: [0.03, 0.22, 0.24], hl: [0.23, 0.09, -0.29], f: [0.33, 0.05, 0.25], side: [-0.35, 0, 1] }),
+    ],
+    { yaw: 42 },
+  ),
+  db_russian_twist: loop(
+    2400,
+    [
+      { p: [0, 0.11, 0], c: [-0.28, 0.52, 0], h: [0.1, 0.34, 0.36], hl: [0.1, 0.34, 0.18], f: [0.5, 0.14, 0.08], e: [0, -1, 0.4], k: [0, 1, 0], side: [-0.5, 0, 1] },
+      { p: [0, 0.11, 0], c: [-0.28, 0.52, 0], h: [0.1, 0.34, -0.18], hl: [0.1, 0.34, -0.36], f: [0.5, 0.14, 0.08], e: [0, -1, 0.4], k: [0, 1, 0], side: [0.5, 0, 1] },
+    ],
+    { yaw: 52, props: [{ type: 'dumbbell', axis: [0, 0, 1] }] },
+  ),
+
+  db_rdl: loop(
+    3200,
+    [
+      merge(STAND, { h: [0.13, 0.85, 0.17], palm: [-1, 0, 0] }),
+      merge(STAND, { p: [-0.22, 0.82, 0], c: [0.24, 1.01, 0], h: [0.18, 0.44, 0.16], palm: [-1, 0, 0] }),
+    ],
+    { arc: true, props: [WEIGHTS], yaw: 18 },
+  ),
+  db_split_squat: loop(3000, [SPLIT_TOP, SPLIT_DOWN], { props: [WEIGHTS] }),
+  calf_raise: loop(2600, [CALF_FLAT, CALF_UP, CALF_UP], { pace: [1, 0.6, 1.2], yaw: 14 }),
+  db_calf_raise: loop(2600, [CALF_FLAT, CALF_UP, CALF_UP], { pace: [1, 0.6, 1.2], props: [WEIGHTS], yaw: 14 }),
+
+  dead_hang: hold(HANG, { props: [BAR], yaw: 50 }),
+  pullup_negative: loop(5200, [PULL_TOP, HANG], { pace: [3, 1], props: [BAR, { type: 'box', x: -0.46, w: 0.3, h: 0.45, d: 0.5 }], yaw: 38 }),
+  chinup: loop(3000, [CHIN_HANG, CHIN_TOP], { props: [BAR], yaw: 40 }),
+  back_extension: loop(
+    3200,
+    [
+      { p: [0, 0.13, 0], c: [0.5, 0.15, 0], h: [0.68, 0.17, 0.12], f: [-0.87, 0.09, 0.12], e: [0, 0, 1], k: [0, -1, 0] },
+      { p: [0, 0.13, 0], c: [0.45, 0.37, 0], h: [0.62, 0.45, 0.12], f: [-0.87, 0.09, 0.12], e: [0, 0, 1], k: [0, -1, 0], bend: [0, -0.04, 0] },
+    ],
+    { arc: true, yaw: 24 },
+  ),
+
+  db_hammer_curl: loop(2400, [merge(STAND, { h: [0.08, 0.83, 0.25], palm: [0, 0, -1] }), merge(STAND, { h: [0.27, 1.34, 0.22], e: [-0.2, -1, 0.1], palm: [0, 0, -1] })], {
+    props: [WEIGHTS],
+    yaw: 28,
+  }),
+  db_concentration_curl: loop(3000, [CONCENTRATION, CONCENTRATION_MID, CONCENTRATION_TOP, CONCENTRATION_MID], {
+    through: true,
+    props: [{ type: 'weights', one: true }, { type: 'box', x: -0.1, w: 0.4, h: 0.45, d: 0.46 }],
+    yaw: 58,
+  }),
+  db_triceps_extension: loop(
+    3200,
+    [TRICEPS([0, 1.97, 0.07], [1, 0.2, 0.6]), TRICEPS([-0.13, 1.85, 0.07], [0.9, 0.7, 0.5]), TRICEPS([-0.11, 1.5, 0.07], [0.8, 1, 0.5]), TRICEPS([-0.13, 1.85, 0.07], [0.9, 0.7, 0.5])],
+    { through: true, props: [{ type: 'dumbbell', axis: [0, 1, 0], at: [0.03, -0.06, 0] }], yaw: 24 },
+  ),
+  db_lateral_raise: loop(
+    2800,
+    [
+      merge(STAND, { h: [0.06, 0.84, 0.28], palm: [0, 0, -1] }),
+      merge(STAND, { h: [0.1, 1.37, 0.75], e: [-0.4, -1, 0], palm: [0, -1, 0] }),
+    ],
+    { arc: true, props: [WEIGHTS], yaw: 68 },
+  ),
+  db_front_raise: loop(
+    2800,
+    [
+      merge(STAND, { h: [0.16, 0.86, 0.2], palm: [-1, 0, 0] }),
+      merge(STAND, { h: [0.58, 1.4, 0.18], e: [-0.2, -1, 0.4], palm: [0, -1, 0] }),
+    ],
+    { arc: true, props: [WEIGHTS], yaw: 24 },
+  ),
+  db_rear_fly: loop(2800, [REAR_FLY, merge(REAR_FLY, { h: [0.27, 1.03, 0.75], e: [-1, 0.6, 0.3], palm: [0, -1, 0] })], {
+    arc: true,
+    props: [WEIGHTS],
+    yaw: 60,
+  }),
+  db_shrug: loop(2400, [SHRUG_LOW, merge(SHRUG_LOW, { h: [0.05, 0.92, 0.27], lift: 0.08 }), merge(SHRUG_LOW, { h: [0.05, 0.92, 0.27], lift: 0.08 })], {
+    pace: [1, 0.6, 1],
+    props: [WEIGHTS],
+    yaw: 60,
+  }),
+
   pushup_std: pushMotion(0.27),
   pushup_wide: pushMotion(0.46),
   pushup_diamond: pushMotion(0.07),
@@ -477,7 +644,7 @@ export const MOTIONS: Record<ExerciseId, Motion> = {
     ],
     { props: [{ type: 'weights' }], yaw: 48 },
   ),
-  db_curl: loop(2400, [merge(STAND, { h: [0.08, 0.83, 0.25] }), merge(STAND, { h: [0.27, 1.34, 0.22], e: [-0.2, -1, 0.1] })], {
+  db_curl: loop(2400, [merge(STAND, { h: [0.08, 0.83, 0.25], palm: [1, 0, 0] }), merge(STAND, { h: [0.27, 1.34, 0.22], e: [-0.2, -1, 0.1], palm: [-0.8, 0.6, 0] })], {
     props: [{ type: 'weights' }],
     yaw: 28,
   }),

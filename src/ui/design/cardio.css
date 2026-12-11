@@ -1254,3 +1254,441 @@
     height: 88px;
   }
 }
+
+/* ---------- My trip ---------- */
+.trip-switch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-chip);
+  background: var(--surface);
+}
+.trip-switch button {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--r-chip);
+  color: var(--muted);
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+.trip-switch button[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--text);
+}
+.trip-card {
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+.trip-art {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 236px;
+  padding: var(--sp-4) var(--sp-4) 0;
+  background-size: cover;
+  background-position: center 50%;
+}
+.trip-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+}
+
+/* The signs as they stand at a German town limit. */
+.signpost {
+  position: relative;
+  flex: none;
+  align-self: center;
+  width: min(100%, 300px);
+  padding-bottom: 28px;
+}
+.signpost::before,
+.signpost::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 9px;
+  height: 32px;
+  background: linear-gradient(90deg, #e3e7ec, #6f7986);
+}
+.signpost::before {
+  left: 18%;
+}
+.signpost::after {
+  right: 18%;
+}
+.town-sign {
+  position: relative;
+  z-index: 1;
+  padding: 7px;
+  border-radius: 12px;
+  background: #ffcc00;
+  color: #121316;
+  box-shadow: 0 12px 26px rgb(0 0 0 / 0.55);
+  font-family: var(--font-display);
+  line-height: 1.05;
+  text-align: center;
+}
+.town-sign::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 3px solid #121316;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.town-sign p {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.ts-next {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 9px 11px 8px;
+  font-size: 1.75rem;
+  text-align: left;
+}
+.ts-next b {
+  min-width: 0;
+}
+.ts-next b:only-child {
+  margin: 0 auto;
+}
+.ts-next .num {
+  white-space: nowrap;
+}
+.ts-gone {
+  padding: 9px 12px 7px;
+  border-top: 3px solid #121316;
+  font-size: 1.5rem;
+}
+.ts-gone > span:first-child {
+  position: relative;
+  display: inline-block;
+}
+.ts-gone > span:first-child::after {
+  content: '';
+  position: absolute;
+  left: -16px;
+  right: -16px;
+  top: calc(50% - 2px);
+  height: 5px;
+  border-radius: 3px;
+  background: #d4121e;
+  transform: rotate(-9deg);
+}
+.ts-next.long,
+.ts-gone.long {
+  font-size: 1.3125rem;
+}
+.ts-here {
+  padding: 18px 14px;
+  font-size: 2.5rem;
+}
+.ts-here.long {
+  font-size: 1.75rem;
+}
+.ts-here b {
+  display: block;
+}
+.ts-here span {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+.trip-finish {
+  aspect-ratio: 768 / 520;
+  background-position: center bottom;
+  background-size: cover;
+}
+.trip-arrival {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-top: var(--sp-4);
+  text-align: center;
+}
+.trip-shout {
+  font-family: var(--font-display);
+  font-size: 3.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.trip-arrival.waiting {
+  opacity: 0;
+}
+.trip-arrival.drop .signpost,
+.trip-arrival.drop .trip-shout {
+  transform-origin: bottom center;
+  animation: sign-drop 700ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.trip-arrival.drop .trip-shout {
+  animation-delay: 220ms;
+}
+@keyframes sign-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-56px) rotate(-7deg) scale(1.12);
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* The map of the way. */
+.rmap.trip-map {
+  flex: none;
+  border-radius: 0;
+}
+.trip-setup .rmap.trip-map {
+  border-radius: var(--r-control);
+  box-shadow: none;
+}
+/* The posts of the sign stand on the map. */
+.trip-setup .signpost + .trip-map {
+  margin-top: calc(var(--sp-3) * -1);
+}
+.rmap .trip-ahead {
+  stroke: #e7edf7;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+}
+.trip-you {
+  position: relative;
+}
+.trip-you i {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: shockwave 1.8s var(--ease-out) infinite;
+}
+.trip-you svg {
+  position: absolute;
+  inset: 2px;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  padding: 4px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.6);
+  fill: none;
+  stroke: #17100d;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: trip-bob 1.5s ease-in-out infinite;
+}
+@keyframes trip-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.trip-stop {
+  box-sizing: border-box;
+  border: 2px solid #121316;
+  border-radius: 50%;
+  background: #eef2f7;
+}
+.trip-stop.passed {
+  background: #ffcc00;
+}
+.rmap .leaflet-tooltip.trip-label {
+  padding: 0 5px;
+  border: 2px solid #121316;
+  border-radius: 5px;
+  background: #ffcc00;
+  color: #121316;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+  font: 700 13px/1.35 var(--font-display);
+}
+.rmap .leaflet-tooltip.trip-label::before {
+  display: none;
+}
+.trip-sketch {
+  display: block;
+  width: 100%;
+}
+.trip-sketch polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.trip-sketch .ahead {
+  stroke: var(--muted);
+  stroke-width: 3;
+  stroke-dasharray: 3 9;
+}
+.trip-sketch .gone {
+  stroke: var(--accent);
+  stroke-width: 5;
+}
+.trip-sketch circle {
+  fill: var(--accent);
+}
+.trip-sketch circle.goal {
+  fill: #ffcc00;
+}
+.trip-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.trip-figures b {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  line-height: 1;
+}
+.trip-meter {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--bg-deep);
+}
+.trip-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--accent-deep), var(--accent-hot));
+  transform-origin: left;
+  animation: grow-x var(--t-slow) var(--ease) backwards;
+}
+/* In the summary of a recording; a town or the goal reached gets a yellow edge like its sign. */
+.trip-gain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.trip-gain.big {
+  box-shadow: inset 0 0 0 3px #ffcc00;
+}
+.trip-gain .trip-meter i {
+  animation: none;
+  transition: width 1400ms var(--ease);
+}
+.trip-done {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4) var(--sp-4);
+}
+.trip-done ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.trip-done li {
+  padding: 2px 10px;
+  border: 2px solid #121316;
+  border-radius: 6px;
+  background: #ffcc00;
+  color: #121316;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+/* Planning. */
+.trip-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.trip-search {
+  display: flex;
+  gap: var(--sp-2);
+}
+.trip-search .input {
+  flex: 1;
+  min-width: 0;
+}
+.trip-search .btn {
+  flex: none;
+}
+.trip-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.trip-hits button {
+  width: 100%;
+  text-align: left;
+}
+.waymarks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.waymarks li {
+  animation: rise-in var(--t-base) var(--ease) backwards;
+}
+.waymarks button {
+  --board: #f1f2ee;
+  --ink: #121316;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 28px 6px 14px;
+  border-radius: 6px 0 0 6px;
+  background: var(--board);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%);
+  color: var(--ink);
+  line-height: 1.15;
+  text-align: left;
+  transition: transform var(--t-quick) var(--ease);
+}
+.waymarks button.far {
+  --board: #ffcc00;
+}
+.waymarks button.very-far {
+  --board: #1257a6;
+  --ink: #fff;
+}
+.waymarks button:active {
+  transform: translateX(6px);
+}
+/* The arrow shape would clip an outline outside. */
+.waymarks button:focus-visible {
+  outline-offset: -5px;
+}
+.waymarks b,
+.waymarks small {
+  display: block;
+}
+.waymarks b,
+.waymarks .num {
+  font-family: var(--font-display);
+  font-size: var(--fs-l);
+  font-weight: 700;
+}
+.waymarks small {
+  font-size: var(--fs-xs);
+}
+.waymarks .num {
+  font-size: var(--fs-m);
+  white-space: nowrap;
+}
+.trip-wait {
+  padding: var(--sp-5) 0;
+  text-align: center;
+  animation: glow-pulse 1.4s ease-in-out infinite;
+}
+.trip-credit {
+  color: var(--muted);
+  font-size: 0.6875rem;
+}

@@ -444,8 +444,26 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[], bod
           rod([prop.x, 0.01, z], [prop.x, 0.03, z], 0.09);
         }
         break;
+      case 'dumbbell': {
+        const bell = new Group();
+        const [ax, ay, az] = prop.axis;
+        const along = (d: number): Vec => [ax * d, ay * d, az * d];
+        rod(along(-0.1), along(0.1), 0.016, darkMat, bell);
+        rod(along(-0.125), along(-0.07), 0.065, darkMat, bell);
+        rod(along(0.07), along(0.125), 0.065, darkMat, bell);
+        propsGroup.add(bell);
+        const right: Vec = [0, 0, 0];
+        const left: Vec = [0, 0, 0];
+        const at = prop.at ?? [0, 0, 0];
+        dynamics.push((c) => {
+          handPoint(c.rig.bones.handR, right);
+          handPoint(c.rig.bones.handL, left);
+          bell.position.set((right[0] + left[0]) / 2 + at[0], (right[1] + left[1]) / 2 + at[1], (right[2] + left[2]) / 2 + at[2]);
+        });
+        break;
+      }
       case 'weights':
-        for (const hand of ['handR', 'handL'] as const) {
+        for (const hand of prop.one ? (['handR'] as const) : (['handR', 'handL'] as const)) {
           grip(hand, 0.13);
           for (const x of [-0.085, 0.085]) {
             const head = new Mesh(unitCyl, darkMat);

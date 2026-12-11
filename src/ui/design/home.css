@@ -178,11 +178,11 @@
   stroke-dasharray: 3 9;
   opacity: 0.55;
 }
+/* The ring starts when it is on screen (Home.tsx), one arc after the other. */
 .hm-fill {
   stroke-dasharray: 100 100;
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 70%, transparent));
-  transition: stroke-dashoffset 900ms var(--ease);
-  animation: hm-draw 1100ms var(--delay) var(--ease) both;
+  transition: stroke-dashoffset 900ms var(--delay) var(--ease);
 }
 @keyframes hm-draw {
   from {
@@ -212,11 +212,11 @@
   font-size: var(--fs-xl);
   color: var(--muted);
 }
-.hm-ring-mid span {
+.hm-ring-mid > span {
   font-size: var(--fs-xs);
   color: var(--muted);
 }
-.hm-ring.all .hm-ring-mid span {
+.hm-ring.all .hm-ring-mid > span {
   color: var(--gold);
   font-weight: 600;
 }
@@ -296,7 +296,46 @@
 }
 .hm-goal.met .hm-goal-art i {
   display: grid;
-  animation: pop-in var(--t-slow) 900ms var(--ease-impact) both;
+}
+/* A goal that was reached since the last look: its picture jumps, a ring leaves it, the tick lands. */
+.hm-goal-art {
+  transition: transform var(--t-quick) var(--ease);
+}
+.hm-goal-art::after,
+.hm-ring-dial::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--c, var(--gold));
+  opacity: 0;
+  pointer-events: none;
+}
+.hm-goal.fresh .hm-goal-art {
+  animation: hm-cheer 520ms var(--ease-impact);
+}
+.hm-goal.fresh .hm-goal-art::after {
+  animation: ring-out 700ms var(--ease-out) 2;
+}
+.hm-goal.fresh .hm-goal-art i {
+  animation: hm-tick 420ms var(--ease-in);
+}
+.hm-ring.crowned .hm-ring-dial::after {
+  animation: ring-out 900ms var(--ease-out) 2;
+}
+.hm-ring.crowned .hm-ring-mid {
+  animation: hm-cheer 700ms var(--ease-impact);
+}
+@keyframes hm-cheer {
+  40% {
+    transform: scale(1.22);
+  }
+}
+/* The tick is stamped on: it never disappears, it comes down from larger. */
+@keyframes hm-tick {
+  from {
+    transform: scale(2) rotate(-25deg);
+  }
 }
 .hm-goal:active .hm-goal-art {
   transform: scale(0.9);
@@ -760,6 +799,12 @@
   stroke: var(--accent);
   stroke-width: 5;
   filter: drop-shadow(0 0 4px var(--accent));
+}
+.hm-road.wait .hm-walked,
+.hm-road.wait .hm-you {
+  opacity: 0;
+}
+.hm-road.play .hm-walked {
   animation: hm-walk 500ms var(--ease) both;
 }
 @keyframes hm-walk {
@@ -830,13 +875,56 @@
   fill: #17100d;
 }
 .hm-you-hop {
+  animation: floaty 2.6s ease-in-out infinite;
+}
+.hm-road.play .hm-you-hop {
   animation:
-    hm-land 600ms 900ms var(--ease-impact) backwards,
-    floaty 2.6s 1500ms ease-in-out infinite;
+    hm-land 600ms 700ms var(--ease-impact) backwards,
+    floaty 2.6s 1300ms ease-in-out infinite;
 }
 @keyframes hm-land {
   from {
     opacity: 0;
     transform: translateY(-34px);
   }
+}
+
+/* ---------- Streak grown since last time ---------- */
+.streak {
+  position: relative;
+}
+.streak.bump::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--accent-hot);
+  pointer-events: none;
+  animation: ring-out 800ms var(--ease-out) both;
+}
+.streak.bump .num {
+  animation: hm-roll 480ms 120ms var(--ease-impact) backwards;
+}
+@keyframes hm-roll {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+}
+
+/* ---------- The tick of a finished day ---------- */
+.home .done-mark.wait {
+  visibility: hidden;
+}
+.home .done-mark.wait,
+.home .done-mark.wait::after,
+.home .done-mark.calm {
+  animation: none;
+}
+.home .done-mark.calm::after {
+  display: none;
+}
+.home .done-mark.fresh svg path {
+  stroke-dasharray: 20;
+  animation: check-draw 420ms 260ms var(--ease) both;
 }

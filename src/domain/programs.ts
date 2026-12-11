@@ -3,8 +3,9 @@
  * how many of them are used and how many rounds are done follows from the length, so a five minute
  * session is not just a thirty minute one cut short.
  */
-import type { ExerciseId } from './exercises';
-import type { Equipment } from './types';
+import { ALL_PUSHUPS, exercise, type ExerciseId } from './exercises';
+import type { Equipment, FocusId, WorkoutSession } from './types';
+import { changeOf, climb, rangeOf, targetFor, usable, type Context, type Target } from './progression';
 import { estimateSeconds, rounds, step, withSides, type Choice, type Workout, type WorkoutStep } from './workouts';
 
 export type ProgramGoal = 'push' | 'core' | 'legs' | 'body' | 'mobility' | 'cardio';
@@ -331,4 +332,184 @@ export function buildProgram(id: string): Workout | undefined {
   const source = found && POOLS.find((p) => idOf(p, found.minutes) === id);
   if (!found || !source) return undefined;
   return { templateId: `${PREFIX[found.goal]}-${id}`, kind: KIND[found.goal], level: found.level, steps: compose(source, found.minutes) };
+}
+
+/* ---------- programs that grow with the person (domain/progression.ts) ---------- */
+
+export interface Dynamic {
+  workout: Workout;
+  /** One per exercise, in order: what to show as harder or easier. */
+  targets: Target[];
+}
+
+/** From these exercise lists the first usable one is taken; each list goes from easy to hard. */
+type Slot = ExerciseId[][];
+
+/** From this sixpack level on a harder variation is offered. */
+const UNLOCK: Partial<Record<ExerciseId, number>> = {
+  hollow_hold: 2,
+  plank_reach: 3,
+  hanging_kneeraise: 3,
+  deadbug_weight: 3,
+  vup: 4,
+  db_russian_twist: 4,
+  situp_weighted: 5,
+  hanging_legraise: 6,
+};
+
+const CORE = {
+  plank: ['plank_knee', 'plank', 'plank_reach'],
+  upper: ['crunch', 'situp', 'vup'],
+  weighted: ['crunch', 'situp', 'situp_weighted'],
+  lower: ['crunch_reverse', 'legraise_bent', 'legraise', 'hanging_kneeraise', 'hanging_legraise'],
+  waist: ['heel_touch', 'crunch_bicycle'],
+  twist: ['twist_russian', 'db_russian_twist'],
+  hold: ['deadbug', 'hollow_hold'],
+  control: ['deadbug', 'deadbug_weight'],
+  flutter: ['flutter_kicks'],
+  side: ['plank_side'],
+  climber: ['mountain'],
+  back: ['superman', 'back_extension'],
+} satisfies Record<string, ExerciseId[]>;
+
+/** Three core days in turn. Short sessions take the first five. */
+const SIXPACK_DAYS: (keyof typeof CORE)[][] = [
+  ['plank', 'upper', 'lower', 'waist', 'side', 'flutter', 'control'],
+  ['weighted', 'lower', 'hold', 'twist', 'back', 'climber', 'side'],
+  ['upper', 'flutter', 'plank', 'waist', 'lower', 'back', 'twist'],
+];
+
+export const SIXPACK = { perLevel: 4, maxLevel: 12 } as const;
+
+/** Days with core training of any kind, the same sessions the core badges count. */
+export const coreDays = (sessions: readonly Pick<WorkoutSession, 'templateId' | 'day'>[]) => new Set(sessions.filter((w) => w.templateId.startsWith('core')).map((w) => w.day)).size;
+
+export function sixpackLevel(days: number, longestPlankSec: number) {
+  // Whoever already holds long planks does not start at the bottom.
+  const head = longestPlankSec >= 90 ? 2 : longestPlankSec >= 60 ? 1 : 0;
+  const level = Math.min(SIXPACK.maxLevel, 1 + head + Math.floor(days / SIXPACK.perLevel));
+  const top = level === SIXPACK.maxLevel;
+  return { level, inLevel: top ? SIXPACK.perLevel : days % SIXPACK.perLevel, toNext: top ? 0 : SIXPACK.perLevel - (days % SIXPACK.perLevel) };
+}
+
+export const sixpackShape = (level: number) => ({
+  exercises: level >= 7 ? 7 : level >= 3 ? 6 : 5,
+  laps: level >= 4 ? 3 : 2,
+  rest: level >= 7 ? 15 : level >= 3 ? 20 : 25,
+  roundRest: level >= 7 ? 45 : 60,
+});
+
+/** What reaching this level opens up: for the card and for the celebration. */
+export function levelNews(level: number, ctx: Pick<Context, 'equipment' | 'inventory' | 'young'>) {
+  const now = sixpackShape(level);
+  const before = sixpackShape(level - 1);
+  return {
+    unlocked: (Object.keys(UNLOCK) as ExerciseId[]).filter((id) => UNLOCK[id] === level && usable(id, ctx)),
+    moreExercises: now.exercises > before.exercises,
+    moreLaps: now.laps > before.laps,
+    shorterRest: now.rest < before.rest,
+  };
+}
+
+function pick(slots: Slot[], ctx: Context, limit: number, options: (ladder: ExerciseId[]) => Parameters<typeof climb>[2]): Target[] {
+  const out: Target[] = [];
+  for (const slot of slots) {
+    if (out.length >= limit) break;
+    for (const ladder of slot) {
+      const target = climb(ladder, ctx, options(ladder));
+      if (target && !out.some((o) => o.exerciseId === target.exerciseId)) {
+        out.push(target);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+function layTargets(targets: Target[], laps: number, rest: number, roundRest: number): WorkoutStep[] {
+  const plain = targets.map((t): WorkoutStep => ({ ...step({ exerciseId: t.exerciseId, amount: t.amount }, rest), load: t.load }));
+  const all = rounds(withSides(plain), laps, roundRest);
+  // One set more for whatever has no heavier weight left.
+  targets.forEach((t, i) => {
+    if (!t.extraSets) return;
+    all[all.length - 1]!.restAfter = rest;
+    all.push(...withSides([plain[i]!]).map((s) => ({ ...s })));
+    all[all.length - 1]!.restAfter = 0;
+  });
+  return all;
+}
+
+export function sixpackWorkout(ctx: Context, days: number, longestPlankSec: number): Dynamic {
+  const { level } = sixpackLevel(days, longestPlankSec);
+  const shape = sixpackShape(level);
+  const slots = SIXPACK_DAYS[days % SIXPACK_DAYS.length]!.map((key): Slot => [CORE[key]]);
+  const targets = pick(slots, ctx, shape.exercises, (ladder) => ({
+    start: ladder === CORE.plank ? (longestPlankSec >= 20 ? 1 : 0) : level >= 5 ? 1 : 0,
+    allowed: (id) => level >= (UNLOCK[id] ?? 1),
+  })).map((t) => {
+    // Something new at a higher level does not start at the very bottom.
+    if (t.why !== 'start') return t;
+    const range = rangeOf(t.exerciseId);
+    return { ...t, amount: Math.min(range.hi, t.amount + Math.floor((level - 1) / 3) * range.step) };
+  });
+  return { workout: { templateId: 'core-six', kind: 'core', level, steps: layTargets(targets, shape.laps, shape.rest, shape.roundRest) }, targets };
+}
+
+export type StrengthFocus = Exclude<FocusId, 'sixpack'>;
+
+const PULL: ExerciseId[] = ['dead_hang', 'pullup_negative', 'chinup', 'pullup'];
+const BACK_LOW: ExerciseId[] = ['superman', 'back_extension'];
+const PLANK: ExerciseId[] = ['plank_knee', 'plank'];
+const PUSH: ExerciseId[] = ['pushup_incline', 'pushup_knee', 'pushup_std'];
+
+/** Per focus: dumbbells and the bar where there are any, body weight otherwise. */
+const FOCUS_SLOTS: Record<StrengthFocus, Slot[]> = {
+  arms: [[['db_curl'], ['towel_row']], [['db_triceps_extension'], ['dip_chair'], PUSH], [['db_hammer_curl'], ['band_row']], [PULL, ['row_inverted']], [['db_concentration_curl'], PLANK]],
+  back: [[PULL, ['row_inverted'], ['towel_row']], [['db_row'], ['band_row'], ['towel_row']], [['db_rear_fly'], ['band_pullapart']], [BACK_LOW], [['db_shrug'], PLANK]],
+  legs: [[['db_goblet_squat'], ['squat']], [['db_split_squat'], ['lunge']], [['db_rdl'], ['glute_bridge', 'bridge_single']], [['db_calf_raise'], ['calf_raise']], [['wall_sit']]],
+  shoulders: [[['db_shoulder_press'], PUSH], [['db_lateral_raise'], ['band_pullapart']], [['db_front_raise'], ['plank_reach']], [['db_rear_fly'], BACK_LOW], [PLANK]],
+  chest: [[['db_floor_press'], ['pushup_wall']], [PUSH], [['dip_chair'], ['pushup_wide']], [PLANK]],
+};
+
+export const focusTemplate = (focus: StrengthFocus) => `body-focus-${focus}`;
+
+export function focusWorkout(focus: StrengthFocus, ctx: Context, sessions: readonly Pick<WorkoutSession, 'templateId'>[], maxPushups: number): Dynamic {
+  const targets = pick(FOCUS_SLOTS[focus], ctx, 5, (ladder) => ({ start: ladder === PUSH ? (maxPushups >= 8 ? 2 : maxPushups >= 3 ? 1 : 0) : 0 }));
+  const templateId = focusTemplate(focus);
+  // Two rounds to learn the movements, three afterwards.
+  const laps = sessions.filter((w) => w.templateId === templateId).length >= 2 ? 3 : 2;
+  return { workout: { templateId, kind: 'body', steps: layTargets(targets, laps, 45, 75) }, targets };
+}
+
+/** A ready-made workout with the same exercises, at the amounts and weights the person is at now. */
+export function adaptWorkout(workout: Workout, ctx: Context): Dynamic {
+  const targets = new Map<ExerciseId, Target>();
+  const steps = workout.steps.map((s): WorkoutStep => {
+    const ex = exercise(s.exerciseId);
+    // The push-up plan has its own rules, and cardio and mobility stay as written.
+    if (s.phase !== 'main' || !ex || ex.family === 'cardio' || ex.family === 'mobility' || ALL_PUSHUPS.has(s.exerciseId)) return s;
+    const base = s.seconds ?? s.reps ?? rangeOf(s.exerciseId).lo;
+    let target = targets.get(s.exerciseId);
+    if (!target) {
+      target = targetFor(s.exerciseId, ctx, base, Math.max(base, rangeOf(s.exerciseId).max));
+      if (!target.load) {
+        // A program stays recognisable: never less than half or more than double of what is written.
+        target.amount = Math.max(Math.round(base * 0.5), Math.min(target.amount, base * 2));
+        target.change = changeOf(target.amount, 0, undefined, target.last);
+      }
+      targets.set(s.exerciseId, target);
+    }
+    return s.seconds ? { ...s, seconds: target.amount, load: target.load } : { ...s, reps: target.amount, load: target.load };
+  });
+  // One set more for whatever has no heavier weight left, right after its last set.
+  for (const target of targets.values()) {
+    if (!target.extraSets) continue;
+    for (let i = steps.length - 1; i >= 0; i--) {
+      const s = steps[i]!;
+      if (s.exerciseId !== target.exerciseId || s.phase !== 'main') continue;
+      steps.splice(i, 1, { ...s, restAfter: s.restAfter || 45 }, { ...s });
+      break;
+    }
+  }
+  return { workout: { ...workout, steps }, targets: [...targets.values()] };
 }

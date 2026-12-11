@@ -22,6 +22,7 @@ import { saveFiles } from '../share/save';
 import { Journey } from '../cardio/Journey';
 import { StartCards } from '../cardio/KindCards';
 import { MiniRoute } from '../cardio/MiniRoute';
+import { MyTrip } from '../cardio/MyTrip';
 import { useRecentRoutes } from '../cardio/routes';
 import { RunPath } from '../cardio/RunPath';
 import { Splits } from '../cardio/Splits';
@@ -276,6 +277,7 @@ function Overview({ manual, setManual, limit, setLimit }: { manual: boolean; set
       <StartCards />
       <NearbyMap height={380} />
       <WeekGoal />
+      <MyTrip />
       <Journey />
       <LearnRun />
       <div class="tool-tiles">

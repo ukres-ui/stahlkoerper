@@ -109,7 +109,7 @@ export function AmountSheet({
         snapshot: current.per100,
         name: current.name,
       });
-      toast(text.added(current.name));
+      toast(text.added(current.name), { done: true });
     }
     sounds.water();
     haptics.success();
@@ -435,7 +435,7 @@ export function QuickSheet({
       await updateFoodEntry(entry.id, { name: label, meal: target, snapshot, grams: 100 });
     } else {
       await addFoodEntry({ day, at: Date.now(), foodId: 'quick', grams: 100, meal: target, snapshot, name: label });
-      toast(text.added(label));
+      toast(text.added(label), { done: true });
     }
     sounds.water();
     onClose();

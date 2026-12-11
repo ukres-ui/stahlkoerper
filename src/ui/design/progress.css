@@ -32,7 +32,16 @@
   padding-top: var(--sp-4);
 }
 .tab-body {
-  animation: rise-in var(--t-slow) var(--ease-out) backwards;
+  animation: rise-in 280ms var(--ease-out) backwards;
+}
+/* The four time ranges of the curves fit side by side on a phone; the colour already marks the chosen one. */
+.tab-body .chips.scroll .chip {
+  flex: 1 0 auto;
+  justify-content: center;
+  padding: 0 var(--sp-3);
+}
+.tab-body .chips.scroll .chip svg {
+  display: none;
 }
 .forged-soft {
   clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
@@ -349,6 +358,14 @@ button.badge-cell:active {
 .plan-date small {
   color: var(--muted);
   font-size: var(--fs-xs);
+}
+.plan-day.swapped {
+  animation: plan-swap 420ms var(--ease-impact);
+}
+@keyframes plan-swap {
+  40% {
+    transform: scale(1.04);
+  }
 }
 .plan-day.today {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);

@@ -57,12 +57,20 @@ export const TRACK_SPECS: Partial<Record<ExerciseId, TrackSpec>> = {
   lunge,
   lunge_walk: lunge,
   db_lunge: lunge,
+  // Both knees are already bent at the top, so half the way is a small step: ask for a bit more.
+  db_split_squat: { ...lunge, depth: 0.7 },
+  db_rdl: reps({ metric: 'hip' }, 'deeper'),
   glute_bridge: reps({ metric: 'hip' }, 'pressUp'),
   bridge_single: reps({ metric: 'hip', combine: 'max' }, 'pressUp'),
   kb_swing: reps({ metric: 'hip' }, 'extend', { minRepMs: 260, posture: [25, 90] }),
 
   /* ---------- core ---------- */
   crunch: reps({ metric: 'trunk' }, 'higher', { depth: 0.55 }),
+  situp: reps({ metric: 'trunk' }, 'higher'),
+  situp_weighted: reps({ metric: 'trunk' }, 'higher'),
+  // A squat folds the hip the same way: only count while the trunk is clearly leaning back.
+  vup: reps({ metric: 'hip' }, 'higher', { posture: [0, 70] }),
+  crunch_reverse: reps({ metric: 'hip' }, 'kneeHigher'),
   crunch_bicycle: reps({ metric: 'knee', combine: 'diff' }, 'legsLong', { minRepMs: 250 }),
   legraise: reps({ metric: 'body' }, 'legsUp'),
   legraise_bent: reps({ metric: 'hip' }, 'legsUp'),
@@ -75,6 +83,7 @@ export const TRACK_SPECS: Partial<Record<ExerciseId, TrackSpec>> = {
     rules: [{ metric: 'rise', plus: 0.3, above: 'hipDown' }],
   }),
   superman: reps({ metric: 'line' }, 'higher', { depth: 0.55 }),
+  back_extension: reps({ metric: 'line' }, 'higher', { depth: 0.55 }),
   ab_wheel: reps({ metric: 'arm' }, 'extend', { posture: [0, 50] }),
 
   /* ---------- pulling and pressing ---------- */
@@ -82,11 +91,17 @@ export const TRACK_SPECS: Partial<Record<ExerciseId, TrackSpec>> = {
   dip_bar: reps({ metric: 'elbow' }, 'deeper'),
   pullup: reps({ metric: 'elbow', combine: 'mean' }, 'pullHigher', { view: 'front' }),
   pullup_wide: reps({ metric: 'elbow', combine: 'mean' }, 'pullHigher', { view: 'front' }),
+  chinup: reps({ metric: 'elbow', combine: 'mean' }, 'pullHigher', { view: 'front' }),
   row_inverted: reps({ metric: 'elbow' }, 'pullHigher', { posture: [0, 45] }),
   db_row: elbowPull,
   band_row: elbowPull,
   towel_row: elbowPull,
   db_curl: reps({ metric: 'elbow' }, 'higher'),
+  db_hammer_curl: reps({ metric: 'elbow' }, 'higher'),
+  db_concentration_curl: reps({ metric: 'elbow' }, 'higher'),
+  db_triceps_extension: reps({ metric: 'elbow' }, 'deeper'),
+  db_lateral_raise: reps({ metric: 'arm', combine: 'mean' }, 'higher', { view: 'front' }),
+  db_front_raise: reps({ metric: 'arm' }, 'higher'),
   db_shoulder_press: reps({ metric: 'elbow', combine: 'mean' }, 'extend', { view: 'front' }),
 
   /* ---------- cardio ---------- */

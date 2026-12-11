@@ -7,6 +7,7 @@ export const muscleText = {
   cardOpen: 'In 3D drehen',
   cardHot: (names: string[]) =>
     names.length === 1 ? `${names[0]} glüht gerade.` : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]} sind am heißesten.`,
+  cardWeak: (name: string) => `Zu kurz kommt gerade: ${name}.`,
   cardWarm: 'Die ersten Muskeln werden warm.',
   cardEmpty: 'Noch alles kalt. Nach dem ersten Satz leuchten sie auf.',
   front: 'Vorne',

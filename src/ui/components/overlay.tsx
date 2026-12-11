@@ -112,6 +112,7 @@ interface Toast {
   text: string;
   duration: number;
   action?: { label: string; run: () => void | Promise<void> };
+  done?: boolean;
 }
 
 const toasts = signal<Toast[]>([]);
@@ -121,16 +122,17 @@ const dismiss = (id: number) => {
   toasts.value = toasts.value.filter((t) => t.id !== id);
 };
 
-export function toast(text: string, options: { action?: Toast['action']; duration?: number } = {}) {
+/** `done` puts a tick in front: something was added or saved. */
+export function toast(text: string, options: { action?: Toast['action']; duration?: number; done?: boolean } = {}) {
   const id = nextId++;
   const duration = options.duration ?? (options.action ? 6000 : 3200);
-  toasts.value = [...toasts.value.slice(-2), { id, text, duration, action: options.action }];
+  toasts.value = [...toasts.value.slice(-2), { id, text, duration, action: options.action, done: options.done }];
   setTimeout(() => dismiss(id), duration);
 }
 
 /** Message after deleting with a six second undo (chapter 4.1). */
-export function undoToast(text: string, undo: () => Promise<void>) {
-  toast(text, { action: { label: common.undo, run: undo } });
+export function undoToast(text: string, undo: () => Promise<void>, options: { done?: boolean } = {}) {
+  toast(text, { action: { label: common.undo, run: undo }, done: options.done });
 }
 
 export function ToastHost() {
@@ -138,6 +140,12 @@ export function ToastHost() {
     <div class="toasts" role="status" aria-live="polite">
       {toasts.value.map((t) => (
         <div class="toast" key={t.id}>
+          {t.done && (
+            <svg class="toast-done" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="11" />
+              <path d="M7 12.500l3.500 3.500L17 9" />
+            </svg>
+          )}
           <span class="grow">{t.text}</span>
           {t.action && (
             <>

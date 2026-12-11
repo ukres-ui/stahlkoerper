@@ -8,7 +8,6 @@ import { derived, profile } from '../../data/store';
 import { hasCamera } from '../../domain/exercise-track/specs';
 import { practiceLevel } from '../../domain/practice';
 import {
-  buildProgram,
   PROGRAM_GOALS,
   PROGRAM_MINUTES,
   PROGRAMS,
@@ -30,6 +29,8 @@ import { Sheet } from '../components/overlay';
 import { Icon } from '../design/icons';
 import { FigureThumb } from '../figure/Figure';
 import { stepDetail, stepName } from '../workout';
+import { buildAny } from '../adaptive/plan';
+import { Changes } from '../adaptive/Changes';
 import { useSession } from '../remember';
 import '../design/practice.css';
 
@@ -156,7 +157,8 @@ export function ProgramsPage() {
 
 export function ProgramSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const info = program(id)!;
-  const workout = buildProgram(id)!;
+  // The same amounts and weights the player will use.
+  const { workout, targets } = buildAny(id)!;
   // Short rounds and gentle sessions start straight away; longer ones get a warm-up and a stretch.
   const long = info.minutes >= 15 && info.goal !== 'mobility';
   const [warm, setWarm] = useState(long);
@@ -179,6 +181,7 @@ export function ProgramSheet({ id, onClose }: { id: string; onClose: () => void 
         )}
       </p>
       {info.equipment.length > 0 && <p class="small warn">{`${coach.needs}: ${info.equipment.map((e) => equipmentText[e]).join(', ')}`}</p>}
+      <Changes targets={targets?.filter((t) => t.change !== 'new')} limit={3} />
       <ol class="list plain">
         {first.map((step, i) => (
           <li key={i} class="item">

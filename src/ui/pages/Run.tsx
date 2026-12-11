@@ -1,15 +1,15 @@
 /** GPS recording of runs, walks and rides (chapter 7.2 and 7.3). */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
 import { clearDraft, getDraft, saveCardio, saveDraft, setFlag } from '../../data/repo';
 import { toDayKey, weekStart } from '../../domain/dates';
 import { cardioKcal, DEFAULT_WEIGHT_KG, paceSecPerKm, speedKmh } from '../../domain/energy';
 import { bestKilometre, GPS, simplify, Tracker, type GpsKind } from '../../domain/geo';
 import { parseGpx } from '../../domain/gpx';
-import { journeyAt, stopsPassed, totalKm } from '../../domain/journey';
+import { journeyAt, stopsPassed, totalKm, tripProgress, type TripGroup } from '../../domain/journey';
 import type { RoutePoint } from '../../domain/types';
 import { cardio as cardioText, cardioKind, common, rpe as rpeText, run as text } from '../../i18n/de';
-import { cardioUi, journeyStops } from '../../i18n/cardio.de';
+import { cardioUi, journeyStops, tripText } from '../../i18n/cardio.de';
 import { clock, fixed, num, paceShort } from '../../i18n/format';
 import { back, navigate, route, setLeaveGuard } from '../../app/router';
 import { busy } from '../../app/state';
@@ -33,6 +33,9 @@ import { LegBar } from '../cardio/Journey';
 import { KindChoice } from '../cardio/KindCards';
 import { newRecords } from '../cardio/records';
 import { Splits } from '../cardio/Splits';
+import { TripGain } from '../cardio/TripGain';
+import { tripStops } from '../cardio/trip-stops';
+import { trips } from '../cardio/trip-store';
 
 interface RunDraft {
   kind: GpsKind;
@@ -72,6 +75,14 @@ export function RunPage() {
   const saving = useRef(false);
   const [cheer, setCheer] = useState<CheerData>();
 
+  // "Meine Reise" of this kind, in a ref: the position watch keeps the function of its first render.
+  const tripGroup: TripGroup = kind === 'bike' ? 'bike' : 'foot';
+  const trip = trips.value?.[tripGroup];
+  const logs = appData.value.cardio;
+  const way = useMemo(() => trip && { trip, done: tripProgress(logs, trip, tripGroup).done, stops: tripStops(trip) }, [trip, logs]);
+  const wayRef = useRef(way);
+  wayRef.current = way;
+
   const seconds = () => (elapsed.current + (stageRef.current === 'running' && !pausedRef.current ? Date.now() - since.current : 0)) / 1000;
 
   const persist = () => {
@@ -102,17 +113,26 @@ export function RunPage() {
     const week = weekSums(weekStart(derived.value.today)).km;
     const goal = weekGoalKm.value;
     const goalReached = week + fromM / 1000 < goal && week + toM / 1000 >= goal;
-    if (!city && !goalReached && doneKm === undefined) return;
+    // His own trip: the destination, or a town on the way there.
+    const own = wayRef.current;
+    const was = own ? own.done + fromM : 0;
+    const is = own ? own.done + toM : 0;
+    const arrived = own && was < own.trip.metres && is >= own.trip.metres ? own.trip.to.name : undefined;
+    const passed = own && !arrived ? own.stops.filter((s) => s.at > was && s.at <= is).pop()?.name : undefined;
+    const ownTitle = arrived ? tripText.arrivedIn(arrived) : passed === tripText.halfwayName ? tripText.halfwayDone : passed && tripText.reached(passed);
+    if (!city && !ownTitle && !goalReached && doneKm === undefined) return;
     const name = city && journeyStops[city.id].name;
     const kmLine = doneKm === undefined ? undefined : `${cardioUi.cheerKm(doneKm)} ${cardioUi.cheerSplit(clock(splitSec!))}`;
-    const big = !!name || goalReached;
+    const big = !!ownTitle || !!name || goalReached;
     setCheer({
       id: Date.now(),
-      title: name ? cardioUi.cheerCity(name) : goalReached ? cardioUi.cheerGoal : cardioUi.cheerKm(doneKm!),
+      title: ownTitle || (name ? cardioUi.cheerCity(name) : goalReached ? cardioUi.cheerGoal : cardioUi.cheerKm(doneKm!)),
       sub: big ? kmLine : cardioUi.cheerSplit(clock(splitSec!)),
       word: cardioUi.cheers[(doneKm ?? 0) % cardioUi.cheers.length]!,
     });
     // Queued behind the kilometre announcement.
+    if (arrived) speak(tripText.arrivedSay(arrived), { interrupt: false });
+    else if (ownTitle) speak(passed === tripText.halfwayName ? ownTitle : cardioUi.cheerCitySay(passed!), { interrupt: false });
     if (name) speak(cardioUi.cheerCitySay(name), { interrupt: false });
     if (goalReached) speak(cardioUi.cheerGoal, { interrupt: false });
     if (big) haptics.record();
@@ -495,7 +515,9 @@ export function RunPage() {
               </p>
               <GoalRoad km={weekBefore + doneKm} goal={goal} from={weekBefore} />
             </div>
+            <TripGain kind={kind} added={state.distanceM} />
             <div class="panel">
+              <p class="small muted">{cardioUi.journey}</p>
               <p class="journey-next">{tour.next ? cardioUi.journeyNext(tour.toNext, journeyStops[tour.next.id].name) : cardioUi.journeyDone}</p>
               <LegBar km={tourBefore + doneKm} from={tourBefore} />
             </div>

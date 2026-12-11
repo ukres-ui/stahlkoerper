@@ -1,4 +1,4 @@
-import type { DayKey, DayPlanType, PlanState, Weekday } from './types';
+import type { DayKey, DayPlanType, FocusId, PlanState, Weekday } from './types';
 import { addDays, weekNumber, weekStart, weekday } from './dates';
 import { isVacation, plannedWeekdays } from './streak';
 
@@ -125,4 +125,35 @@ export function mergePlans(own: PlanState, other: PlanState): PlanState {
     runSessionsDone: later ? other.runSessionsDone : own.runSessionsDone,
     updatedAt: Date.now(),
   };
+}
+
+export interface FocusDay {
+  day: DayKey;
+  type: DayPlanType;
+  /** The focus training of this day; unset leaves the planned type as it is. */
+  focus?: FocusId;
+  /** Short extra after the push-ups, not instead of them. */
+  extra?: boolean;
+}
+
+/** Days whose planned training can give way to a focus. Push-up and endurance days stay. */
+const OPEN_DAYS: ReadonlySet<DayPlanType> = new Set(['core', 'body', 'hiit']);
+
+/**
+ * The week with the focus laid over it. The plan itself is not changed, so streak and quests stay as they are.
+ * What finds no open day is added to a push-up day.
+ */
+export function focusWeek(week: readonly PlannedDay[], focus: readonly FocusId[]): FocusDay[] {
+  const days: FocusDay[] = week.map((d) => ({ day: d.day, type: d.type }));
+  if (!focus.length || !week.length) return days;
+  const open = days.filter((d) => OPEN_DAYS.has(d.type));
+  // Another start every week, so each focus gets its turn.
+  const offset = Math.abs(weekNumber(week[0]!.day));
+  open.forEach((d, i) => (d.focus = focus[(offset * open.length + i) % focus.length]));
+  const missing = focus.filter((f) => !open.some((d) => d.focus === f));
+  // A sixpack likes a second day.
+  if (focus.includes('sixpack') && open.filter((d) => d.focus === 'sixpack').length + missing.filter((f) => f === 'sixpack').length < 2 && !missing.includes('sixpack')) missing.push('sixpack');
+  const push = days.filter((d) => d.type === 'push');
+  missing.slice(0, push.length).forEach((f, i) => Object.assign(push[i]!, { focus: f, extra: true }));
+  return days;
 }

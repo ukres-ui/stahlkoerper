@@ -7,6 +7,7 @@ import { parseNumber } from '../../domain/util';
 import { inputValue, num } from '../../i18n/format';
 import { sounds, unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
+import { calm, lastShown } from '../fx/seen';
 import { burstAt } from '../fx/sparks';
 
 type ButtonVariant = 'primary' | 'ghost' | 'quiet' | 'danger' | 'good' | 'default';
@@ -188,12 +189,17 @@ export function Stat({ value, label }: { value: ComponentChildren; label: string
   );
 }
 
-/** Counts up to the value; used for the large numbers. */
-export function CountUp({ value, digits = 0, duration = 700 }: { value: number; digits?: number; duration?: number }) {
-  const [shown, setShown] = useState(value);
-  const from = useRef(0);
+/**
+ * Counts up to the value; used for the large numbers.
+ * With `remember` it starts from what was shown last under that name, so an unchanged number stays still.
+ */
+export function CountUp({ value, digits = 0, duration = 700, remember }: { value: number; digits?: number; duration?: number; remember?: string }) {
+  // Starting at the target would flash the result for one frame before counting.
+  const [shown, setShown] = useState(() => (calm() ? value : ((remember ? lastShown.get(remember) : undefined) ?? 0)));
+  const from = useRef(shown);
   useEffect(() => {
-    if (document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (remember) lastShown.set(remember, value);
+    if (calm() || from.current === value) {
       setShown(value);
       from.current = value;
       return;
@@ -211,7 +217,7 @@ export function CountUp({ value, digits = 0, duration = 700 }: { value: number; 
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [value, duration]);
+  }, [value, duration, remember]);
   return <span class="num">{num(digits ? shown : Math.round(shown), digits)}</span>;
 }
 

@@ -234,6 +234,7 @@ const BEND_L: Vec = [0, 0, 1];
 const INWARD: Vec = [0, 0, 1];
 const FREE_FINGERS: Vec = [0, 1, 0];
 const FREE_PALM: Vec = [0, 0, 1];
+const WANTED_PALM: Vec = [0, 0, 1];
 const CONTACT_FINGERS: Vec = [0, 1, 0];
 const CONTACT_PALM: Vec = [0, 0, 1];
 const MIX_A: Vec = [0, 0, 0];
@@ -276,12 +277,13 @@ function fingerTipHeight(origin: V, plane: Plane, t: number): number {
 /** Height of the wrist joint over a surface the palm rests on (the real wrist is about 5 cm thick). */
 const WRIST_LIFT = 0.03;
 
-function placeHand(h: Frame, wrist: V, fore: Frame, isRight: boolean, rig: Rig, planes: readonly Plane[]): void {
-  // Free hand: fingers continue the forearm; palm towards the body, or forwards when reaching up.
+function placeHand(h: Frame, wrist: V, fore: Frame, isRight: boolean, rig: Rig, planes: readonly Plane[], palm?: V): void {
+  // Free hand: fingers continue the forearm; palm towards the body, or forwards when reaching up, unless the pose says.
   copy(FREE_FINGERS, fore.y);
   const k = isRight ? -1 : 1;
   set(INWARD, rig.right[0] * k, rig.right[1] * k, rig.right[2] * k);
-  perp(FREE_PALM, fore.y[1] > 0.7 ? rig.heading : INWARD, FREE_FINGERS);
+  const wanted = palm ? set(WANTED_PALM, palm[0], palm[1], isRight ? palm[2] : -palm[2]) : fore.y[1] > 0.7 ? rig.heading : INWARD;
+  perp(FREE_PALM, wanted, FREE_FINGERS);
   if (len(FREE_PALM) < 1e-3) perp(FREE_PALM, INWARD, FREE_FINGERS);
   if (len(FREE_PALM) < 1e-3) perp(FREE_PALM, Z_AXIS, FREE_FINGERS);
   normalize(FREE_PALM, Z_AXIS);
@@ -361,9 +363,10 @@ function toeTipHeight(ankle: V, level: number, t: number): number {
   return ankle[1] + MIX_A[1] * TOE_REACH - MIX_B[1] * SOLE_DROP - level;
 }
 
-function placeFoot(f: Frame, ankle: V, shin: Frame, bend: V, rig: Rig, planes: readonly Plane[]): void {
+function placeFoot(f: Frame, ankle: V, shin: Frame, bend: V, rig: Rig, planes: readonly Plane[], toe?: V): void {
   // Neutral ankle: toes point along the knee cap direction, square to the shin.
-  perp(TOE, bend, shin.y);
+  if (toe) copy(TOE, toe);
+  else perp(TOE, bend, shin.y);
   normalize(TOE, rig.heading);
   set(DORSAL, -shin.y[0], -shin.y[1], -shin.y[2]);
   // Highest surface below the ankle.
@@ -443,18 +446,18 @@ export function solveRig(pose: Pose, s: Skeleton, planes: readonly Plane[], rig:
   mirrorInto(POLE, poleR);
   bendDirection(s.shoulderL, s.elbowL, s.handL, pose.el ?? POLE, BEND_L);
   limbFrames(s.shoulderL, s.elbowL, s.handL, BEND_L, -1, b.upperArmL, b.foreArmL);
-  placeHand(b.handR, s.handR, b.foreArmR, true, rig, planes);
-  placeHand(b.handL, s.handL, b.foreArmL, false, rig, planes);
+  placeHand(b.handR, s.handR, b.foreArmR, true, rig, planes, pose.palm);
+  placeHand(b.handL, s.handL, b.foreArmL, false, rig, planes, pose.palmL ?? pose.palm);
 
   // Legs.
   const kneeR = pose.k ?? K_DEFAULT;
   bendDirection(s.hipR, s.kneeR, s.footR, kneeR, BEND_R);
   limbFrames(s.hipR, s.kneeR, s.footR, BEND_R, 1, b.thighR, b.shinR);
-  placeFoot(b.footR, s.footR, b.shinR, BEND_R, rig, planes);
+  placeFoot(b.footR, s.footR, b.shinR, BEND_R, rig, planes, pose.toe);
   mirrorInto(POLE, kneeR);
   bendDirection(s.hipL, s.kneeL, s.footL, pose.kl ?? POLE, BEND_L);
   limbFrames(s.hipL, s.kneeL, s.footL, BEND_L, 1, b.thighL, b.shinL);
-  placeFoot(b.footL, s.footL, b.shinL, BEND_L, rig, planes);
+  placeFoot(b.footL, s.footL, b.shinL, BEND_L, rig, planes, pose.toe && [pose.toe[0], pose.toe[1], -pose.toe[2]]);
 }
 
 /* ---------- joint angles ---------- */

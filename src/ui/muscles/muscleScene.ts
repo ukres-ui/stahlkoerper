@@ -84,6 +84,7 @@ interface Uniforms {
   uShorts: IUniform<Color>;
   uShoes: IUniform<Color>;
   uSel: IUniform<Color>;
+  uWeak: IUniform<Color>;
   uPulse: IUniform<number>;
   uIgnite: IUniform<number>;
 }
@@ -92,10 +93,10 @@ function patch(material: MeshStandardMaterial, u: Uniforms): void {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aGar;\nattribute vec3 aTint;\nattribute vec3 aMix;\nattribute float aSel;\nvarying vec3 vGar;\nvarying vec3 vTint;\nvarying vec3 vMix;\nvarying float vSel;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGar = aGar;\nvTint = aTint;\nvMix = aMix;\nvSel = aSel;');
+      .replace('#include <common>', '#include <common>\nattribute vec3 aGar;\nattribute vec3 aTint;\nattribute vec3 aMix;\nattribute float aSel;\nattribute float aWeak;\nvarying float vWeak;\nvarying vec3 vSpot;\nvarying vec3 vGar;\nvarying vec3 vTint;\nvarying vec3 vMix;\nvarying float vSel;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGar = aGar;\nvTint = aTint;\nvMix = aMix;\nvSel = aSel;\nvWeak = aWeak;\nvSpot = position;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGar;\nvarying vec3 vTint;\nvarying vec3 vMix;\nvarying float vSel;\nuniform vec3 uSkin;\nuniform vec3 uShorts;\nuniform vec3 uShoes;\nuniform vec3 uSel;\nuniform float uPulse;\nuniform float uIgnite;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGar;\nvarying vec3 vTint;\nvarying vec3 vMix;\nvarying float vSel;\nvarying float vWeak;\nvarying vec3 vSpot;\nuniform vec3 uWeak;\nuniform vec3 uSkin;\nuniform vec3 uShorts;\nuniform vec3 uShoes;\nuniform vec3 uSel;\nuniform float uPulse;\nuniform float uIgnite;')
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -105,7 +106,12 @@ float mCav = 0.52 + 0.96 * clamp(vGar.z, 0.0, 1.0);
 vec3 mBase = mix(mix(uSkin, uShorts, mShorts), uShoes, mShoes);
 float mHeat = vMix.x * (1.0 - 0.28 * mShorts) * (1.0 - mShoes) * uIgnite;
 vec3 mColor = mix(mBase, vTint, mHeat) * mCav * (1.0 - 0.56 * vMix.z);
-diffuseColor.rgb = mix(mColor, uSel, vSel * 0.62);`,
+diffuseColor.rgb = mix(mColor, uSel, vSel * 0.62);
+// Slanted stripes mark a neglected muscle, readable whatever its heat colour is.
+float mBand = fract((vSpot.y + vSpot.x * 0.8) * 30.0);
+// The tapped muscle shows its own highlight without them.
+float mStripe = vWeak * (1.0 - vSel) * smoothstep(0.46, 0.54, mBand) * (1.0 - smoothstep(0.9, 0.98, mBand));
+diffuseColor.rgb = mix(diffuseColor.rgb, uWeak, mStripe * 0.8);`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -113,10 +119,11 @@ diffuseColor.rgb = mix(mColor, uSel, vSel * 0.62);`,
 float mRim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
 totalEmissiveRadiance += vTint * vMix.y * mCav * (1.0 - mShoes) * (1.0 - 0.35 * mShorts) * (0.85 + 0.3 * uPulse) * uIgnite;
 totalEmissiveRadiance += uSel * vSel * (0.12 + 0.4 * uPulse) * mCav;
+totalEmissiveRadiance += uWeak * mStripe * (0.08 + 0.26 * uPulse) * mCav * uIgnite;
 totalEmissiveRadiance += vec3(0.16, 0.3, 0.55) * mRim * 0.55;`,
       );
   };
-  material.customProgramCacheKey = () => 'stahl-muscle-v1';
+  material.customProgramCacheKey = () => 'stahl-muscle-v2';
 }
 
 const isLight = () => document.documentElement.dataset.theme === 'light';
@@ -145,6 +152,7 @@ interface Stage {
   regions: Regions;
   setLevels(levels: Levels): void;
   select(muscle: Muscle | undefined): void;
+  setWeak(muscles: readonly Muscle[]): void;
   dispose(): void;
 }
 
@@ -166,6 +174,8 @@ function buildStage(body: BodyAsset): Stage {
   geometry.setAttribute('aTint', tint);
   geometry.setAttribute('aMix', mix);
   geometry.setAttribute('aSel', sel);
+  const weak = new BufferAttribute(new Float32Array(n), 1);
+  geometry.setAttribute('aWeak', weak);
   geometry.setIndex(new BufferAttribute(body.index, 1));
   geometry.computeVertexNormals();
 
@@ -175,6 +185,7 @@ function buildStage(body: BodyAsset): Stage {
     uShorts: { value: new Color(light ? '#3d5a78' : '#2c3f55') },
     uShoes: { value: new Color(light ? '#2a3342' : '#1c232d') },
     uSel: { value: new Color('#7cc4ff') },
+    uWeak: { value: new Color('#ffd25e') },
     uPulse: { value: 0.5 },
     uIgnite: { value: 1 },
   };
@@ -263,6 +274,19 @@ function buildStage(body: BodyAsset): Stage {
       if (mask) for (let i = 0; i < mask.index.length; i++) a[mask.index[i]!] = Math.min(1, (mask.value[i]! / 255) * 1.5);
       sel.needsUpdate = true;
     },
+    setWeak(muscles) {
+      const a = weak.array as Float32Array;
+      a.fill(0);
+      for (const muscle of muscles) {
+        const mask = body.masks[muscle];
+        if (!mask) continue;
+        for (let i = 0; i < mask.index.length; i++) {
+          const v = mask.index[i]!;
+          a[v] = Math.max(a[v]!, Math.min(1, Math.max(0, mask.value[i]! / 255 - 0.3) * 2.5));
+        }
+      }
+      weak.needsUpdate = true;
+    },
     dispose() {
       geometry.dispose();
       material.dispose();
@@ -328,6 +352,7 @@ export async function snapshotMuscles(levels: Levels, width: number, height: num
 export interface MuscleView {
   setLevels(levels: Levels): void;
   select(muscle: Muscle | undefined): void;
+  setWeak(muscles: readonly Muscle[]): void;
   /** Turns the figure to this angle (0 faces the viewer). */
   turnTo(yaw: number): void;
   dispose(): void;
@@ -439,6 +464,10 @@ export async function createMuscleView(host: HTMLElement, hooks: MuscleViewHooks
     },
     select(muscle) {
       stage.select(muscle);
+      dirty = true;
+    },
+    setWeak(muscles) {
+      stage.setWeak(muscles);
       dirty = true;
     },
     turnTo(angle) {

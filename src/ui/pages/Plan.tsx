@@ -1,5 +1,5 @@
 /** Weekly plan: swap days, change days, vacation and calendar reminders (chapter 10). */
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
 import { savePlan, saveProfile } from '../../data/repo';
 import { addDays, weekStart, weekday } from '../../domain/dates';
@@ -34,6 +34,11 @@ export function PlanPage() {
   const [which, setWhich] = useState<'this' | 'next'>('this');
   const [selected, setSelected] = useState<DayKey>();
   const [change, setChange] = useState<PlannedDay>();
+  /** The list slides after a week was chosen, not when the page opens; swapped days hop once. */
+  const [turned, setTurned] = useState(false);
+  const [swapped, setSwapped] = useState<readonly DayKey[]>([]);
+  const calmDown = useRef<number>();
+  useEffect(() => () => clearTimeout(calmDown.current), []);
   const [from, setFrom] = useState(d.today);
   const [to, setTo] = useState(addDays(d.today, 7));
 
@@ -50,6 +55,9 @@ export function PlanPage() {
     if (selected === day.day) return setSelected(undefined);
     sounds.tick();
     await savePlan({ overrides: swapDays(state, selected, day.day) });
+    setSwapped([selected, day.day]);
+    clearTimeout(calmDown.current);
+    calmDown.current = window.setTimeout(() => setSwapped([]), 700);
     setSelected(undefined);
     toast(text.swapped);
   };
@@ -94,6 +102,7 @@ export function PlanPage() {
         value={which}
         onChange={(v) => {
           setWhich(v);
+          setTurned(true);
           setSelected(undefined);
         }}
         options={[
@@ -102,11 +111,11 @@ export function PlanPage() {
         ]}
       />
       <p class="muted small">{text.swapHint}</p>
-      <ol class={`plan-days ${which === 'next' ? 'slide-next' : 'slide-prev'}`} key={which}>
+      <ol class={`plan-days${turned ? (which === 'next' ? ' slide-next' : ' slide-prev') : ''}`} key={which}>
         {week.map((day) => {
           const s = status(day);
           return (
-            <li key={day.day} class={`plan-day ${s}${selected === day.day ? ' selected' : ''}`}>
+            <li key={day.day} class={`plan-day ${s}${selected === day.day ? ' selected' : ''}${swapped.includes(day.day) ? ' swapped' : ''}`}>
               <button type="button" class="plan-main" aria-pressed={selected === day.day} onClick={() => void tap(day)}>
                 <span class="plan-date">
                   <b>{WEEKDAYS_SHORT[weekday(day.day)]}</b>

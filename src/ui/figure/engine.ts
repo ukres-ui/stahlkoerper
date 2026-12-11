@@ -67,8 +67,9 @@ export function skeleton(pose: Pose): Skeleton {
   const head = add(add(chest, mul(spine, BONES.neck)), pose.hd ?? [0, 0, 0]);
   const side = norm(pose.side ?? [0, 0, 1]);
   const hipSide = norm(pose.hipSide ?? [0, 0, 1]);
-  const shoulderR = add(chest, mul(side, BONES.shoulderHalf));
-  const shoulderL = add(chest, mul(side, -BONES.shoulderHalf));
+  const lift: Vec = [0, pose.lift ?? 0, 0];
+  const shoulderR = add(add(chest, mul(side, BONES.shoulderHalf)), lift);
+  const shoulderL = add(add(chest, mul(side, -BONES.shoulderHalf)), lift);
   const hipR = add(pelvis, mul(hipSide, BONES.hipHalf));
   const hipL = add(pelvis, mul(hipSide, -BONES.hipHalf));
   const elbowPole = pose.e ?? [-1, 0, 0.3];
@@ -120,6 +121,42 @@ function mix(a: Pose, b: Pose, t: number): Pose {
     hd: opt(a.hd, b.hd, ZERO, ZERO),
     side: opt(a.side, b.side, [0, 0, 1], [0, 0, 1]),
     hipSide: opt(a.hipSide, b.hipSide, [0, 0, 1], [0, 0, 1]),
+    // Left out when neither frame sets them, so the renderer keeps its own default.
+    palm: a.palm || b.palm ? lerp(a.palm ?? b.palm!, b.palm ?? a.palm!, t) : undefined,
+    palmL: a.palmL || b.palmL ? lerp(a.palmL ?? b.palmL!, b.palmL ?? a.palmL!, t) : undefined,
+    toe: a.toe || b.toe ? lerp(a.toe ?? [1, 0, 0], b.toe ?? [1, 0, 0], t) : undefined,
+    lift: (a.lift ?? 0) + ((b.lift ?? 0) - (a.lift ?? 0)) * t,
+  };
+}
+
+/** Offset between a joint and a target, turned from its direction in one frame to that in the other. */
+function turn(a: V, b: V, t: number): Vec {
+  const la = len(a);
+  const lb = len(b);
+  const na = norm(a);
+  const nb = norm(b);
+  const angle = Math.acos(Math.max(-1, Math.min(1, dot(na, nb))));
+  if (angle < 1e-3 || angle > Math.PI - 1e-3) return lerp(a, b, t);
+  const dir = add(mul(na, Math.sin((1 - t) * angle)), mul(nb, Math.sin(t * angle)));
+  return mul(norm(dir), la + (lb - la) * t);
+}
+
+/** Like mix, but trunk, hands and feet travel on arcs around hips and shoulders. */
+function swing(a: Pose, b: Pose, t: number): Pose {
+  const pose = mix(a, b, t);
+  const sa = skeleton(a);
+  const sb = skeleton(b);
+  const c = add(pose.p, turn(sub(a.c, a.p), sub(b.c, b.p), t));
+  const s = skeleton({ ...pose, c });
+  /** A target that does not move stays put (planted hands and feet). */
+  const reach = (root: Vec, ra: Vec, rb: Vec, ta: V, tb: V): V => (len(sub(ta, tb)) < 1e-4 ? ta : add(root, turn(sub(ta, ra), sub(tb, rb), t)));
+  return {
+    ...pose,
+    c,
+    h: reach(s.shoulderR, sa.shoulderR, sb.shoulderR, a.h, b.h),
+    hl: reach(s.shoulderL, sa.shoulderL, sb.shoulderL, a.hl ?? mirror(a.h), b.hl ?? mirror(b.h)),
+    f: reach(s.hipR, sa.hipR, sb.hipR, a.f, b.f),
+    fl: reach(s.hipL, sa.hipL, sb.hipL, a.fl ?? mirror(a.f), b.fl ?? mirror(b.f)),
   };
 }
 
@@ -129,9 +166,19 @@ const ease = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2;
 export function poseAt(motion: Motion, timeMs: number): Pose {
   const n = motion.frames.length;
   const phase = ((timeMs % motion.ms) + motion.ms) % motion.ms;
-  const position = (phase / motion.ms) * n;
+  let position = (phase / motion.ms) * n;
+  if (motion.pace) {
+    let left = (phase / motion.ms) * motion.pace.reduce((sum, part) => sum + part, 0);
+    let i = 0;
+    while (i < n - 1 && left >= motion.pace[i]!) left -= motion.pace[i++]!;
+    position = i + left / motion.pace[i]!;
+  }
   const index = Math.floor(position) % n;
-  return mix(motion.frames[index]!, motion.frames[(index + 1) % n]!, ease(position - Math.floor(position)));
+  const between = motion.arc ? swing : mix;
+  const t = position - Math.floor(position);
+  // Passing through every second frame: speed up into it, slow down after it.
+  const eased = !motion.through ? ease(t) : index % 2 ? Math.sin((Math.PI * t) / 2) : 1 - Math.cos((Math.PI * t) / 2);
+  return between(motion.frames[index]!, motion.frames[(index + 1) % n]!, eased);
 }
 
 export interface Camera {

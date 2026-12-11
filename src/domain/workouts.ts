@@ -3,6 +3,7 @@ import type { DayPlanType, Equipment } from './types';
 import type { PushPlan } from './plan';
 import type { ExerciseId } from './exercises';
 import { exercise, isAvailable } from './exercises';
+import type { LoadStep } from './progression';
 import { DEFAULT_WEIGHT_KG, metKcal } from './energy';
 import { seededRandom } from './util';
 
@@ -23,6 +24,8 @@ export interface WorkoutStep {
   /** Index in the push-up plan. */
   planIndex?: number;
   tempoDown?: number;
+  /** Suggested dumbbell weight. */
+  load?: LoadStep;
 }
 
 export interface Workout {

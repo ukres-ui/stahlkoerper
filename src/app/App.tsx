@@ -1,7 +1,7 @@
 /** Shell of the app: picks the page for the address and keeps the global hosts alive. */
 import type { ComponentChildren } from 'preact';
 import { lazy, Suspense } from 'preact/compat';
-import { useEffect, useErrorBoundary } from 'preact/hooks';
+import { useEffect, useErrorBoundary, useState } from 'preact/hooks';
 import { profile } from '../data/store';
 import { errors } from '../i18n/de';
 import { Button, Empty } from '../ui/components/base';
@@ -93,10 +93,27 @@ function Screen() {
   return <Suspense fallback={<div class="spinner" />}>{page ? page() : <NotFound />}</Suspense>;
 }
 
+/** The page container. The slide belongs to the moment the page appears: a later address change must not replay it. */
+function ScreenFrame() {
+  const [slide] = useState(() => direction.peek());
+  return (
+    <div class={slide === 'none' ? 'screen' : `screen slide-${slide}`}>
+      <Screen />
+    </div>
+  );
+}
+
 export function App() {
   const { path, params } = route.value;
   const onboarding = !profile.value.onboardedAt && !OPEN.has(path);
   const fullscreen = FULLSCREEN.has(path) || onboarding;
+
+  // iOS Safari only shows pressed styles (:active) when the page listens for touches at all.
+  useEffect(() => {
+    const listen = () => undefined;
+    document.addEventListener('touchstart', listen, { passive: true });
+    return () => document.removeEventListener('touchstart', listen);
+  }, []);
 
   if (secondTab.value) {
     return (
@@ -114,9 +131,7 @@ export function App() {
       <div class={fullscreen ? 'shell full' : 'shell'}>
         {!online.value && !fullscreen && <div class="offline-pill">{errors.offline}</div>}
         {/* The key restarts the entrance animation on every page change. */}
-        <div key={`${path}?${params.get('id') ?? ''}`} class={`screen ${direction.value === 'none' ? '' : `slide-${direction.value}`}`}>
-          <Screen />
-        </div>
+        <ScreenFrame key={`${path}?${params.get('id') ?? ''}`} />
       </div>
       {!fullscreen && <TabBar />}
       <CelebrationHost />
