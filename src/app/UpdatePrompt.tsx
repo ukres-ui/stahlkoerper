@@ -6,7 +6,7 @@ import { Sheet, toast } from '../ui/components/overlay';
 import { common, update as text } from '../i18n/de';
 import { getMeta, setMeta } from '../data/repo';
 import { busy } from './state';
-import { connectUpdates, markUpdateReady, startAutoCheck } from './update';
+import { applyUpdate, connectUpdates, markUpdateReady, startAutoCheck } from './update';
 
 export function UpdatePrompt() {
   const [whatsNew, setWhatsNew] = useState(false);
@@ -46,7 +46,7 @@ export function UpdatePrompt() {
       {needRefresh && !busy.value && (
         <div class="update-bar" role="status">
           <span class="grow">{text.ready}</span>
-          <Button small variant="primary" onClick={() => void updateServiceWorker(true)}>
+          <Button small variant="primary" onClick={() => void applyUpdate()}>
             {text.apply}
           </Button>
           <IconButton icon="close" label={common.close} onClick={() => setNeedRefresh(false)} />

@@ -1406,12 +1406,16 @@ export const update = {
   offlineReady: 'Bereit für den Betrieb ohne Internet.',
   whatsNew: 'Neu in dieser Version',
   notes: [
-    '„Meine Reise“ unter Ausdauer: von deinem Ort zu einem Wunschziel, getrennt für Fuß und Rad.',
-    'Hanteln eintragen (Einstellungen, Geräte): Die App rechnet aus, welche Gewichte du bauen kannst.',
-    'Das Training wächst mit. Sag am Ende „Zu leicht“, „Passt“ oder „Zu schwer“.',
-    'Sixpack in 12 Leveln und 22 neue Übungen, auch für Bizeps, Rücken und Klimmzüge.',
-    'Die Muskelkarte zeigt gestreift, was zu kurz kommt, mit Knopf zum Aufholen.',
-    'Viele kleine Animationen, und Knöpfe fühlen sich beim Drücken endlich an.',
+    'Stahlkörper 2: ein neues, ruhiges Aussehen in Schwarz-Weiß, mit etwas Farbe für jeden Bereich.',
+    'Neues Logo und eine neue Startanimation.',
+    'Heute ist übersichtlicher: Ringe in eigenen Farben, kurze Überschriften, hellere Schrift.',
+    'Neue Quests: eine Hauptquest und eine Auswahl, drei Schwierigkeiten und eine Wochen-Reihe.',
+    'Die Muskelkarte zeigt, wie warm jeder Muskel ist: von Blau (kalt) bis Rot (heiß).',
+    'Schmiede und Shop sind neu: Ziel, Rezepte zum Schmieden und eine Sammlung.',
+    'Der Tracker prüft die Form bei noch mehr Übungen und sagt, wie du das Handy hinstellst.',
+    'Jeden Tag ein Spruch mit Quelle, auch von Sportlern.',
+    'Einstellungen: „Nach Updates suchen“, damit du nie auf eine neue Version warten musst.',
+    'Deine Daten sind übernommen. Die alten bleiben unverändert als Sicherung auf dem Gerät.',
   ],
 };
 

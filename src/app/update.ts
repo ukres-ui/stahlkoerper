@@ -74,9 +74,23 @@ export async function checkForUpdate(quiet = false): Promise<UpdateResult> {
   return updateResult.value;
 }
 
-/** Installs the new version: the page reloads by itself. */
+/**
+ * Installs the new version and reloads the page. The reload is done here and not left to the library: it waits for the new
+ * worker to take over (controllerchange) and has a fallback, so "Jetzt aktualisieren" never ends up doing nothing.
+ */
 export async function applyUpdate(): Promise<void> {
-  if (applier) await applier(true);
+  let reloading = false;
+  const reload = () => {
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  };
+  navigator.serviceWorker?.addEventListener('controllerchange', reload, { once: true });
+  const waiting = registration?.waiting;
+  if (waiting) waiting.postMessage({ type: 'SKIP_WAITING' });
+  else if (applier) await applier(false);
+  // Fallback: the new worker took over without a controllerchange (or there was nothing waiting): reload anyway.
+  setTimeout(reload, 4000);
 }
 
 /** The app looks by itself now and then (start, back to the front, connection back). */
