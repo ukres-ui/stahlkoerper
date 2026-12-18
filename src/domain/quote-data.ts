@@ -1,7 +1,8 @@
 import type { Quote } from './quotes';
+import { SPORT_QUOTES } from './quote-sport';
 
 /** The list of sayings. Only real, checked quotes; see .sim/quotes-sources.md (private) for where each one was checked. */
-export const QUOTE_DATA: readonly Quote[] = [
+export const CLASSIC_QUOTES: readonly Quote[] = [
   {
     text: 'Im Anfang war die Tat!',
     author: 'Johann Wolfgang von Goethe',
@@ -688,3 +689,18 @@ export const QUOTE_DATA: readonly Quote[] = [
     source: 'Stufen',
   },
 ];
+
+/** The sayings of the athletes are spread evenly between the classics, so they come up now and then from the first weeks on. */
+function spread(classics: readonly Quote[], extra: readonly Quote[]): readonly Quote[] {
+  const out: Quote[] = [];
+  const gap = classics.length / (extra.length + 1);
+  let next = 0;
+  classics.forEach((quote, i) => {
+    out.push(quote);
+    if (next < extra.length && i + 1 >= Math.round((next + 1) * gap)) out.push(extra[next++]!);
+  });
+  while (next < extra.length) out.push(extra[next++]!);
+  return out;
+}
+
+export const QUOTE_DATA: readonly Quote[] = spread(CLASSIC_QUOTES, SPORT_QUOTES);
