@@ -3,6 +3,7 @@
  * app's current look, one huge thin number (Inter 200), a line of narrator voice (Newsreader italic), hairlines and the
  * small logo. All colours come from the theme variables.
  */
+import { LOGO_ARC, LOGO_ARC_WIDTH, LOGO_DOT, LOGO_DOT_R, LOGO_RING, LOGO_S, LOGO_TRACK_OPACITY, LOGO_TRACK_WIDTH } from '../components/logo-art';
 import { share as text, progress } from '../../i18n/de';
 import { feiern } from '../../i18n/feiern.v2.de';
 import { longDay, num } from '../../i18n/format';
@@ -90,23 +91,27 @@ function rule(ctx: CanvasRenderingContext2D, y: number, color: string) {
   ctx.fillRect(PAD, y, W - 2 * PAD, 2);
 }
 
-/** The mark "S im Ring" in a box of `size` px, same drawing as components/Logo.tsx. */
+/** The app mark in a box of `size` px, same drawing as components/Logo.tsx (it uses the same geometry). */
 function logo(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string) {
   const k = size / 48;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k, k);
   ctx.strokeStyle = color;
+  ctx.fillStyle = color;
   ctx.lineCap = 'round';
-  ctx.lineWidth = 1.8;
+  ctx.globalAlpha = LOGO_TRACK_OPACITY;
+  ctx.lineWidth = LOGO_TRACK_WIDTH;
   ctx.beginPath();
-  ctx.arc(24, 24, 21, 0, Math.PI * 2);
+  ctx.arc(24, 24, LOGO_RING, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.lineWidth = 3.4;
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = LOGO_ARC_WIDTH;
+  ctx.stroke(new Path2D(LOGO_ARC));
   ctx.beginPath();
-  ctx.ellipse(24, 17.5, 8, 6.5, 0, -Math.PI / 4, Math.PI / 2, true);
-  ctx.ellipse(24, 30.5, 8, 6.5, 0, -Math.PI / 2, (3 * Math.PI) / 4, false);
-  ctx.stroke();
+  ctx.arc(LOGO_DOT[0], LOGO_DOT[1], LOGO_DOT_R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fill(new Path2D(LOGO_S));
   ctx.restore();
 }
 

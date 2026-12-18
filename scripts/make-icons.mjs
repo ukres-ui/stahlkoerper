@@ -1,19 +1,20 @@
-// Renders the app icons "S im Ring" (white hairline ring and S on black) with headless Chrome.
+// Renders the app icons (the mark on black) with headless Chrome.
 // Nothing opens on screen. Run: node scripts/make-icons.mjs
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const CHROME = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const OUT = resolve('public/icons');
 const TMP = resolve('.sim/icons-tmp');
 
-// Full-bleed black squares: iOS and Android round the corners themselves. `scale` keeps the ring inside the maskable safe zone.
+// The mark comes from public/icons/icon.svg (scripts/make-logo.mjs writes it). Full-bleed black squares: iOS and Android
+// round the corners themselves. `scale` keeps the ring inside the maskable safe zone.
+const svgText = readFileSync(resolve('public/icons/icon.svg'), 'utf8');
+const markInner = /<!--mark-->([\s\S]*?)<!--\/mark-->/.exec(svgText)?.[1];
+if (!markInner) throw new Error('icon.svg has no mark');
 const MARK = (scale) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
-<rect width="512" height="512" fill="#000"/>
-<g transform="translate(256 256) scale(${scale}) translate(-24 -24)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
-<circle cx="24" cy="24" r="21" stroke-width="1.8"/>
-<path d="M29.66 12.9A8 6.5 0 1 0 24 24A8 6.5 0 1 1 18.34 35.1" stroke-width="3.4"/></g></svg>`;
+<rect width="512" height="512" fill="#000"/>${markInner.replace(/scale\([\d.]+\)/, `scale(${scale})`)}</svg>`;
 
 const JOBS = [
   ['icon-192.png', 192, 7.6],

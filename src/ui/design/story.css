@@ -80,14 +80,26 @@
 /* ---------- The mark and the opening ---------- */
 /* Ink that is painted: both strokes start hidden (a dash pattern pushed just past the start) and draw themselves. */
 .logo.ink .logo-ring,
-.logo.ink .logo-s {
+.logo.ink .logo-reveal {
   stroke-dasharray: 1 2;
   stroke-dashoffset: 1.06;
   animation: fx-draw 900ms var(--ease) 100ms forwards;
 }
-.logo.ink .logo-s {
+.logo.ink .logo-reveal {
   animation-duration: 800ms;
   animation-delay: 650ms;
+}
+/* The dot at the end of the arc lands when the arc has come round. */
+.logo.ink .logo-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-dot 260ms var(--ease-out) 900ms backwards;
+}
+@keyframes fx-dot {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
 }
 
 .fx-splash {
@@ -110,9 +122,12 @@
   animation-duration: 800ms;
   animation-delay: 80ms;
 }
-.fx-splash .logo.ink .logo-s {
+.fx-splash .logo.ink .logo-reveal {
   animation-duration: 700ms;
   animation-delay: 520ms;
+}
+.fx-splash .logo.ink .logo-dot {
+  animation-delay: 780ms;
 }
 .fx-splash-word {
   font-family: var(--font-display);
