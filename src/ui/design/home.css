@@ -46,8 +46,12 @@
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
+.hd-streak svg {
+  color: var(--c-kraft);
+}
 .hd-streak.lit {
   color: var(--text);
+  border-color: var(--c-kraft);
 }
 .hd-streak.bump {
   animation: hd-bump 1.1s var(--ease-impact);
@@ -85,7 +89,7 @@
   margin-bottom: 4px;
   font-size: 15px;
   line-height: 1.3;
-  color: var(--muted);
+  color: var(--c-kraft);
 }
 .hd-title {
   font-size: 34px;
@@ -183,7 +187,7 @@
   }
 }
 
-/* ---------- Daily goals: four rings in four steps of white ---------- */
+/* ---------- Daily goals: four rings, one colour per goal (--c is set on the ring and on its legend line) ---------- */
 .hd-goals {
   display: flex;
   flex-direction: column;
@@ -206,16 +210,15 @@
 }
 .hd-track {
   fill: none;
-  stroke: var(--line);
+  stroke: color-mix(in srgb, var(--c, var(--text)) 24%, transparent);
 }
 .hd-track.free {
   stroke-dasharray: 1 5;
 }
 .hd-fill {
   fill: none;
-  stroke: var(--text);
+  stroke: var(--c, var(--text));
   stroke-linecap: round;
-  opacity: var(--o, 1);
   transition: stroke-dashoffset 900ms var(--ease);
 }
 .hd-rings-mid {
@@ -256,11 +259,15 @@
 }
 .hd-leg-dot {
   flex: none;
-  width: 9px;
-  height: 9px;
-  border: 1px solid color-mix(in srgb, var(--text) 40%, transparent);
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--c, var(--text));
   border-radius: 50%;
-  background: color-mix(in srgb, var(--text) calc(var(--o, 1) * 100%), transparent);
+  background: color-mix(in srgb, var(--c, var(--text)) 35%, transparent);
+}
+/* A goal that is reached fills its dot. */
+.hd-leg.met .hd-leg-dot {
+  background: var(--c, var(--text));
 }
 .hd-leg-name {
   flex: 1;
@@ -273,6 +280,7 @@
 .hd-leg-val {
   font-weight: 600;
   white-space: nowrap;
+  color: var(--c, var(--text));
 }
 .hd-leg:active .hd-leg-name {
   color: var(--text);
@@ -395,7 +403,7 @@
   letter-spacing: -0.01em;
 }
 .hd-row-sub {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.35;
   color: var(--muted);
 }
@@ -436,8 +444,8 @@
   border-radius: 50%;
 }
 .hd-pips i.on {
-  border-color: var(--text);
-  background: var(--text);
+  border-color: var(--c-kraft);
+  background: var(--c-kraft);
 }
 .hd-row.fresh .hd-pips i.on {
   animation: hd-pop 700ms var(--ease-impact);
@@ -514,4 +522,52 @@ html[data-motion='reduced'] .hd-line i {
   .hd-line i {
     transition: none;
   }
+}
+
+/* ---------- A little colour, by area (wish of 18.12.2026): the icon of a row sits in a soft disc of its area colour ---------- */
+.hd-row.tone-kraft {
+  --tone: var(--c-kraft);
+}
+.hd-row.tone-ausdauer,
+.hd-trip {
+  --tone: var(--c-ausdauer);
+}
+.hd-row.tone-essen {
+  --tone: var(--c-essen);
+}
+.hd-row.tone-arena {
+  --tone: var(--c-arena);
+}
+.hd-row.tone-funken {
+  --tone: var(--c-funken);
+}
+.hd-row.tone-warm {
+  --tone: var(--warm-4);
+}
+.hd-row-icon,
+.hd-trip > svg:first-child {
+  box-sizing: content-box;
+  padding: 9px;
+  border-radius: 50%;
+  color: var(--tone, var(--text));
+  background: color-mix(in srgb, var(--tone, var(--text)) 16%, transparent);
+}
+.hd-trip .hd-line i {
+  background: var(--c-ausdauer);
+}
+.hd-row .hd-line i {
+  background: var(--tone, var(--text));
+}
+
+/* Short headings so you always know which block you are in. */
+.hd-section {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.hd-goals .hd-section {
+  margin-bottom: 6px;
 }

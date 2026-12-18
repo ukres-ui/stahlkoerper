@@ -1,6 +1,8 @@
-/* Design tokens, Version 2 "Tinte": pure black or pure white, hairlines, grey steps instead of colours.
-   The old colour names stay (so every page keeps working) but now carry white and grey steps.
-   Colour is left for warnings (--red), the painted pictures, and the accent a player can unlock (--accent). */
+/* Design tokens, Version 2 "Tinte": pure black or pure white, hairlines, grey steps. The look stays black and white.
+   A little colour is allowed on purpose, and only where it means something (user wish, 18.12.2026):
+   one colour per area (--c-kraft, --c-ausdauer, --c-essen, --c-wasser, --c-arena), gold for the Funken (--c-funken),
+   blue to red for how warm a muscle is (--warm-0 .. --warm-4), plus warnings (--red) and the painted pictures.
+   The old colour names (--green, --yellow, --steel ...) stay and still carry white and grey steps. */
 
 :root,
 :root[data-theme='dark'] {
@@ -12,7 +14,7 @@
   --line: #262626;
   --line-strong: #3c3c3c;
   --text: #f5f5f5;
-  --muted: #8f8f8f;
+  --muted: #b0b0b0;
   --accent: #ffffff;
   --accent-hot: #ffffff;
   --accent-deep: #bdbdbd;
@@ -34,6 +36,19 @@
   --heat-2: #6c6c6c;
   --heat-3: #b2b2b2;
   --heat-4: #ffffff;
+  /* Colour by area. Never decoration: it tells you where you are and what a number belongs to. */
+  --c-kraft: #ff7a3d;
+  --c-ausdauer: #4da3ff;
+  --c-essen: #43d18a;
+  --c-wasser: #5fd6e6;
+  --c-arena: #a78bfa;
+  --c-funken: #ffc23d;
+  /* How warm a muscle is: 0 cold (blue) to 4 hot (red). */
+  --warm-0: #3b82f6;
+  --warm-1: #7db4ff;
+  --warm-2: #ffc857;
+  --warm-3: #ff8a3d;
+  --warm-4: #ff4545;
   /* Fill for stripes ("weak spot", "park"): a hairline stripe pattern in the text colour. */
   --stripe: repeating-linear-gradient(135deg, var(--text) 0 1.5px, transparent 1.5px 5px);
 }
@@ -47,7 +62,7 @@
   --line: #e1e1e1;
   --line-strong: #bcbcbc;
   --text: #0a0a0a;
-  --muted: #5e5e5e;
+  --muted: #4d4d4d;
   --accent: #000000;
   --accent-hot: #000000;
   --accent-deep: #3d3d3d;
@@ -69,6 +84,17 @@
   --heat-2: #8c8c8c;
   --heat-3: #4a4a4a;
   --heat-4: #000000;
+  --c-kraft: #cf4308;
+  --c-ausdauer: #1c6fd1;
+  --c-essen: #14804a;
+  --c-wasser: #0b7f93;
+  --c-arena: #6d4ad8;
+  --c-funken: #946000;
+  --warm-0: #2563eb;
+  --warm-1: #5b93e6;
+  --warm-2: #b98400;
+  --warm-3: #d2590d;
+  --warm-4: #d42b2b;
 }
 
 :root {

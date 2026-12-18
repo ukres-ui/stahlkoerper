@@ -558,7 +558,13 @@ interface Goal {
 }
 
 /** Four white steps for the four rings, from the outside in. */
-const STEPS = [1, 0.7, 0.45, 0.25];
+/** One colour per goal, so a ring says at a glance what it is (the colours are the area colours of tokens.css). */
+const GOAL_COLOUR: Record<'push' | 'move' | 'protein' | 'water', string> = {
+  push: 'var(--c-kraft)',
+  move: 'var(--c-ausdauer)',
+  protein: 'var(--c-essen)',
+  water: 'var(--c-wasser)',
+};
 
 /** Once per day and goal: a small party when the rings show a goal as reached for the first time. */
 function useGoalMoment(ring: RefObject<HTMLDivElement>, seen: boolean, day: string, met: string[], all: boolean) {
@@ -621,7 +627,7 @@ function GoalRings({ goals, day }: { goals: Goal[]; day: string }) {
           {goals.map((g, i) => {
             const ratio = g.max > 0 ? Math.min(1, shown(g.key, g.value) / g.max) : 0;
             return (
-              <g key={g.key} style={{ '--o': STEPS[i] }}>
+              <g key={g.key} style={{ '--c': GOAL_COLOUR[g.key] }}>
                 <circle cx="80" cy="80" r={radii[i]} class={`hd-track${g.free ? ' free' : ''}`} stroke-width={stroke} />
                 <circle
                   cx="80"
@@ -651,8 +657,8 @@ function GoalRings({ goals, day }: { goals: Goal[]; day: string }) {
         </div>
       </div>
       <div class="hd-legend" role="list" aria-label={heute.goalsLabel}>
-        {goals.map((g, i) => (
-          <a key={g.key} role="listitem" class={`hd-leg at-${g.key}${!g.free && g.value >= g.max ? ' met' : ''}${fresh.includes(g.key) ? ' fresh' : ''}`} href={g.to} style={{ '--o': STEPS[i] }}>
+        {goals.map((g) => (
+          <a key={g.key} role="listitem" class={`hd-leg at-${g.key}${!g.free && g.value >= g.max ? ' met' : ''}${fresh.includes(g.key) ? ' fresh' : ''}`} href={g.to} style={{ '--c': GOAL_COLOUR[g.key] }}>
             <i class="hd-leg-dot" aria-hidden="true" />
             <span class="hd-leg-name">{g.label}</span>
             {!g.free && g.value >= g.max && <Icon name="check" size={14} class="hd-leg-check" />}
@@ -730,6 +736,7 @@ function Goals() {
   }
   return (
     <section class="hd-goals" aria-label={heute.goalsLabel}>
+      <h2 class="hd-section">{heute.sectionGoals}</h2>
       <GoalRings key={d.today} goals={goals} day={d.today} />
       <GoalNotes food={p.foodEnabled} pushPlan={pushDay} />
     </section>
@@ -933,11 +940,13 @@ interface RowProps {
   trailing?: ComponentChildren;
   below?: ComponentChildren;
   class?: string;
+  /** The colour of the area this row belongs to (see --c-* in tokens.css). */
+  tone?: 'kraft' | 'ausdauer' | 'essen' | 'arena' | 'funken' | 'warm';
   rowRef?: RefObject<HTMLElement>;
 }
 
 /** One quiet line: symbol, title, a small line below, an arrow. */
-function HdRow({ icon, title, sub, to, onClick, trailing, below, class: extra, rowRef }: RowProps) {
+function HdRow({ icon, title, sub, to, onClick, trailing, below, class: extra, tone, rowRef }: RowProps) {
   const body = (
     <>
       <Icon name={icon} size={24} class="hd-row-icon" />
@@ -950,7 +959,7 @@ function HdRow({ icon, title, sub, to, onClick, trailing, below, class: extra, r
       <Icon name="right" size={20} class="hd-row-arrow" />
     </>
   );
-  const cls = `hd-row${extra ? ` ${extra}` : ''}`;
+  const cls = `hd-row${tone ? ` tone-${tone}` : ''}${extra ? ` ${extra}` : ''}`;
   return to ? (
     <a class={cls} href={to} onClick={onClick} ref={rowRef as RefObject<HTMLAnchorElement>}>
       {body}
@@ -975,6 +984,7 @@ function QuestRow() {
         rowRef={row}
         class={fresh ? 'fresh' : undefined}
         icon="target"
+        tone="kraft"
         title={heute.questsRow}
         sub={left > 0 ? heute.questsOpen(left) : heute.questsAllDone}
         onClick={() => setOpen(true)}
@@ -1000,6 +1010,7 @@ function WeekGoalRow() {
   return (
     <HdRow
       icon="trophy"
+      tone="funken"
       title={name}
       sub={`${heute.weekGoal} · ${figures} · ${c.done ? text.questDone : heute.weekLeft(7 - weekday(d.today))}`}
       to={CHALLENGE_TO[c.id]()}
@@ -1034,15 +1045,17 @@ function Rows() {
   const nextStation = STATIONS.find((s) => s > record);
   return (
     <>
+      <h2 class="hd-section">{heute.sectionTasks}</h2>
       <div class="hd-list">
         <QuestRow />
         <WeekGoalRow />
       </div>
+      <h2 class="hd-section">{heute.sectionMore}</h2>
       <div class="hd-list">
-        <HdRow icon="camera" title={heute.countRow} sub={heute.countSub} to={href('zaehler')} onClick={() => { unlockAudio(); haptics.tap(); }} />
-        <HdRow icon="arena" title={heute.arenaRow} sub={heute.arenaSub(step.label, num(arenaStanding.value.elo))} to={href('arena')} />
-        <HdRow icon="body" title={heute.muscleRow} sub={muscleSub()} to={href('muskeln')} />
-        <HdRow icon="mountain" title={heute.wegRow} sub={heute.wegSub(record, nextStation, nextStation ? nextStation - record : 0)} to={href('weg')} />
+        <HdRow icon="camera" tone="kraft" title={heute.countRow} sub={heute.countSub} to={href('zaehler')} onClick={() => { unlockAudio(); haptics.tap(); }} />
+        <HdRow icon="arena" tone="arena" title={heute.arenaRow} sub={heute.arenaSub(step.label, num(arenaStanding.value.elo))} to={href('arena')} />
+        <HdRow icon="body" tone="warm" title={heute.muscleRow} sub={muscleSub()} to={href('muskeln')} />
+        <HdRow icon="mountain" tone="kraft" title={heute.wegRow} sub={heute.wegSub(record, nextStation, nextStation ? nextStation - record : 0)} to={href('weg')} />
       </div>
     </>
   );

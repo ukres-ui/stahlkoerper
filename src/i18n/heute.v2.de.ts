@@ -11,6 +11,9 @@ export const heute = {
   level: (n: number) => `Lv ${n}`,
   levelLabel: (n: number, rank: string) => `Level ${n}, ${rank}`,
   goalsLabel: 'Tagesziele',
+  sectionGoals: 'Deine Ziele heute',
+  sectionTasks: 'Aufgaben',
+  sectionMore: 'Mehr in der App',
   /** Meine Reise on the page. */
   trip: 'Meine Reise',
   tripTo: (name: string, left: string) => `${name} in ${left}`,
