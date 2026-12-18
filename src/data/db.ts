@@ -1,3 +1,4 @@
+import { IS_BETA } from '../channel';
 import Dexie, { type EntityTable } from 'dexie';
 import type {
   BadgeUnlock,
@@ -57,7 +58,8 @@ export type StahlDb = Dexie & {
   arenaLeague: EntityTable<LeagueWeekRow, 'id'>;
 };
 
-export const DB_NAME = 'stahlkoerper';
+/** The beta has its own database next to the real app's one (same web address, same browser storage). */
+export const DB_NAME = IS_BETA ? 'stahlkoerper-beta' : 'stahlkoerper';
 
 /**
  * Schema versions. Never edit a released version; add a new `version(n)` with an

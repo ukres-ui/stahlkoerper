@@ -4,6 +4,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
 
 const base = process.env.BASE_PATH ?? '/stahlkoerper/';
+const beta = process.env.VITE_CHANNEL === 'beta';
+/** The beta has its own (inverted) icons. */
+const prefix = beta ? 'beta-' : '';
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
 /** Content-Security-Policy only for production builds (the dev server needs inline scripts). */
@@ -52,8 +55,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
-        name: 'Stahlkörper',
-        short_name: 'Stahlkörper',
+        name: beta ? 'Stahlkörper Beta' : 'Stahlkörper',
+        short_name: beta ? 'SK Beta' : 'Stahlkörper',
         description: '100 Liegestütze, Core, Ausdauer und Ernährung. Ohne Konto bleiben deine Daten auf deinem Gerät.',
         lang: 'de',
         dir: 'ltr',
@@ -65,9 +68,9 @@ export default defineConfig({
         background_color: '#000000',
         categories: ['health', 'fitness', 'sports'],
         icons: [
-          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: `icons/${prefix}icon-192.png`, sizes: '192x192', type: 'image/png' },
+          { src: `icons/${prefix}icon-512.png`, sizes: '512x512', type: 'image/png' },
+          { src: `icons/${prefix}icon-maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
         shortcuts: [
           { name: 'Liegestütze zählen', url: './#/zaehler', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },

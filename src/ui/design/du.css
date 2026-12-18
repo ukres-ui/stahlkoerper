@@ -208,3 +208,10 @@ html[data-motion='reduced'] .lvl-ring .arc,
 html[data-motion='reduced'] .du-bar i {
   animation: none;
 }
+
+/* Beta only: one quiet line saying where you are. */
+.du-beta {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+}

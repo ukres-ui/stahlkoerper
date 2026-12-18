@@ -13,24 +13,33 @@ const TMP = resolve('.sim/icons-tmp');
 const svgText = readFileSync(resolve('public/icons/icon.svg'), 'utf8');
 const markInner = /<!--mark-->([\s\S]*?)<!--\/mark-->/.exec(svgText)?.[1];
 if (!markInner) throw new Error('icon.svg has no mark');
-const MARK = (scale) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
-<rect width="512" height="512" fill="#000"/>${markInner.replace(/scale\([\d.]+\)/, `scale(${scale})`)}</svg>`;
+const MARK = (scale, invert = false) => {
+  const inner = markInner.replace(/scale\([\d.]+\)/, `scale(${scale})`);
+  // The beta icons are the same mark in black on white, so the two apps are told apart on the home screen.
+  const body = invert ? inner.replaceAll('#fff', '#000') : inner;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+<rect width="512" height="512" fill="${invert ? '#fff' : '#000'}"/>${body}</svg>`;
+};
 
 const JOBS = [
   ['icon-192.png', 192, 7.6],
   ['icon-512.png', 512, 7.6],
   ['icon-maskable-512.png', 512, 6.6],
   ['apple-touch-icon.png', 180, 7.6],
+  ['beta-icon-192.png', 192, 7.6, true],
+  ['beta-icon-512.png', 512, 7.6, true],
+  ['beta-icon-maskable-512.png', 512, 6.6, true],
+  ['beta-apple-touch-icon.png', 180, 7.6, true],
 ];
 
 rmSync(TMP, { recursive: true, force: true });
 mkdirSync(TMP, { recursive: true });
-for (const [name, size, scale] of JOBS) {
+for (const [name, size, scale, invert] of JOBS) {
   const page = resolve(TMP, `${name}.html`);
-  writeFileSync(page, `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}svg{display:block;width:${size}px;height:${size}px}</style>${MARK(scale)}`);
+  writeFileSync(page, `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:${invert ? '#fff' : '#000'};overflow:hidden}svg{display:block;width:${size}px;height:${size}px}</style>${MARK(scale, invert)}`);
   const r = spawnSync(
     CHROME,
-    ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--window-size=${size},${size}`, '--default-background-color=000000ff', `--screenshot=${resolve(OUT, name)}`, `file:///${page.replace(/\\/g, '/')}`],
+    ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--window-size=${size},${size}`, `--default-background-color=${invert ? 'ffffffff' : '000000ff'}`, `--screenshot=${resolve(OUT, name)}`, `file:///${page.replace(/\\/g, '/')}`],
     { stdio: 'ignore' },
   );
   if (r.status !== 0) throw new Error(`Chrome failed for ${name}`);

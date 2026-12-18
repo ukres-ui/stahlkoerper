@@ -15,6 +15,8 @@ import { duV2 } from '../../i18n/du.v2.de';
 import { focusName } from '../../i18n/dynamic.de';
 import { num, shortWeekday } from '../../i18n/format';
 import { Button, Page } from '../components/base';
+import { IS_BETA } from '../../channel';
+import { beta } from '../../i18n/beta.de';
 import { Icon, type IconName } from '../design/icons';
 import '../design/du.css';
 import { Story } from '../fx/Story';
@@ -95,6 +97,8 @@ export function DuPage() {
           <span class="num">{num(d.funken.balance)}</span>
         </a>
       </div>
+
+      {IS_BETA && <p class="voice du-beta">{beta.line}</p>}
 
       <section class="panel du-bilanz">
         <span class="voice du-kicker">{monthName.format(fromDayKey(d.today))}</span>

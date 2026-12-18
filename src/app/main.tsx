@@ -1,4 +1,7 @@
+import '../storage-prefix';
 import { render } from 'preact';
+import { IS_BETA } from '../channel';
+import { beta } from '../i18n/beta.de';
 import '../ui/design/tokens.css';
 import '../ui/design/base.css';
 import '../ui/design/components.css';
@@ -15,6 +18,12 @@ import { startEffects } from './effects';
 import { startRouter } from './router';
 
 const root = document.getElementById('app')!;
+if (IS_BETA) {
+  document.title = beta.title;
+  document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', beta.title);
+  document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', `${import.meta.env.BASE_URL}icons/beta-apple-touch-icon.png`);
+  document.querySelector('link[rel="icon"]')?.setAttribute('href', `${import.meta.env.BASE_URL}icons/beta-icon-192.png`);
+}
 
 async function boot() {
   try {

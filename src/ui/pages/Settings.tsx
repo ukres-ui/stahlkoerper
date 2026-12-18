@@ -27,6 +27,8 @@ import { GoalSettings } from '../components/GoalSettings';
 import { DumbbellSection } from '../adaptive/DumbbellSection';
 import { RecoverySheet } from '../components/RecoverySheet';
 import { saveFiles } from '../share/save';
+import { IS_BETA } from '../../channel';
+import { beta } from '../../i18n/beta.de';
 import { Icon, type IconName } from '../design/icons';
 import '../design/settings.css';
 
@@ -140,6 +142,15 @@ function AccountSection() {
   const when = who?.syncedAt ? `${date(who.syncedAt)}, ${time(who.syncedAt)}` : '';
   const statusText =
     status === 'syncing' ? accountText.status.syncing : status === 'offline' ? accountText.status.offline : status === 'error' ? accountText.status.error : when ? accountText.status.last(when) : accountText.status.never;
+  if (IS_BETA) {
+    return (
+      <Group title={accountText.title}>
+        <div class="st-row">
+          <p class="st-hint">{beta.account}</p>
+        </div>
+      </Group>
+    );
+  }
   return (
     <Group title={accountText.title}>
       {who ? (

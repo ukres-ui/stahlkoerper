@@ -1,4 +1,5 @@
 /** Side effects of the running app: appearance, services, day change, unlocks, second tab. */
+import { IS_BETA } from '../channel';
 import { effect, signal, untracked } from '@preact/signals';
 import { appData, derived, profile, refresh, storedBadges, tickDay, importGeneration } from '../data/store';
 import { getMeta, setMeta, unlockBadges } from '../data/repo';
@@ -168,7 +169,7 @@ const tabId = Math.random().toString(36).slice(2);
 /** Two open tabs would overwrite each other's drafts, so only one is active at a time. */
 function singleTab() {
   if (typeof BroadcastChannel === 'undefined') return;
-  channel = new BroadcastChannel('stahlkoerper');
+  channel = new BroadcastChannel(IS_BETA ? 'stahlkoerper-beta' : 'stahlkoerper');
   channel.onmessage = (event: MessageEvent<{ type: string; from: string }>) => {
     const { type, from } = event.data;
     if (from === tabId) return;
