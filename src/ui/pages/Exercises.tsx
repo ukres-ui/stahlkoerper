@@ -12,16 +12,35 @@ import { exerciseText, familyName, muscleName } from '../../i18n/exercises.de';
 import { num } from '../../i18n/format';
 import { practice as practiceText } from '../../i18n/practice.de';
 import { trainingV2 as v2 } from '../../i18n/training.v2.de';
+import { farbe } from '../../i18n/farbe.v3.de';
 import { href, route } from '../../app/router';
 import { unlockAudio } from '../../services/audio';
+import { haptics } from '../../services/haptics';
 import { unlockSpeech } from '../../services/speech';
-import { Button, Chips, Empty, Page, Section, Switch } from '../components/base';
+import { AreaSection } from '../components/Area';
+import { Button, Empty, Page, Switch } from '../components/base';
 import { Row } from '../components/Row';
 import { Icon } from '../design/icons';
 import { useSession } from '../remember';
 import { Figure, FigureThumb } from '../figure/Figure';
 import '../design/practice.css';
 import '../design/train-v2.css';
+
+/** The colour of the area an exercise family belongs to: strength is orange, endurance blue, mobility stays plain. */
+const FAMILY_TONE: Record<ExerciseFamily, 'kraft' | 'ausdauer' | 'neutral'> = {
+  push: 'kraft',
+  core: 'kraft',
+  legs: 'kraft',
+  pull: 'kraft',
+  arms: 'kraft',
+  cardio: 'ausdauer',
+  mobility: 'neutral',
+};
+
+/** A small round mark in the colour of the family. */
+function FamilyDot({ family }: { family: ExerciseFamily }) {
+  return <i class={`sc-dot tone-${FAMILY_TONE[family]}`} aria-hidden="true" />;
+}
 
 const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
@@ -62,7 +81,7 @@ function Detail({ id }: { id: ExerciseId }) {
           </span>
         ))}
       </div>
-      <Section title={text.cues}>
+      <AreaSection title={text.cues} tone="kraft">
         <ol class="sc-steps">
           {t.cues.map((c, i) => (
             <li key={c}>
@@ -73,8 +92,8 @@ function Detail({ id }: { id: ExerciseId }) {
             </li>
           ))}
         </ol>
-      </Section>
-      <Section title={text.mistakes}>
+      </AreaSection>
+      <AreaSection title={text.mistakes} tone="kraft">
         <ul class="sc-steps sc-mistakes">
           {t.mistakes.map((c) => (
             <li key={c}>
@@ -83,9 +102,9 @@ function Detail({ id }: { id: ExerciseId }) {
             </li>
           ))}
         </ul>
-      </Section>
+      </AreaSection>
       {variants.length > 0 && (
-        <Section title={v2.variants}>
+        <AreaSection title={v2.variants} tone="kraft">
           <div class="list panel">
             {variants.map((variant) => (
               <Row
@@ -102,7 +121,7 @@ function Detail({ id }: { id: ExerciseId }) {
               />
             ))}
           </div>
-        </Section>
+        </AreaSection>
       )}
       <p class="muted small">
         {text.met(num(ex.met, 1))}
@@ -143,13 +162,23 @@ export function ExercisesPage() {
           onInput={(e) => setQuery(e.currentTarget.value)}
         />
       </div>
-      <Chips
-        label={text.title}
-        scroll
-        options={[{ value: 'all' as const, label: common.all }, ...families.map((f) => ({ value: f, label: familyName[f] }))]}
-        selected={[family]}
-        onToggle={setFamily}
-      />
+      <div class="chips scroll" role="group" aria-label={text.title}>
+        {[{ value: 'all' as const, label: common.all }, ...families.map((f) => ({ value: f, label: familyName[f] }))].map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            class="chip"
+            aria-pressed={family === o.value}
+            onClick={() => {
+              haptics.tap();
+              setFamily(o.value);
+            }}
+          >
+            {o.value !== 'all' && <FamilyDot family={o.value} />}
+            {o.label}
+          </button>
+        ))}
+      </div>
       <Switch label={text.onlyMine} checked={mine} onChange={setMine} />
       <div class="sc-hint">
         <p class="voice small muted">{v2.schoolHint}</p>
@@ -160,30 +189,35 @@ export function ExercisesPage() {
       </div>
       {list.length === 0 && <Empty icon="search" title={text.empty} />}
       {list.length > 0 && (
-        <ul class="list panel sc-list">
-          {list.map((ex) => {
-            const name = exerciseText[ex.id].name;
-            return (
-              <li key={ex.id} class="item sc-row">
-                <a class="sc-go" href={href('ueben', { id: ex.id })} aria-label={coach.startDirect(name)} onClick={prime} />
-                <FigureThumb id={ex.id} size={56} />
-                <span class="grow">
-                  <span class="item-title">{name}</span>
-                  <span class="item-sub">
-                    {ex.muscles
-                      .slice(0, 2)
-                      .map((m) => muscleName[m])
-                      .join(', ')}
+        <AreaSection title={farbe.school.list} tone="kraft" aside={<span class="num">{list.length}</span>}>
+          <ul class="list panel sc-list">
+            {list.map((ex) => {
+              const name = exerciseText[ex.id].name;
+              return (
+                <li key={ex.id} class="item sc-row">
+                  <a class="sc-go" href={href('ueben', { id: ex.id })} aria-label={coach.startDirect(name)} onClick={prime} />
+                  <FigureThumb id={ex.id} size={56} />
+                  <span class="grow">
+                    <span class="item-title">
+                      <FamilyDot family={ex.family} />
+                      {name}
+                    </span>
+                    <span class="item-sub">
+                      {ex.muscles
+                        .slice(0, 2)
+                        .map((m) => muscleName[m])
+                        .join(', ')}
+                    </span>
                   </span>
-                </span>
-                {hasCamera(ex.id) && <Icon name="camera" size={18} class="sc-cam" label={practiceText.cameraMark} />}
-                <a class="icon-btn sc-info" href={href('uebungen', { id: ex.id })} aria-label={v2.info(name)}>
-                  <Icon name="info" size={22} />
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+                  {hasCamera(ex.id) && <Icon name="camera" size={18} class="sc-cam" label={practiceText.cameraMark} />}
+                  <a class="icon-btn sc-info" href={href('uebungen', { id: ex.id })} aria-label={v2.info(name)}>
+                    <Icon name="info" size={22} />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </AreaSection>
       )}
     </Page>
   );

@@ -13,10 +13,12 @@ import type { CardioKind, CardioLog, Route } from '../../domain/types';
 import { cardio as text, cardioKind, common } from '../../i18n/de';
 import { cardioUi } from '../../i18n/cardio.de';
 import { ausdauerV2 as v2 } from '../../i18n/ausdauer.v2.de';
+import { farbe } from '../../i18n/farbe.v3.de';
 import { clock, date, duration, fixed, kcal, km, longDay, num, pace, time } from '../../i18n/format';
 import { href, navigate, route } from '../../app/router';
 import { textFile } from '../../services/share';
-import { Banner, Button, Chips, Empty, Field, NumberInput, Page, Section, Stat } from '../components/base';
+import { AreaSection } from '../components/Area';
+import { Banner, Button, Chips, Empty, Field, NumberInput, Page, Stat } from '../components/base';
 import { Row } from '../components/Row';
 import { Sheet, toast, undoToast } from '../components/overlay';
 import { Icon, type IconName } from '../design/icons';
@@ -54,7 +56,7 @@ function LearnRun() {
     <section class="section">
       <div class="panel learn-card">
         <div class="learn-head">
-          <span class="item-icon">
+          <span class="item-icon toned tone-ausdauer">
             <Icon name="run" />
           </span>
           <span class="grow">
@@ -249,12 +251,12 @@ function Detail({ log }: { log: CardioLog }) {
         {log.avgHr ? <Stat value={num(log.avgHr)} label={text.heart} /> : null}
       </div>
       {splits.length > 0 && (
-        <Section title={text.splits}>
+        <AreaSection title={text.splits} tone="ausdauer">
           <Splits splits={splits} />
-        </Section>
+        </AreaSection>
       )}
       {track && track.laps.length > 0 && (
-        <Section title={text.laps}>
+        <AreaSection title={text.laps} tone="ausdauer">
           <ol class="list panel">
             {track.laps.map((s, i) => (
               <li key={i} class="item">
@@ -263,7 +265,7 @@ function Detail({ log }: { log: CardioLog }) {
               </li>
             ))}
           </ol>
-        </Section>
+        </AreaSection>
       )}
       {gaps > 0 && <Banner tone="warn">{text.gaps(gaps)}</Banner>}
       {track && (
@@ -305,19 +307,21 @@ function Overview({ manual, setManual, limit, setLimit }: { manual: boolean; set
   return (
     <Page title={text.title}>
       <TrainingSwitch />
-      <StartCards />
+      <AreaSection title={farbe.ausdauer.start} tone="ausdauer">
+        <StartCards />
+      </AreaSection>
       <TripEntry />
       <WeekGoal />
       <LearnRun />
       <Journey />
       {FEATURES.nearbyMap && <NearbyMap height={320} />}
-      <Section title={v2.tools}>
+      <AreaSection title={v2.tools} tone="ausdauer">
         <div class="list panel">
-          <Row icon="timer" title={text.timers} sub={cardioUi.timersSub} to={href('timer')} />
-          <Row icon="plus" title={text.manual} sub={cardioUi.manualSub} onClick={() => setManual(true)} />
+          <Row icon="timer" tone="ausdauer" title={text.timers} sub={cardioUi.timersSub} to={href('timer')} />
+          <Row icon="plus" tone="ausdauer" title={text.manual} sub={cardioUi.manualSub} onClick={() => setManual(true)} />
         </div>
-      </Section>
-      <Section title={text.recent}>
+      </AreaSection>
+      <AreaSection title={text.recent} tone="ausdauer">
         {recent.length === 0 ? (
           <Empty icon="run" title={text.empty}>
             {text.emptyText}
@@ -328,7 +332,7 @@ function Overview({ manual, setManual, limit, setLimit }: { manual: boolean; set
               const drawn = routes.find((r) => r.log.id === c.id);
               return (
                 <a key={c.id} class="item" href={href('ausdauer', { id: c.id })}>
-                  <span class="item-icon">{drawn ? <MiniRoute points={drawn.points} /> : <Icon name={KIND_ICON[c.kind]} />}</span>
+                  <span class="item-icon toned tone-ausdauer">{drawn ? <MiniRoute points={drawn.points} /> : <Icon name={KIND_ICON[c.kind]} />}</span>
                   <span class="grow">
                     <span class="item-title">{c.title ?? cardioKind[c.kind]}</span>
                     <span class="item-sub">{v2.recentSub(date(c.day), duration(c.movingSeconds))}</span>
@@ -344,7 +348,7 @@ function Overview({ manual, setManual, limit, setLimit }: { manual: boolean; set
             {text.showMore}
           </Button>
         )}
-      </Section>
+      </AreaSection>
       <label class="btn ghost block file-button">
         <Icon name="upload" size={22} />
         <span>{text.importGpx}</span>

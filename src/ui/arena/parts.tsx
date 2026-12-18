@@ -137,7 +137,7 @@ export function ArenaRow({
   return (
     <li class="ar-row">
       <a href={to} onClick={onClick}>
-        {lead ?? (icon && <Icon name={icon} size={26} />)}
+        {lead ?? (icon && <Icon name={icon} size={24} class="ar-row-icon" />)}
         <span class="grow">
           <b>{title}</b>
           {sub && <span>{sub}</span>}

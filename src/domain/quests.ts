@@ -1,113 +1,20 @@
-/** Daily quests and the weekly challenge (chapter 9.4). Chosen deterministically from the date. */
-import type { AppData, DayKey, DayPlanType } from './types';
+/**
+ * Daily quests and the weekly challenge (chapter 9.4). Chosen deterministically from the date.
+ *
+ * Two generations live side by side. Days before QUESTS_SINCE keep the three quests of the first version (so the XP earned
+ * then never changes), from that day on the board of quest-board.ts applies: a main quest and three or four to choose from,
+ * at three levels, in five areas. Both are rebuilt from the logs, nothing about them is stored.
+ */
+import type { AppData, DayKey } from './types';
+import { weekStart, addDays } from './dates';
 import { ALL_PUSHUPS, PLANKS } from './exercises';
-import { addDays, weekStart } from './dates';
 import { proteinTarget } from './nutrition';
 import { hashString, seededRandom } from './util';
+import { QUESTS_SINCE, dayValues, indexByDay, type DayIndex, type DayValues, type Quest, type QuestContext, type QuestId } from './quest-data';
+import { dailyBoard } from './quest-board';
 
-export type QuestId =
-  | 'pushTotal'
-  | 'pushLight'
-  | 'plankTotal'
-  | 'moveMinutes'
-  | 'protein'
-  | 'water'
-  | 'logMeals'
-  | 'mobility'
-  | 'quality'
-  | 'weigh';
-
-export interface Quest {
-  id: QuestId;
-  target: number;
-  progress: number;
-  done: boolean;
-}
-
-export interface QuestContext {
-  max: number;
-  dayType: DayPlanType;
-  foodEnabled: boolean;
-  /** Goals of that day from domain/goals.ts. Without them the profile values and factor 1 apply. */
-  goals?: { proteinG: number; waterMl: number; questFactor: number };
-}
-
-export interface DayValues {
-  pushups: number;
-  plankSec: number;
-  moveMin: number;
-  protein: number;
-  water: number;
-  meals: number;
-  mobility: number;
-  quality: number;
-  weigh: number;
-}
-
-export interface DayBucket {
-  sets: AppData['sets'];
-  sessions: AppData['sessions'];
-  cardio: AppData['cardio'];
-  food: AppData['food'];
-  water: AppData['water'];
-  checkins: AppData['checkins'];
-  body: AppData['body'];
-}
-
-export type DayIndex = Map<DayKey, DayBucket>;
-
-const emptyBucket = (): DayBucket => ({ sets: [], sessions: [], cardio: [], food: [], water: [], checkins: [], body: [] });
-const EMPTY: DayBucket = emptyBucket();
-
-/** Groups all entries by day once, so looking at many days stays fast. */
-export function indexByDay(data: AppData): DayIndex {
-  const index: DayIndex = new Map();
-  const bucket = (day: DayKey) => {
-    let b = index.get(day);
-    if (!b) {
-      b = emptyBucket();
-      index.set(day, b);
-    }
-    return b;
-  };
-  for (const s of data.sets) bucket(s.day).sets.push(s);
-  for (const w of data.sessions) bucket(w.day).sessions.push(w);
-  for (const c of data.cardio) bucket(c.day).cardio.push(c);
-  for (const f of data.food) bucket(f.day).food.push(f);
-  for (const w of data.water) bucket(w.day).water.push(w);
-  for (const c of data.checkins) bucket(c.day).checkins.push(c);
-  for (const b of data.body) bucket(b.day).body.push(b);
-  return index;
-}
-
-export function dayValues(index: DayIndex, day: DayKey, implausible: ReadonlySet<string>): DayValues {
-  const data = index.get(day) ?? EMPTY;
-  let pushups = 0;
-  let plankSec = 0;
-  let quality = 0;
-  for (const s of data.sets) {
-    if (implausible.has(s.id)) continue;
-    if (ALL_PUSHUPS.has(s.exerciseId)) {
-      pushups += s.reps ?? 0;
-      if (s.source === 'camera' && (s.quality ?? 0) >= 80 && (s.validReps ?? 0) >= 5) quality++;
-    }
-    if (PLANKS.has(s.exerciseId)) plankSec += s.seconds ?? 0;
-  }
-  let seconds = 0;
-  for (const w of data.sessions) seconds += w.activeSeconds;
-  for (const c of data.cardio) seconds += c.movingSeconds;
-  let protein = 0;
-  const meals = new Set<string>();
-  for (const f of data.food) {
-    protein += (f.snapshot.protein * f.grams) / 100;
-    meals.add(f.meal);
-  }
-  let water = 0;
-  for (const w of data.water) water += w.ml;
-  const mobility = data.checkins.length || data.sessions.some((w) => w.templateId === 'mobility') ? 1 : 0;
-  const weigh = data.body.some((b) => b.weightKg) ? 1 : 0;
-  return { pushups, plankSec, moveMin: seconds / 60, protein, water, meals: meals.size, mobility, quality, weigh };
-}
+export { QUESTS_SINCE, dayValues, indexByDay };
+export type { DayBucket, DayIndex, DayValues, Quest, QuestContext, QuestId } from './quest-data';
 
 const VALUE_OF: Record<QuestId, keyof DayValues> = {
   pushTotal: 'pushups',
@@ -166,19 +73,19 @@ export function dailyQuestIds(day: DayKey, ctx: QuestContext): QuestId[] {
   return [take(training, used), take(care, used), take([...training, ...care], used)];
 }
 
-export function dailyQuests(
-  data: AppData,
-  index: DayIndex,
-  day: DayKey,
-  ctx: QuestContext,
-  implausible: ReadonlySet<string>,
-): Quest[] {
+/** The three quests of the first version. */
+function legacyQuests(data: AppData, index: DayIndex, day: DayKey, ctx: QuestContext, implausible: ReadonlySet<string>): Quest[] {
   const values = dayValues(index, day, implausible);
   return dailyQuestIds(day, ctx).map((id) => {
     const target = targetFor(id, ctx, data);
     const progress = values[VALUE_OF[id]];
     return { id, target, progress, done: progress >= target };
   });
+}
+
+/** The quests of a day: the old three before QUESTS_SINCE, the board of the second version from then on. */
+export function dailyQuests(data: AppData, index: DayIndex, day: DayKey, ctx: QuestContext, implausible: ReadonlySet<string>): Quest[] {
+  return day < QUESTS_SINCE ? legacyQuests(data, index, day, ctx, implausible) : dailyBoard(data, index, day, ctx, implausible);
 }
 
 export type ChallengeId = 'weekPushups' | 'weekKm' | 'weekDays' | 'weekMinutes' | 'weekPlank';

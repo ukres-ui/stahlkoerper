@@ -26,7 +26,7 @@ export function WaterGlass({ day, ml, goal }: { day: DayKey; ml: number; goal: n
   };
 
   return (
-    <div class={`panel water${done ? ' done' : ''}`}>
+    <div class={`panel water tone-wasser${done ? ' done' : ''}`}>
       <svg class="glass" viewBox="0 0 80 120" aria-hidden="true">
         <defs>
           <clipPath id="glass-clip">
@@ -42,7 +42,7 @@ export function WaterGlass({ day, ml, goal }: { day: DayKey; ml: number; goal: n
         <path class="glass-line" d="M10 8 L70 8 L62.5 107 Q62 113 55 113 L25 113 Q18 113 17.5 107 Z" />
       </svg>
       <div class="grow stack-s">
-        <h3>{text.water}</h3>
+        <h3 class="sr-only">{text.water}</h3>
         <p class="water-num num" aria-live="polite">
           <span class="display">{num(ml)}</span>
           <span class="muted"> / {num(goal)} ml</span>

@@ -1,5 +1,7 @@
 /* The arena in Version 2 "Tinte": black or white, hairlines, thin numerals, grey steps. Colours: tokens only.
-   The painted pictures (bosses, bots, small enemies) are shown in black and white. */
+   The painted pictures (bosses, bots, small enemies) are shown in black and white.
+   Violet (--c-arena) is the colour of the arena: rank sign, rating lines, your own row (last block, wish of 18.12.2026).
+   A win is green (--c-essen), a loss stays grey, red only warns. */
 
 /* ---------- Page and headers ---------- */
 .ar-page {
@@ -360,7 +362,7 @@ a.ar-hint:active {
   gap: var(--sp-3);
   margin-bottom: var(--sp-1);
 }
-.ar-teaser-head h2 {
+.ar-teaser-head h2:not(.area-h) {
   font-size: 1.25rem;
 }
 .ar-more {
@@ -1706,4 +1708,161 @@ a.ar-hint:active {
 
 html[data-motion='reduced'] :is(.ar-line i, .ar-pos, .ar-table li, .ar-duel, .ar-bots > li, .ar-chart .line, .ar-loading i, .ar-delta) {
   animation: none;
+}
+
+/* ---------- A little colour, by area (wish of 18.12.2026) ---------- */
+
+/* Progress lines of the arena: a soft violet track, a violet fill. */
+.ar-line {
+  background: color-mix(in srgb, var(--c-arena) 24%, transparent);
+}
+.ar-line i,
+.ar-boss-bar i {
+  background: var(--c-arena);
+}
+.ar-boss-bar {
+  background: color-mix(in srgb, var(--c-arena) 24%, transparent);
+}
+.ar-rank-name {
+  color: var(--text);
+}
+.ar-rank-elo {
+  font-size: 14px;
+}
+.ar-rank-next {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ar-rank-next.warn {
+  color: var(--red);
+}
+.ar-delta {
+  border-color: color-mix(in srgb, var(--c-essen) 60%, transparent);
+  color: var(--c-essen);
+}
+.ar-delta.down {
+  border-color: var(--line-strong);
+  color: var(--muted);
+}
+.ar-ring {
+  border-color: var(--c-arena);
+}
+.ar-ring.dashed {
+  border-color: var(--line-strong);
+}
+.ar-versus {
+  color: var(--c-arena);
+}
+
+/* Rows with a symbol: the symbol in a soft violet disc, the same language as the rows on Heute. */
+.ar-row .ar-row-icon {
+  box-sizing: content-box;
+  padding: 9px;
+  border-radius: 50%;
+  color: var(--c-arena);
+  background: color-mix(in srgb, var(--c-arena) 16%, transparent);
+}
+.ar-row .grow > span,
+.ar-row-value {
+  font-size: 14px;
+}
+.ar-badge {
+  border-color: var(--c-arena);
+  color: var(--c-arena);
+}
+
+/* The ranking: your own line stands out with a hairline and a soft field; the first three stay calm and white. */
+.ar-pos.me,
+.ar-table li.me {
+  border: 1px solid color-mix(in srgb, var(--c-arena) 55%, transparent);
+  background: color-mix(in srgb, var(--c-arena) 12%, transparent);
+}
+.ar-pos.me .ar-place,
+.ar-table li.me .ar-place {
+  color: var(--c-arena);
+  font-weight: 500;
+}
+.ar-pos-name em {
+  border-color: var(--c-arena);
+  color: var(--c-arena);
+}
+.ar-here {
+  border-color: var(--c-arena);
+  color: var(--c-arena);
+}
+.ar-ladder li.here {
+  border: 1px solid color-mix(in srgb, var(--c-arena) 55%, transparent);
+  background: color-mix(in srgb, var(--c-arena) 12%, transparent);
+}
+.ar-ladder li.here + li {
+  border-top-color: transparent;
+}
+.ar-myplace .display {
+  color: var(--c-arena);
+}
+
+/* The path of bosses and the rating curve. */
+.ar-dot.cleared {
+  background: var(--c-arena);
+  border-color: var(--c-arena);
+}
+.ar-dot.open {
+  border-color: var(--c-arena);
+}
+.ar-dot.open::after {
+  background: var(--c-arena);
+}
+.ar-stamp {
+  border-color: var(--c-arena);
+  color: var(--c-arena);
+}
+.ar-stars .on {
+  color: var(--c-funken);
+}
+.ar-chart .line {
+  stroke: var(--c-arena);
+}
+.ar-chart .dot {
+  fill: var(--c-arena);
+}
+.ar-chart text.now {
+  fill: var(--c-arena);
+}
+.ar-formats button[aria-checked='true'] {
+  background: color-mix(in srgb, var(--c-arena) 16%, transparent);
+  border-color: var(--c-arena);
+  color: var(--text);
+}
+.ar-formats button[aria-checked='true'] span {
+  color: var(--muted);
+}
+
+/* Duels: a win in green, a draw and a loss stay grey. */
+.ar-record-bar .w {
+  background: var(--c-essen);
+}
+.ar-record-bar .l {
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+.ar-duel.win .ar-duel-score em {
+  color: var(--c-essen);
+}
+.ar-duel.loss .ar-duel-score em {
+  color: var(--muted);
+}
+.ar-duel-sub {
+  font-size: 13px;
+}
+.ar-rewards li > svg,
+.ar-past-pay svg {
+  color: var(--c-funken);
+}
+.ar-rewards li.top strong {
+  color: var(--c-funken);
+}
+.ar-past-pay {
+  color: var(--c-funken);
+}
+.ar-balance .ar-stakes > div:first-child dd {
+  color: var(--c-essen);
 }

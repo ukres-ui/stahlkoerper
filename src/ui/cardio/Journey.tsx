@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { appData } from '../../data/store';
 import { journeyAt, STOPS, totalKm } from '../../domain/journey';
 import { cardioUi as text, journeyStops } from '../../i18n/cardio.de';
+import { AreaHead } from '../components/Area';
 import { Button } from '../components/base';
 import { Sheet } from '../components/overlay';
 import { Icon } from '../design/icons';
@@ -65,9 +66,9 @@ export function Journey() {
   const at = journeyAt(km);
   const [open, setOpen] = useState(false);
   return (
-    <section class="section">
+    <section class="section area-sec tone-ausdauer">
       <div class="section-head">
-        <h3>{text.journey}</h3>
+        <AreaHead tone="ausdauer">{text.journey}</AreaHead>
         <span class="small muted num">{text.journeyTotal(km)}</span>
       </div>
       <div class="panel journey-body">

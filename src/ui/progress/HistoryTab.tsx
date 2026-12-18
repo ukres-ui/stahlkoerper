@@ -172,20 +172,22 @@ export function HistoryTab() {
   items.sort((a, b) => (a.day === b.day ? b.at - a.at : a.day < b.day ? 1 : -1));
   const shown = items.slice(0, limit);
 
-  const line = (item: Item): { icon: IconName; title: string; sub: string; value: string; link?: string } => {
+  const line = (item: Item): { icon: IconName; area: 'kraft' | 'ausdauer' | 'body'; title: string; sub: string; value: string; link?: string } => {
     switch (item.type) {
       case 'sets':
         return {
           icon: item.row.source === 'camera' ? 'camera' : 'dumbbell',
+          area: 'kraft',
           title: exerciseName(item.row.exerciseId),
           sub: `${time(item.row.at)}, ${text.source[item.row.source]}${implausible.has(item.row.id) ? `, ${text.typo}` : ''}`,
           value: setValue(item.row),
         };
       case 'sessions':
-        return { icon: 'medal', title: item.row.title, sub: time(item.row.startedAt), value: duration(item.row.activeSeconds) };
+        return { icon: 'medal', area: 'kraft', title: item.row.title, sub: time(item.row.startedAt), value: duration(item.row.activeSeconds) };
       case 'cardio':
         return {
           icon: KIND_ICON[item.row.kind],
+          area: 'ausdauer',
           title: item.row.title ?? cardioKind[item.row.kind],
           sub: time(item.row.startedAt),
           value: item.row.distanceM ? km(item.row.distanceM) : clock(item.row.movingSeconds),
@@ -194,6 +196,7 @@ export function HistoryTab() {
       case 'body':
         return {
           icon: 'scale',
+          area: 'body',
           title: text.weight,
           sub: item.row.waistCm ? `${num(item.row.waistCm)} cm` : '',
           value: item.row.weightKg ? `${num(item.row.weightKg, 1)} kg` : '–',
@@ -217,12 +220,12 @@ export function HistoryTab() {
       {!shown.length && <Empty icon="history" title={text.historyEmpty} />}
       <ol class="list timeline">
         {shown.map((item) => {
-          const { icon, title, sub, value, link } = line(item);
+          const { icon, area, title, sub, value, link } = line(item);
           const header = item.day !== previous;
           previous = item.day;
           const content = (
             <>
-              <span class="item-icon">
+              <span class={`item-icon ar-${area}`}>
                 <Icon name={icon} size={20} />
               </span>
               <span class="grow">

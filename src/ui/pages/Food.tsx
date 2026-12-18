@@ -13,7 +13,9 @@ import { sum } from '../../domain/util';
 import { common, food as text, meal as mealText } from '../../i18n/de';
 import { kcal, num, relativeDay, shortWeekday } from '../../i18n/format';
 import { amountText } from '../../i18n/barcode.de';
+import { farbe } from '../../i18n/farbe.v3.de';
 import { href, navigate, route } from '../../app/router';
+import { AreaSection } from '../components/Area';
 import { Banner, Button, CountUp, Empty, Field, IconButton, NumberInput, Page, Segmented, TextInput } from '../components/base';
 import { Sheet, toast, undoToast } from '../components/overlay';
 import { Icon, type IconName } from '../design/icons';
@@ -152,7 +154,7 @@ function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (op
   return (
     <section class="fd-meal">
       <header class="fd-meal-head">
-        <Icon name={MEAL_ICON[meal]} size={24} />
+        <Icon name={MEAL_ICON[meal]} size={24} class="fd-meal-icon" />
         <h3 class="grow">{mealText[meal]}</h3>
         {entries.length > 0 && (
           <span class="num muted fd-meal-sum">
@@ -351,8 +353,7 @@ function Week({ today, selected, onSelect }: { today: DayKey; selected: DayKey; 
   const days = lastDays(today, 7).map((day) => ({ day, value: sumEntries(appData.value.food.filter((e) => e.day === day)).kcal }));
   const max = Math.max(goal ?? 0, ...days.map((d) => d.value), 1) * 1.1;
   return (
-    <section class="fd-week">
-      <h3 class="fd-sub">{text.weekTitle}</h3>
+    <AreaSection title={farbe.essen.week} tone="essen">
       <div class="panel week-bars">
         {goal && <i class="goal-line" style={{ bottom: `calc(${(goal / max).toFixed(3)} * 110px + 33px)` }} />}
         {days.map((d, i) => (
@@ -370,7 +371,7 @@ function Week({ today, selected, onSelect }: { today: DayKey; selected: DayKey; 
           </button>
         ))}
       </div>
-    </section>
+    </AreaSection>
   );
 }
 
@@ -402,9 +403,13 @@ export function FoodPage() {
   const waterAndBody = (
     <>
       <div id="water">
-        <WaterGlass day={day} ml={water} goal={derived.value.goalsOn(day).waterMl} />
+        <AreaSection title={farbe.essen.water} tone="wasser">
+          <WaterGlass day={day} ml={water} goal={derived.value.goalsOn(day).waterMl} />
+        </AreaSection>
       </div>
-      <BodyCard today={today} onOpen={() => setOpen({ kind: 'body' })} />
+      <AreaSection title={farbe.essen.body} tone="neutral">
+        <BodyCard today={today} onOpen={() => setOpen({ kind: 'body' })} />
+      </AreaSection>
     </>
   );
 
@@ -449,30 +454,36 @@ export function FoodPage() {
         </button>
       </div>
 
-      <Summary day={day} />
+      <AreaSection title={farbe.essen.balance} tone="essen">
+        <Summary day={day} />
+      </AreaSection>
 
-      <a class="fd-scan" href={href('scanner', { meal: mealAt(new Date()), day })}>
-        <Icon name="barcode" size={28} />
-        <span class="grow">
-          <span class="item-title">{text.scan}</span>
-          <span class="item-sub">{text.scanSub}</span>
-        </span>
-        <Icon name="right" size={20} class="muted" />
-      </a>
-      <div class="fd-tiles">
-        {actions.map(([icon, label, run]) => (
-          <button key={icon} type="button" class="fd-tile" onClick={run}>
-            <Icon name={icon} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
+      <AreaSection title={farbe.essen.add} tone="essen">
+        <a class="fd-scan" href={href('scanner', { meal: mealAt(new Date()), day })}>
+          <Icon name="barcode" size={24} class="fd-scan-icon" />
+          <span class="grow">
+            <span class="item-title">{text.scan}</span>
+            <span class="item-sub">{text.scanSub}</span>
+          </span>
+          <Icon name="right" size={20} class="muted" />
+        </a>
+        <div class="fd-tiles">
+          {actions.map(([icon, label, run]) => (
+            <button key={icon} type="button" class="fd-tile" onClick={run}>
+              <Icon name={icon} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      </AreaSection>
 
-      <div class="panel fd-meals">
-        {MEALS.map((meal) => (
-          <MealBlock key={meal} meal={meal} day={day} onOpen={setOpen} />
-        ))}
-      </div>
+      <AreaSection title={farbe.essen.meals} tone="essen">
+        <div class="panel fd-meals">
+          {MEALS.map((meal) => (
+            <MealBlock key={meal} meal={meal} day={day} onOpen={setOpen} />
+          ))}
+        </div>
+      </AreaSection>
 
       {waterAndBody}
       <Week today={today} selected={day} onSelect={setDay} />

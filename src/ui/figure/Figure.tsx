@@ -37,7 +37,6 @@ interface Palette {
   far: string;
   mid: string;
   hot: string;
-  glow: string;
   prop: string;
   floor: string;
 }
@@ -54,7 +53,7 @@ function blend(a: string, b: string, t: number): string {
   return `#${channel(1)}${channel(2)}${channel(3)}`;
 }
 
-/** Black and white: the near limbs are the full ink, the far ones step back into the page colour. */
+/** Black and white: the near limbs are the full ink, the far ones step back into the page colour. Working muscles are flat warm orange. */
 function palette(): Palette {
   const text = css('--text');
   const bg = css('--bg');
@@ -62,8 +61,7 @@ function palette(): Palette {
     near: text,
     mid: blend(text, bg, 0.3),
     far: blend(text, bg, 0.62),
-    hot: css('--accent'),
-    glow: css('--accent'),
+    hot: css('--warm-3'),
     prop: css('--muted'),
     floor: css('--line-strong'),
   };
@@ -261,12 +259,8 @@ function draw(canvas: HTMLCanvasElement, motion: Motion, hot: Set<string>, camer
       const active = hot.has(segment.name);
       const base = depth < -0.06 ? colors.far : depth > 0.06 ? colors.near : colors.mid;
       if (active) {
-        const pulse = 0.55 + 0.45 * Math.sin(time / 320);
-        ctx.shadowColor = colors.hot;
-        ctx.shadowBlur = (10 + 14 * pulse) * (w / 600);
-        line(ctx, a, b, segment.width * unit, colors.hot);
-        ctx.shadowBlur = 0;
-        line(ctx, a, b, segment.width * unit * 0.35, colors.glow);
+        // A working limb is one flat warm stroke, a touch thicker than the rest. No glow.
+        line(ctx, a, b, segment.width * unit * 1.08, colors.hot);
       } else {
         line(ctx, a, b, segment.width * unit, base);
       }
@@ -779,7 +773,7 @@ function FigureSketch({ id, size }: { id: ExerciseId | string; size: number }) {
           y1={a.y}
           x2={b.x}
           y2={b.y}
-          stroke={hot.has(seg.name) ? 'var(--accent)' : 'var(--muted)'}
+          stroke={hot.has(seg.name) ? 'var(--warm-3)' : 'var(--muted)'}
           stroke-width={seg.width}
           stroke-linecap="round"
         />

@@ -1,10 +1,10 @@
 /**
- * The 3D muscle map: the figure's body in its rest pose, each muscle region coloured by how much it
- * was trained. No skinning needed, the rest mesh is already a standing man.
+ * The 3D muscle map: the figure's body in its rest pose, each muscle region painted in a flat warm colour by how
+ * much it was trained (cold blue to hot red, grey when it never was). No glow. No skinning needed, the rest mesh
+ * is already a standing man.
  */
 import {
-  ACESFilmicToneMapping,
-  AdditiveBlending,
+  NeutralToneMapping,
   BufferAttribute,
   BufferGeometry,
   DataTexture,
@@ -17,7 +17,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  NormalBlending,
   PerspectiveCamera,
   PMREMGenerator,
   Raycaster,
@@ -35,11 +34,11 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { Muscle } from '../../domain/exercises';
 import type { BodyAsset } from '../figure/body';
 import { loadBody } from '../figure/FigureGL';
-import { MAPPED, type Level } from './load';
+import { MAPPED, type Heat } from './load';
 
-export type Levels = Partial<Record<Muscle, Level>>;
+/** What each muscle shows: -1 never trained (grey), 0 cold (blue) up to 4 hot (red). */
+export type Levels = Partial<Record<Muscle, Heat>>;
 
-const GLOW = [0, 0.04, 0.1, 0.22, 0.36] as const;
 const VFOV = 26;
 const CENTER_Y = 0.855;
 /** Camera distance that keeps the whole body with its arms inside the picture. */
@@ -85,10 +84,11 @@ interface Uniforms {
   uShorts: IUniform<Color>;
   uShoes: IUniform<Color>;
   uSel: IUniform<Color>;
+  /** The colour of the stripes on a muscle that gets too little (the cold blue). */
   uWeak: IUniform<Color>;
-  uPulse: IUniform<number>;
+  /** 0 while the figure swings in, 1 afterwards: the colours rise out of the grey. */
   uIgnite: IUniform<number>;
-  /** 1 while a muscle is chosen: everything else steps back, so the choice shows whatever its heat is. */
+  /** 1 while a muscle is chosen: everything else steps back to grey, so the choice shows whatever its heat is. */
   uDim: IUniform<number>;
   /** Light rim on the dark theme. */
   uRim: IUniform<number>;
@@ -103,38 +103,36 @@ function patch(material: MeshStandardMaterial, u: Uniforms): void {
       .replace('#include <common>', '#include <common>\nattribute vec3 aGar;\nattribute vec3 aTint;\nattribute vec3 aMix;\nattribute float aSel;\nattribute float aWeak;\nvarying float vWeak;\nvarying vec3 vSpot;\nvarying vec3 vGar;\nvarying vec3 vTint;\nvarying vec3 vMix;\nvarying float vSel;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGar = aGar;\nvTint = aTint;\nvMix = aMix;\nvSel = aSel;\nvWeak = aWeak;\nvSpot = position;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGar;\nvarying vec3 vTint;\nvarying vec3 vMix;\nvarying float vSel;\nvarying float vWeak;\nvarying vec3 vSpot;\nuniform vec3 uWeak;\nuniform vec3 uSkin;\nuniform vec3 uShorts;\nuniform vec3 uShoes;\nuniform vec3 uSel;\nuniform float uPulse;\nuniform float uIgnite;\nuniform float uDim;\nuniform float uRim;\nuniform float uEdge;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGar;\nvarying vec3 vTint;\nvarying vec3 vMix;\nvarying float vSel;\nvarying float vWeak;\nvarying vec3 vSpot;\nuniform vec3 uWeak;\nuniform vec3 uSkin;\nuniform vec3 uShorts;\nuniform vec3 uShoes;\nuniform vec3 uSel;\nuniform float uIgnite;\nuniform float uDim;\nuniform float uRim;\nuniform float uEdge;')
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
 float mShorts = 1.0 - smoothstep(-0.0011, 0.0011, vGar.x);
 float mShoes = 1.0 - smoothstep(-0.0011, 0.0011, vGar.y);
-float mCav = 0.52 + 0.96 * clamp(vGar.z, 0.0, 1.0);
+// Valleys a little darker, ridges a little lighter (flat is 1.0): enough to read the muscles, not enough to muddy the colour.
+float mCav = 0.74 + 0.52 * clamp(vGar.z, 0.0, 1.0);
 vec3 mBase = mix(mix(uSkin, uShorts, mShorts), uShoes, mShoes);
-float mHeat = vMix.x * (1.0 - 0.28 * mShorts) * (1.0 - mShoes) * uIgnite;
+// A neglected muscle drops its heat colour and shows slanted stripes instead (the blue of "cold"), so the two never mix up.
+float mWeak = vWeak * (1.0 - vSel);
+float mHeat = vMix.x * (1.0 - 0.28 * mShorts) * (1.0 - mShoes) * uIgnite * (1.0 - mWeak);
 vec3 mColor = mix(mBase, vTint, mHeat) * mCav * (1.0 - 0.56 * vMix.z);
-diffuseColor.rgb = mix(mColor, uSel, vSel * 0.62);
-// Slanted stripes mark a neglected muscle, readable whatever its heat colour is.
+diffuseColor.rgb = mix(mColor, uSel, vSel * 0.05) * (1.0 + 0.08 * vSel);
 float mBand = fract((vSpot.y + vSpot.x * 0.8) * 30.0);
-// The tapped muscle shows its own highlight without them.
-float mStripe = vWeak * (1.0 - vSel) * smoothstep(0.46, 0.54, mBand) * (1.0 - smoothstep(0.9, 0.98, mBand));
-diffuseColor.rgb = mix(diffuseColor.rgb, uWeak, mStripe * 0.8);
+float mStripe = mWeak * smoothstep(0.46, 0.54, mBand) * (1.0 - smoothstep(0.9, 0.98, mBand));
+diffuseColor.rgb = mix(diffuseColor.rgb, uWeak, mStripe * 0.95);
+// With a muscle chosen the others fade to the plain body, so the chosen one stands out in its own colour.
 float mBack = uDim * (1.0 - clamp(vSel * 1.6, 0.0, 1.0));
-diffuseColor.rgb *= 1.0 - 0.5 * mBack;`,
+diffuseColor.rgb = mix(diffuseColor.rgb, mBase * mCav, 0.95 * mBack) * (1.0 - 0.06 * mBack);`,
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 float mRim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
-totalEmissiveRadiance += vTint * vMix.y * mCav * (1.0 - mShoes) * (1.0 - 0.35 * mShorts) * (0.85 + 0.3 * uPulse) * uIgnite;
-totalEmissiveRadiance += uSel * vSel * (0.12 + 0.4 * uPulse) * mCav;
-totalEmissiveRadiance += uWeak * mStripe * (0.08 + 0.26 * uPulse) * mCav * uIgnite;
-totalEmissiveRadiance *= 1.0 - 0.6 * mBack;
 totalEmissiveRadiance += vec3(uRim * mRim);`,
       )
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb *= 1.0 - uEdge * mRim;');
   };
-  material.customProgramCacheKey = () => 'stahl-muscle-v3';
+  material.customProgramCacheKey = () => 'stahl-muscle-v4';
 }
 
 /** A colour token as a three.js colour (grey `grey` when the token is missing). */
@@ -148,7 +146,7 @@ const isLight = () => {
   return bg.r + bg.g + bg.b > 1.5;
 };
 
-/** Soft round glow for the floor: white with an alpha that fades from the middle to the edge. */
+/** Soft round patch for the floor: white with an alpha that fades from the middle to the edge. */
 function glowDisc(): DataTexture {
   const size = 128;
   const data = new Uint8Array(size * size * 4);
@@ -213,7 +211,6 @@ function buildStage(body: BodyAsset): Stage {
     uShoes: { value: new Color() },
     uSel: { value: new Color() },
     uWeak: { value: new Color() },
-    uPulse: { value: 0.5 },
     uIgnite: { value: 1 },
     uDim: { value: 0 },
     uRim: { value: 0 },
@@ -253,8 +250,8 @@ function buildStage(body: BodyAsset): Stage {
     return lamp;
   });
 
-  /** The five heat steps as colours: cold is the skin itself, then up the heat scale of the tokens. */
-  const colors = [0, 1, 2, 3, 4].map(() => new Color());
+  /** The colours of the map: [0] the grey of a muscle that never was trained, [1 to 5] the five warm steps (cold blue to hot red). */
+  const colors = [0, 1, 2, 3, 4, 5].map(() => new Color());
   const masks = MAPPED.map((m) => body.masks[m]);
   let levelsNow: Levels = {};
 
@@ -263,7 +260,7 @@ function buildStage(body: BodyAsset): Stage {
     const heat = [0, 1, 2, 3, 4].map((i) => token(`--heat-${i}`, i / 4));
     const text = token('--text', light ? 0 : 1);
     if (light) {
-      // On white the scale runs towards ink: a light grey body, trained muscles darker and darker, the hottest black.
+      // On white the body is a light grey, and the clothes run towards ink.
       uniforms.uSkin.value.copy(heat[1]!).lerp(heat[2]!, 0.6);
       uniforms.uShorts.value.copy(heat[3]!);
       uniforms.uShoes.value.copy(heat[4]!);
@@ -273,30 +270,21 @@ function buildStage(body: BodyAsset): Stage {
       uniforms.uShoes.value.copy(heat[0]!);
     }
     uniforms.uSel.value.copy(text);
-    uniforms.uWeak.value.copy(text);
-    uniforms.uRim.value = light ? 0 : 0.2;
+    // Cold blue is also the colour of the "gets too little" stripes.
+    uniforms.uWeak.value.copy(token('--warm-0', 0.5));
+    uniforms.uRim.value = light ? 0 : 0.12;
     uniforms.uEdge.value = light ? 0.6 : 0;
+    // A muscle never trained is just the body itself, only its seams tell it apart.
     colors[0]!.copy(uniforms.uSkin.value);
-    if (light) {
-      colors[1]!.copy(heat[2]!).lerp(heat[3]!, 0.4);
-      colors[2]!.copy(heat[2]!).lerp(heat[3]!, 0.85);
-      colors[3]!.copy(heat[3]!).lerp(heat[4]!, 0.55);
-      colors[4]!.copy(heat[4]!);
-    } else {
-      colors[1]!.copy(heat[2]!);
-      colors[2]!.copy(heat[2]!).lerp(heat[3]!, 0.5);
-      colors[3]!.copy(heat[3]!);
-      colors[4]!.copy(heat[4]!);
-    }
+    for (let i = 0; i < 5; i++) colors[i + 1]!.copy(token(`--warm-${i}`, i / 4));
     floorMat.color.copy(text);
-    floorMat.opacity = light ? 0.06 : 0.14;
-    floorMat.blending = light ? NormalBlending : AdditiveBlending;
+    floorMat.opacity = light ? 0.05 : 0.07;
     floorMat.needsUpdate = true;
     ringMat.color.copy(token('--line-strong', 0.3));
     ringMat.opacity = 0.9;
     hemi.color.setScalar(1);
     hemi.groundColor.copy(light ? heat[2]! : heat[1]!);
-    hemi.intensity = light ? 1 : 0.75;
+    hemi.intensity = light ? 0.8 : 0.6;
     lights.forEach((lamp) => lamp.color.setScalar(1));
   };
   setPalette();
@@ -309,26 +297,24 @@ function buildStage(body: BodyAsset): Stage {
     regions,
     setLevels(levels) {
       levelsNow = levels;
-      // Neighbouring regions blend by the square of their masks, so borders stay soft.
+      // Where two regions overlap the stronger one wins almost completely (power 6), so borders are crisp and the colours stay clean.
       const sum = new Float32Array(n);
       const strong = new Float32Array(n);
-      const glow = new Float32Array(n);
       const rgb = new Float32Array(n * 3);
       MAPPED.forEach((m, k) => {
         const mask = masks[k];
         if (!mask) return;
-        const level = levels[m] ?? 0;
-        const c = colors[level]!;
+        const c = colors[(levels[m] ?? -1) + 1]!;
         for (let i = 0; i < mask.index.length; i++) {
           const v = mask.index[i]!;
           const value = mask.value[i]! / 255;
-          const w = value * value * value;
+          const w = value ** 6;
           sum[v]! += w;
           rgb[v * 3]! += c.r * w;
           rgb[v * 3 + 1]! += c.g * w;
           rgb[v * 3 + 2]! += c.b * w;
-          glow[v]! += GLOW[level] * w;
-          const solid = Math.min(1, value * 1.7) * (level ? 0.96 : 0.55);
+          // Full colour from the middle of a region out to its rim, a short soft edge into the body.
+          const solid = Math.min(1, Math.max(0, (value - 0.3) * 4.5));
           if (solid > strong[v]!) strong[v] = solid;
         }
       });
@@ -340,7 +326,7 @@ function buildStage(body: BodyAsset): Stage {
         t[v * 3 + 1] = rgb[v * 3 + 1]! / w;
         t[v * 3 + 2] = rgb[v * 3 + 2]! / w;
         x[v * 3] = strong[v]!;
-        x[v * 3 + 1] = (glow[v]! / w) * strong[v]!;
+        x[v * 3 + 1] = 0;
         x[v * 3 + 2] = regions.seam[v]!;
       }
       tint.needsUpdate = true;
@@ -386,7 +372,7 @@ function buildStage(body: BodyAsset): Stage {
 function makeRenderer(keep: boolean): { renderer: WebGLRenderer; environment: Texture } {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: keep });
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMapping = NeutralToneMapping;
   renderer.setClearColor(0x000000, 0);
   const pmrem = new PMREMGenerator(renderer);
   const room = new RoomEnvironment();
@@ -495,11 +481,12 @@ export async function createMuscleView(host: HTMLElement, hooks: MuscleViewHooks
     }
     const gap = target - yaw;
     yaw = still ? target : yaw + gap * 0.13;
-    if (still && !dirty && Math.abs(gap) < 0.001) return;
+    const ignite = still ? 1 : Math.min(1, Math.max(0, (now - born - 250) / 900));
+    // Nothing moves and nothing changes colour: the picture stays as it is and costs nothing.
+    if (!dirty && ignite === 1 && stage.uniforms.uIgnite.value === 1 && Math.abs(gap) < 0.001 && Math.abs(speed) < 0.0005) return;
     dirty = false;
     stage.turn.rotation.y = yaw;
-    stage.uniforms.uIgnite.value = still ? 1 : Math.min(1, Math.max(0, (now - born - 250) / 900));
-    stage.uniforms.uPulse.value = still ? 0.5 : 0.5 + 0.5 * Math.sin(now / 420);
+    stage.uniforms.uIgnite.value = ignite;
     renderer.render(stage.scene, camera);
   };
 

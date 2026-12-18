@@ -1,14 +1,15 @@
-/** Progress: key figures, curves, badges, bests and history (chapter 11). Version 2: calm, one tone of ink. */
+/** Progress: key figures, curves, badges, bests and history (chapter 11). Version 2: black and white, with a little colour by area. */
 import { useState } from 'preact/hooks';
 import { derived } from '../../data/store';
 import { weekStart } from '../../domain/dates';
 import { progress as text } from '../../i18n/de';
 import { progressV2 } from '../../i18n/du.v2.de';
+import { fortschrittV3 as v3 } from '../../i18n/muskeln.v3.de';
 import { href, navigate, route } from '../../app/router';
 import { Button, CountUp, IconButton, Page, Segmented } from '../components/base';
 import { ReportSheet } from '../components/ReportSheet';
 import { MuscleCard } from '../muscles/MuscleCard';
-import { Icon } from '../design/icons';
+import { Icon, type IconName } from '../design/icons';
 import { shareRecordCard } from '../share/card';
 import { ChartsTab } from '../progress/ChartsTab';
 import { BadgesTab } from '../progress/BadgesTab';
@@ -30,11 +31,11 @@ export function ProgressPage() {
   let weekReps = 0;
   for (const [day, reps] of d.stats.pushByDay) if (day >= monday) weekReps += reps;
 
-  const figures: [number, string, string?][] = [
-    [d.stats.record, text.record, d.stats.record ? (d.stats.recordCamera ? text.camera : text.self) : undefined],
-    [d.stats.totalPushups, text.total],
-    [d.streak.current, text.streak],
-    [weekReps, text.weekVolume],
+  const figures: [number, string, IconName, string?][] = [
+    [d.stats.record, v3.figs.record, 'trophy', d.stats.record ? (d.stats.recordCamera ? text.camera : text.self) : undefined],
+    [d.stats.totalPushups, v3.figs.total, 'dumbbell'],
+    [d.streak.current, v3.figs.streak, 'flame'],
+    [weekReps, v3.figs.week, 'calendar'],
   ];
 
   return (
@@ -43,21 +44,29 @@ export function ProgressPage() {
       backTo="du"
       actions={<IconButton icon="help" label={text.rules} href={href('spielregeln')} />}
     >
-      <section class="panel pg-figures enter">
-        {figures.map(([value, label, note], i) => (
-          <div key={label} class="pg-fig">
-            <b class="display">
-              <CountUp value={value} remember={`progress-${i}`} />
-            </b>
-            <span class="small">{label}</span>
-            {note && (
-              <span class="tiny muted row-s">
-                <Icon name={d.stats.recordCamera ? 'camera' : 'tap'} size={14} />
-                {note}
+      <section class="pg-block ar-kraft">
+        <h2 class="pg-h">{v3.numbers}</h2>
+        <div class="panel pg-figures enter">
+          {figures.map(([value, label, icon, note], i) => (
+            <div key={label} class="pg-fig">
+              <span class="pg-fig-label">
+                <span class="pg-ico">
+                  <Icon name={icon} size={16} />
+                </span>
+                {label}
               </span>
-            )}
-          </div>
-        ))}
+              <b class="display">
+                <CountUp value={value} remember={`progress-${i}`} />
+              </b>
+              {note && (
+                <span class="pg-fig-note">
+                  <Icon name={d.stats.recordCamera ? 'camera' : 'tap'} size={14} />
+                  {note}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
       </section>
 
       <div class="grid-2">
@@ -71,21 +80,24 @@ export function ProgressPage() {
 
       <MuscleCard />
 
-      <Segmented
-        label={text.title}
-        value={tab}
-        onChange={(t) => {
-          setLast(t);
-          navigate('fortschritt', { tab: t }, { replace: true });
-        }}
-        options={(Object.keys(text.tabs) as Tab[]).map((t) => ({ value: t, label: text.tabs[t] }))}
-      />
-      <div key={tab} class="tab-body">
-        {tab === 'charts' && <ChartsTab />}
-        {tab === 'badges' && <BadgesTab />}
-        {tab === 'bests' && <BestsTab />}
-        {tab === 'history' && <HistoryTab />}
-      </div>
+      <section class="pg-block">
+        <h2 class="pg-h">{v3.more}</h2>
+        <Segmented
+          label={text.title}
+          value={tab}
+          onChange={(t) => {
+            setLast(t);
+            navigate('fortschritt', { tab: t }, { replace: true });
+          }}
+          options={(Object.keys(text.tabs) as Tab[]).map((t) => ({ value: t, label: text.tabs[t] }))}
+        />
+        <div key={tab} class="tab-body">
+          {tab === 'charts' && <ChartsTab />}
+          {tab === 'badges' && <BadgesTab />}
+          {tab === 'bests' && <BestsTab />}
+          {tab === 'history' && <HistoryTab />}
+        </div>
+      </section>
       {report && <ReportSheet onClose={() => setReport(false)} />}
     </Page>
   );

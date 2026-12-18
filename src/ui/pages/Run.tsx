@@ -19,6 +19,7 @@ import { sounds, unlockAudio } from '../../services/audio';
 import { speak, unlockSpeech } from '../../services/speech';
 import { keepScreenOn } from '../../services/wakelock';
 import { haptics } from '../../services/haptics';
+import { AreaHead } from '../components/Area';
 import { Banner, Button, CountUp, IconButton, Stat } from '../components/base';
 import { confirmDialog, toast } from '../components/overlay';
 import { Countdown } from '../components/Countdown';
@@ -500,15 +501,15 @@ export function RunPage() {
           <Stat value={`${num(state.elevationGainM)} m`} label={cardioText.elevation} />
         </div>
         {state.splitsSec.length > 0 && (
-          <section class="section">
-            <h3>{cardioText.splits}</h3>
+          <section class="section area-sec tone-ausdauer">
+            <AreaHead tone="ausdauer">{cardioText.splits}</AreaHead>
             <Splits splits={state.splitsSec} />
           </section>
         )}
         {worthSaving && (
-          <section class="section">
+          <section class="section area-sec tone-ausdauer">
             <div class="section-head">
-              <h3>{cardioUi.progress}</h3>
+              <AreaHead tone="ausdauer">{cardioUi.progress}</AreaHead>
               <span class="run-gain num">{cardioUi.plusKm(doneKm)}</span>
             </div>
             <div class="panel goal-card">

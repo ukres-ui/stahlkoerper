@@ -1,0 +1,93 @@
+/* Colour by area (Version 2, wish of 18.12.2026): the black and white look stays, colour only tells you where you are.
+   One colour per area, taken from tokens.css. Shared by rows (components/Row.tsx), short headings (components/Area.tsx)
+   and the Training switch (components/TrainingSwitch.tsx). Same language as "Heute" (home.css). */
+
+.tone-kraft {
+  --tone: var(--c-kraft);
+}
+.tone-ausdauer {
+  --tone: var(--c-ausdauer);
+}
+.tone-essen {
+  --tone: var(--c-essen);
+}
+.tone-wasser {
+  --tone: var(--c-wasser);
+}
+.tone-arena {
+  --tone: var(--c-arena);
+}
+.tone-funken {
+  --tone: var(--c-funken);
+}
+.tone-warm {
+  --tone: var(--warm-4);
+}
+.tone-neutral {
+  --tone: var(--text);
+}
+
+/* The symbol of a list row in a soft disc of its area colour. */
+.item-icon.toned {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--tone, var(--text));
+  background: color-mix(in srgb, var(--tone, var(--text)) 16%, transparent);
+}
+
+/* A short heading above a block: a small dot in the colour of the area, then two or three words. */
+.area-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.area-h::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone, var(--text));
+}
+.area-sec > .section-head {
+  align-items: center;
+}
+.area-sec > .section-head .area-h {
+  flex: 1;
+}
+.area-aside {
+  flex: none;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---------- Training / Endurance / Exercises: the three views of one area ---------- */
+.ts[data-kind='training'] {
+  --tone: var(--c-kraft);
+}
+.ts[data-kind='ausdauer'] {
+  --tone: var(--c-ausdauer);
+}
+.ts[data-kind='uebungen'] {
+  --tone: var(--c-kraft);
+}
+.ts .segmented > button[aria-pressed='true']::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--tone, currentColor);
+}

@@ -25,7 +25,7 @@ import { buildAny } from '../adaptive/plan';
 import { dyn, focusName } from '../../i18n/dynamic.de';
 import { LEARN_RUN_SESSIONS } from '../../domain/intervals';
 import type { DayPlanType } from '../../domain/types';
-import type { ChallengeId, Quest, QuestId } from '../../domain/quests';
+import type { ChallengeId } from '../../domain/quests';
 import {
   cardio as cardioText,
   challenge as challengeText,
@@ -35,16 +35,15 @@ import {
   phaseName,
   planReason,
   pushKind,
-  quest as questText,
   ranks,
   report,
   rules,
 } from '../../i18n/de';
-import { GAME } from '../../domain/gamification.config';
 import { shop as shopText } from '../../i18n/shop.de';
 import { muscleName } from '../../i18n/exercises.de';
 import { muscleText } from '../../i18n/muscles.de';
 import { heute } from '../../i18n/heute.v2.de';
+import { quests as questsText, titleOf as questTitle } from '../../i18n/quests.v3.de';
 import { longDay, num } from '../../i18n/format';
 import { href } from '../../app/router';
 import { sounds, unlockAudio } from '../../services/audio';
@@ -63,6 +62,8 @@ import { burstAt } from '../fx/sparks';
 import { confetti } from '../fx/confetti';
 import { lastShown, useSeen } from '../fx/seen';
 import { AlarmCard } from '../alarm/AlarmCard';
+import { QuestSheet } from '../quests/QuestSheet';
+import { areaOf } from '../quests/look';
 import { ChestLine } from '../loot/ChestLine';
 import { recall } from '../remember';
 import { CameraPermit } from '../components/CameraPermit';
@@ -834,38 +835,6 @@ function prime() {
   haptics.tap();
 }
 
-/** Symbol and the place where each quest gets done. */
-const QUEST_LOOK: Record<QuestId, { icon: IconName; to: () => string }> = {
-  pushTotal: { icon: 'dumbbell', to: countHref },
-  pushLight: { icon: 'bolt', to: countHref },
-  plankTotal: { icon: 'timer', to: () => href('ueben', { id: 'plank' }) },
-  moveMinutes: { icon: 'run', to: () => href('lauf', { kind: derived.value.todayPlan.type === 'run' ? 'run' : 'walk' }) },
-  protein: { icon: 'food', to: () => href('essen', { add: 1 }) },
-  water: { icon: 'water', to: () => href('essen', { show: 'water' }) },
-  logMeals: { icon: 'food', to: () => href('essen', { add: 1 }) },
-  mobility: { icon: 'moon', to: () => href('player', { w: 'mobility' }) },
-  quality: { icon: 'camera', to: countHref },
-  weigh: { icon: 'scale', to: () => href('essen', { body: 1 }) },
-};
-
-function questCount(q: Quest): string | undefined {
-  const done = Math.min(q.progress, q.target);
-  switch (q.id) {
-    case 'water':
-      return `${num(done / 1000, 2)} / ${num(q.target / 1000, 2)} l`;
-    case 'plankTotal':
-      return `${num(done / 60, 1)} / ${num(q.target / 60, 1)} min`;
-    case 'protein':
-      return `${num(Math.floor(done))} / ${num(q.target)} g`;
-    case 'mobility':
-    case 'quality':
-    case 'weigh':
-      return undefined;
-    default:
-      return `${num(Math.floor(done))} / ${num(q.target)}`;
-  }
-}
-
 /** A quest done for the first time gets its small party once the row is on screen; the same keys as before. */
 function useQuestSeal(row: RefObject<HTMLElement>) {
   const d = derived.value;
@@ -903,32 +872,6 @@ function useQuestSeal(row: RefObject<HTMLElement>) {
     };
   }, [seen, covered, d.today, names]);
   return { seenRef, fresh };
-}
-
-function QuestSheet({ onClose }: { onClose: () => void }) {
-  const d = derived.value;
-  const done = d.quests.filter((q) => q.done).length;
-  return (
-    <Sheet title={heute.questsSheet} onClose={onClose}>
-      <div class="hd-quests">
-        {d.quests.map((q) => {
-          const look = QUEST_LOOK[q.id];
-          const count = questCount(q);
-          return (
-            <a key={q.id} class={`hd-quest${q.done ? ' done' : ''}`} href={look.to()} onClick={() => { prime(); onClose(); }}>
-              <span class="hd-quest-mark">
-                <Icon name={q.done ? 'check' : look.icon} size={22} />
-              </span>
-              <span class="hd-quest-text">{questText[q.id](q.target)}</span>
-              {count && !q.done && <span class="hd-quest-count num">{count}</span>}
-              {q.done && <span class="hd-quest-count">{text.questDone}</span>}
-            </a>
-          );
-        })}
-      </div>
-      {done === d.quests.length && <p class="muted small">{text.questsAll(GAME.xp.quest * d.quests.length)}</p>}
-    </Sheet>
-  );
 }
 
 interface RowProps {
@@ -977,7 +920,9 @@ function QuestRow() {
   const row = useRef<HTMLButtonElement>(null);
   const { seenRef, fresh } = useQuestSeal(row);
   const done = d.quests.filter((q) => q.done).length;
-  const left = d.quests.length - done;
+  const main = d.quests.find((q) => q.main);
+  // The main quest first, then how far the day is.
+  const sub = done === d.quests.length ? questsText.rowAllDone : main && !main.done ? questsText.rowMain(questTitle(main)) : heute.questsOpen(d.quests.length - done);
   return (
     <div ref={seenRef}>
       <HdRow
@@ -986,12 +931,12 @@ function QuestRow() {
         icon="target"
         tone="kraft"
         title={heute.questsRow}
-        sub={left > 0 ? heute.questsOpen(left) : heute.questsAllDone}
+        sub={sub}
         onClick={() => setOpen(true)}
         trailing={
           <span class="hd-pips" role="img" aria-label={`${done}/${d.quests.length}`}>
-            {d.quests.map((q, i) => (
-              <i key={q.id} class={i < done ? 'on' : ''} />
+            {d.quests.map((q) => (
+              <i key={q.id} class={q.done ? 'on' : ''} data-area={areaOf(q)} data-main={q.main ? '' : undefined} />
             ))}
           </span>
         }

@@ -13,6 +13,7 @@ import { tripText as text } from '../../i18n/cardio.de';
 import { common } from '../../i18n/de';
 import { fixed, num } from '../../i18n/format';
 import { haptics } from '../../services/haptics';
+import { AreaHead } from '../components/Area';
 import { Button, IconButton } from '../components/base';
 import { confirmDialog, Sheet, toast } from '../components/overlay';
 import { Row } from '../components/Row';
@@ -152,7 +153,7 @@ function Timeline({ trip, stops, covered }: { trip: Trip; stops: Milestone[]; co
 
   return (
     <section class="tp-section">
-      <h2>{v2.stops}</h2>
+      <AreaHead tone="ausdauer">{v2.stops}</AreaHead>
       <ol class="tp-stops">
         {item(shown[0]!)}
         {folded && before > 0 && gap(before, v2.earlier(before), 'earlier')}
@@ -250,10 +251,10 @@ function Active({ trip, group, onSetup, onNext }: ActiveProps) {
       <Timeline trip={trip} stops={stops} covered={at.covered} />
 
       <div class="list panel">
-        <Row icon="map" title={v2.mapRow} sub={v2.mapRowSub} onClick={() => setSheet('map')} />
-        {summary.drawn.length > 0 && <Row icon="route" title={v2.yearRow(year)} sub={v2.yearRowSub(Math.round(summary.km))} onClick={() => setSheet('year')} />}
-        <Row icon="flag" title={v2.newRow} sub={v2.newRowSub} onClick={onSetup} />
-        <Row icon="close" title={v2.endRow} sub={v2.endRowSub} onClick={() => void end()} />
+        <Row icon="map" tone="ausdauer" title={v2.mapRow} sub={v2.mapRowSub} onClick={() => setSheet('map')} />
+        {summary.drawn.length > 0 && <Row icon="route" tone="ausdauer" title={v2.yearRow(year)} sub={v2.yearRowSub(Math.round(summary.km))} onClick={() => setSheet('year')} />}
+        <Row icon="flag" tone="ausdauer" title={v2.newRow} sub={v2.newRowSub} onClick={onSetup} />
+        <Row icon="close" tone="neutral" title={v2.endRow} sub={v2.endRowSub} onClick={() => void end()} />
       </div>
 
       {sheet === 'map' && <MapSheet trip={trip} stops={stops} covered={at.covered} onClose={() => setSheet(undefined)} />}
@@ -290,7 +291,7 @@ function Empty({ group, year, onPlan, onYear }: { group: TripGroup; year: number
       </Button>
       {onYear && (
         <div class="list panel">
-          <Row icon="route" title={v2.yearRow(year)} onClick={onYear} />
+          <Row icon="route" tone="ausdauer" title={v2.yearRow(year)} onClick={onYear} />
         </div>
       )}
     </>

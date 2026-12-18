@@ -1,4 +1,4 @@
-/* Version 2 "Tinte": training overview, exercise school and week plan.
+/* Version 2 "Tinte": training overview, exercise school and week plan. Orange (--c-kraft) is the colour of strength, blue of endurance.
    Prefixes: tr- training overview, sc- school (Übungsschule), wk- plan. Only variables from tokens.css. */
 
 /* ---------- Small shared pieces ---------- */
@@ -244,4 +244,64 @@
   40% {
     transform: scale(1.02);
   }
+}
+
+/* ---------- A little colour, by area (wish of 18.12.2026) ---------- */
+
+/* The card of the day: the chapter line in orange like on Heute, the symbol of a rest or run day in its colour. */
+.tr-hero .tr-kicker {
+  color: var(--c-kraft);
+}
+.tr-hero-icon.run {
+  color: var(--c-ausdauer);
+}
+.tr-hero-icon.rest {
+  color: var(--muted);
+}
+
+/* Exercise school: a mark for the family in front of the name, the step numbers of a technique in orange. */
+.sc-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--tone, var(--muted));
+}
+.chip[aria-pressed='true'] .sc-dot {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--on-accent) 25%, transparent);
+}
+.sc-kicker {
+  color: var(--c-kraft);
+}
+.sc-step-no {
+  color: var(--c-kraft);
+}
+.sc-cam {
+  color: var(--c-kraft);
+}
+
+/* Week plan: today in orange (a bar and a soft field), what is done filled in. */
+.wk-day.today {
+  background: color-mix(in srgb, var(--c-kraft) 9%, var(--surface));
+}
+.wk-day.today::before {
+  background: var(--c-kraft);
+}
+.wk-day.today .wk-date b {
+  color: var(--c-kraft);
+}
+.wk-day.today .item-icon {
+  border-color: var(--c-kraft);
+  color: var(--c-kraft);
+}
+.wk-day.done .item-icon {
+  border-color: transparent;
+  color: var(--c-essen);
+  background: color-mix(in srgb, var(--c-essen) 16%, transparent);
+}
+.wk-day.selected {
+  outline-color: var(--c-kraft);
 }

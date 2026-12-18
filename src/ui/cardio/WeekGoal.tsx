@@ -6,6 +6,7 @@ import { cardio as cardioText } from '../../i18n/de';
 import { cardioUi as text } from '../../i18n/cardio.de';
 import { fixed, num, WEEKDAYS_SHORT } from '../../i18n/format';
 import { haptics } from '../../services/haptics';
+import { AreaHead } from '../components/Area';
 import { Banner } from '../components/base';
 import { GoalRoad } from './GoalRoad';
 import { GOAL_MAX, GOAL_MIN, setWeekGoal, weekGoalKm, weekSums } from './goal';
@@ -27,9 +28,9 @@ export function WeekGoal() {
   };
 
   return (
-    <section class="section">
+    <section class="section area-sec tone-ausdauer">
       <div class="section-head">
-        <h3>{text.weekGoal}</h3>
+        <AreaHead tone="ausdauer">{text.weekGoal}</AreaHead>
         <div class="goal-set">
           <button type="button" aria-label={text.goalLess} disabled={goal <= GOAL_MIN} onClick={() => change(-1)}>
             −

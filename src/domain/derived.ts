@@ -19,6 +19,7 @@ import {
   type TestResult,
 } from './plan';
 import { dailyQuests, firstRunDay, indexByDay, weeklyChallenge, type Challenge, type Quest } from './quests';
+import { computeQuestState, type QuestState } from './quest-state';
 import { forecast, type Forecast } from './forecast';
 import { coreLevelFor } from './workouts';
 import { addDays, toDayKey, weekStart } from './dates';
@@ -58,6 +59,8 @@ export interface Derived {
   todayPlan: PlannedDay;
   week: PlannedDay[];
   quests: Quest[];
+  /** What the quests added up to: Funken paid, the chain of finished days, the weekly series. */
+  questState: QuestState;
   challenge: Challenge;
   forecast: Forecast;
   coreLevel: 1 | 2 | 3;
@@ -139,6 +142,15 @@ export function computeDerived(data: AppData, stored: StoredBadge[], today: DayK
     return lo > 0 ? steps[lo - 1]!.best : data.profile.startMaxPushups;
   };
 
+  // The Funken the quests pay on top of their XP (difficulty, main quest, finished days, weekly series), see domain/quest-rewards.ts.
+  const questState = computeQuestState({
+    data,
+    index,
+    today,
+    implausible: stats.implausibleSets,
+    ctxOn: (day) => ({ max: maxOn(day), dayType: planFor(data.plan, day).type, foodEnabled: data.profile.foodEnabled, goals: goals.on(day) }),
+  });
+
   const xp = computeXp({
     data,
     badges: [...badgeTimes].map(([badgeId, at]) => ({ badgeId, day: toDayKey(at) })),
@@ -166,7 +178,7 @@ export function computeDerived(data: AppData, stored: StoredBadge[], today: DayK
     today,
     stats,
     streak,
-    funken: computeFunken(xp.byDay, streakByDay, streak.current, streak.longest, shopLog, data.bonusFunken),
+    funken: computeFunken(xp.byDay, streakByDay, streak.current, streak.longest, shopLog, (data.bonusFunken ?? 0) + questState.funken),
     weekStreak: computeWeekStreak(stats.trainingDays, data.plan, today),
     goals: goals.today,
     goalsOn: goals.on,
@@ -184,6 +196,7 @@ export function computeDerived(data: AppData, stored: StoredBadge[], today: DayK
     week: planWeek(data.plan, today),
     // The same maximum as in computeXp, so a quest shown as done also pays out.
     quests: dailyQuests(data, index, today, { max: maxOn(today), dayType: todayPlan.type, foodEnabled: data.profile.foodEnabled, goals: goals.today }, stats.implausibleSets),
+    questState,
     challenge: weeklyChallenge(data, index, today, maxOn(weekStart(today)), stats.implausibleSets, firstRunDay(data)),
     forecast: forecastResult,
     coreLevel: data.profile.coreLevel ?? coreLevelFor(stats.longestPlankSec),

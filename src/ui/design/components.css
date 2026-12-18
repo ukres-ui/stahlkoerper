@@ -471,7 +471,7 @@ select.input {
   color: var(--text);
 }
 .tabbar a[aria-current='page'] svg {
-  color: var(--text);
+  color: var(--tab, var(--text));
   transform: translateY(-1px) scale(1.06);
 }
 .tab-marker {
@@ -487,7 +487,8 @@ select.input {
 .tab-marker::after {
   content: '';
   width: 28px;
-  background: var(--text);
+  background: var(--tab, var(--text));
+  transition: background var(--t-base) var(--ease);
 }
 
 /* ---------- Sheets, dialogs, toasts ---------- */

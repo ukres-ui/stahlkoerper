@@ -18,7 +18,9 @@ import { bossById, BOSSES } from '../../domain/arena/bosses';
 import { arenaStory } from '../../i18n/arena-story.de';
 import { arenaUi as text } from '../../i18n/arena.de';
 import { arenaV2 as v2 } from '../../i18n/arena.v2.de';
+import { farbe } from '../../i18n/farbe.v3.de';
 import { num } from '../../i18n/format';
+import { AreaHead, AreaSection } from '../components/Area';
 import { Button, IconButton } from '../components/base';
 import { Icon } from '../design/icons';
 import { RankCrest } from './Crest';
@@ -52,7 +54,7 @@ function RankCard() {
         <span class="ar-rank-elo num">
           {num(elo)} {text.hub.elo}
           {delta !== 0 && (
-            <i class="ar-delta">
+            <i class={`ar-delta ${delta > 0 ? 'up' : 'down'}`}>
               <Icon name={delta > 0 ? 'up' : 'down'} size={14} />
               {signed(delta).slice(1)}
             </i>
@@ -149,7 +151,7 @@ function WorldTeaser() {
   return (
     <section class="ar-teaser">
       <div class="ar-teaser-head">
-        <h2>{v2.world.title}</h2>
+        <AreaHead tone="arena">{v2.world.title}</AreaHead>
         <span class="muted tiny num">{v2.world.count(board.total)}</span>
       </div>
       <ol class="ar-board">
@@ -223,11 +225,19 @@ export function HubView() {
         </div>
         <IconButton icon="help" label={text.helpLabel} href={href('arena', { view: 'hilfe' })} />
       </header>
-      <RankCard />
-      <DuelCard />
-      <BossRow />
+      <AreaSection title={farbe.arena.rank} tone="arena">
+        <RankCard />
+      </AreaSection>
+      <AreaSection title={farbe.arena.duel} tone="arena">
+        <DuelCard />
+      </AreaSection>
+      <AreaSection title={farbe.arena.boss} tone="arena">
+        <BossRow />
+      </AreaSection>
       <WorldTeaser />
-      <Rows />
+      <AreaSection title={farbe.arena.more} tone="arena">
+        <Rows />
+      </AreaSection>
     </>
   );
 }

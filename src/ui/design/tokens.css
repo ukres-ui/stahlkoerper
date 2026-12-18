@@ -43,6 +43,7 @@
   --c-wasser: #5fd6e6;
   --c-arena: #a78bfa;
   --c-funken: #ffc23d;
+  --c-entdecken: #f06bb0;
   /* How warm a muscle is: 0 cold (blue) to 4 hot (red). */
   --warm-0: #3b82f6;
   --warm-1: #7db4ff;
@@ -90,6 +91,7 @@
   --c-wasser: #0b7f93;
   --c-arena: #6d4ad8;
   --c-funken: #946000;
+  --c-entdecken: #b8286f;
   --warm-0: #2563eb;
   --warm-1: #5b93e6;
   --warm-2: #b98400;

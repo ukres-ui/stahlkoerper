@@ -11,7 +11,8 @@ import { LuckyPlate } from '../fx/LuckyPlate';
 import { coach } from '../../i18n/coach.de';
 import { practice as practiceText } from '../../i18n/practice.de';
 import { href, route } from '../../app/router';
-import { Button, Chips, Page, Section, Switch } from '../components/base';
+import { AreaSection } from '../components/Area';
+import { Button, Chips, Page, Switch } from '../components/base';
 import { Row } from '../components/Row';
 import { Sheet } from '../components/overlay';
 import { Icon } from '../design/icons';
@@ -27,6 +28,7 @@ import { dyn, focusAbout, focusName } from '../../i18n/dynamic.de';
 import { ProgramSheet, ProgramsPage, suggestedPrograms, SuggestedList } from '../practice/Programs';
 import { keep, recall } from '../remember';
 import { trainingV2 as v2 } from '../../i18n/training.v2.de';
+import { farbe } from '../../i18n/farbe.v3.de';
 import '../design/train-v2.css';
 
 function Preview({ id, onClose }: { id: string; onClose: () => void }) {
@@ -156,7 +158,7 @@ function TodayCard({ onStart }: { onStart: (key: string) => void }) {
             <h2 class="tr-hero-title">{dayType[type].name}</h2>
             <p class="small muted">{dayType[type].about}</p>
           </div>
-          <Icon name={run ? 'run' : 'moon'} size={40} class="tr-hero-icon" />
+          <Icon name={run ? 'run' : 'moon'} size={40} class={`tr-hero-icon ${run ? 'run' : 'rest'}`} />
         </div>
         {run && (
           <Button variant="primary" block icon="play" href={href('ausdauer')}>
@@ -205,45 +207,49 @@ function Overview() {
   return (
     <Page title={text.title}>
       <TrainingSwitch />
-      <TodayCard onStart={setOpen} />
+      {todayKey !== 'core' && (
+        <AreaSection title={farbe.training.today} tone="kraft">
+          <TodayCard onStart={setOpen} />
+        </AreaSection>
+      )}
 
       <SixpackCard planned={type === 'core' && !doneToday} onOpen={() => setOpen('core')} />
 
       <FocusSection onOpen={setOpen} />
 
-      <Section title={text.programs}>
+      <AreaSection title={text.programs} tone="kraft">
         <div class="list panel">
-          <Row icon="target" title={text.push} sub={text.pushSub(phaseName[d.push.phase]!, d.max)} onClick={() => setOpen('push')} />
-          <Row icon="trophy" title={text.maxTest} sub={text.maxTestSub(record)} onClick={() => setOpen('test')} />
-          <Row icon="dumbbell" title={text.body} sub={text.bodySub} onClick={() => setOpen('body')} />
-          <Row icon="bolt" title={text.hiit} sub={text.hiitSub} onClick={() => setOpen('hiit')} />
-          <Row icon="heart" title={text.mobility} sub={text.mobilitySub} onClick={() => setOpen('mobility')} />
+          <Row icon="target" tone="kraft" title={text.push} sub={text.pushSub(phaseName[d.push.phase]!, d.max)} onClick={() => setOpen('push')} />
+          <Row icon="trophy" tone="funken" title={text.maxTest} sub={text.maxTestSub(record)} onClick={() => setOpen('test')} />
+          <Row icon="dumbbell" tone="kraft" title={text.body} sub={text.bodySub} onClick={() => setOpen('body')} />
+          <Row icon="bolt" tone="kraft" title={text.hiit} sub={text.hiitSub} onClick={() => setOpen('hiit')} />
+          <Row icon="heart" tone="neutral" title={text.mobility} sub={text.mobilitySub} onClick={() => setOpen('mobility')} />
         </div>
-      </Section>
+      </AreaSection>
 
-      <Section title={practiceText.suggested}>
+      <AreaSection title={practiceText.suggested} tone="kraft">
         <SuggestedList programs={suggestedPrograms()} onOpen={setProgramId}>
-          <Row icon="flame" title={coach.programs} sub={coach.programsSub(PROGRAMS.length)} to={href('training', { id: 'programme' })} />
+          <Row icon="flame" tone="kraft" title={coach.programs} sub={coach.programsSub(PROGRAMS.length)} to={href('training', { id: 'programme' })} />
         </SuggestedList>
-      </Section>
+      </AreaSection>
 
-      <Section title={v2.tools}>
+      <AreaSection title={v2.tools} tone="kraft">
         <div class="list panel">
-          <Row icon="peak" title={v2.wegTitle} sub={v2.wegSub(record, nextStation)} to={href('weg')} />
-          <Row icon="book" title={text.library} sub={`${text.librarySub} (${text.variants(pushVariants)})`} to={href('uebungen')} />
-          <Row icon="timer" title={text.timer} sub={text.timerSub} to={href('timer')} />
-          <Row icon="calendar" title={planText.title} sub={text.planSub} to={href('plan')} />
-          <Row icon="sparkles" title={wheel.title} sub={wheel.sub} onClick={() => setLucky(true)} />
+          <Row icon="peak" tone="kraft" title={v2.wegTitle} sub={v2.wegSub(record, nextStation)} to={href('weg')} />
+          <Row icon="book" tone="kraft" title={text.library} sub={`${text.librarySub} (${text.variants(pushVariants)})`} to={href('uebungen')} />
+          <Row icon="timer" tone="kraft" title={text.timer} sub={text.timerSub} to={href('timer')} />
+          <Row icon="calendar" tone="neutral" title={planText.title} sub={text.planSub} to={href('plan')} />
+          <Row icon="sparkles" tone="funken" title={wheel.title} sub={wheel.sub} onClick={() => setLucky(true)} />
         </div>
-      </Section>
+      </AreaSection>
 
-      <Section title={text.count}>
+      <AreaSection title={text.count} tone="kraft">
         <div class="list panel">
-          <Row icon="camera" title={text.camera} sub={text.cameraSub} to={href('zaehler', { mode: 'camera' })} />
-          <Row icon="metronome" title={text.tempo} sub={text.tempoSub} to={href('zaehler', { mode: 'tempo' })} />
-          <Row icon="tap" title={text.tap} sub={text.tapSub} to={href('zaehler', { mode: 'tap' })} />
+          <Row icon="camera" tone="kraft" title={text.camera} sub={text.cameraSub} to={href('zaehler', { mode: 'camera' })} />
+          <Row icon="metronome" tone="kraft" title={text.tempo} sub={text.tempoSub} to={href('zaehler', { mode: 'tempo' })} />
+          <Row icon="tap" tone="kraft" title={text.tap} sub={text.tapSub} to={href('zaehler', { mode: 'tap' })} />
         </div>
-      </Section>
+      </AreaSection>
 
       {open && <Preview id={open} onClose={() => setOpen(undefined)} />}
       {programId && <ProgramSheet id={programId} onClose={() => setProgramId(undefined)} />}

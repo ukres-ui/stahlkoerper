@@ -12,8 +12,10 @@ import { sumEntries } from '../../domain/nutrition';
 import { ranks } from '../../i18n/de';
 import { du as text } from '../../i18n/du.de';
 import { duV2 } from '../../i18n/du.v2.de';
+import { farbe } from '../../i18n/farbe.v3.de';
 import { focusName } from '../../i18n/dynamic.de';
 import { num, shortWeekday } from '../../i18n/format';
+import { AreaHead, type Tone } from '../components/Area';
 import { Button, Page } from '../components/base';
 import { IS_BETA } from '../../channel';
 import { beta } from '../../i18n/beta.de';
@@ -25,9 +27,24 @@ import { LevelRing } from '../progress/LevelRing';
 
 const monthName = new Intl.DateTimeFormat('de-DE', { month: 'long' });
 
-function Item({ icon, title, sub, to, trailing }: { icon: IconName; title: string; sub: string; to: string; trailing?: ComponentChildren }) {
+/** One calm line: its symbol sits in a soft disc of the colour of its area (like the rows on Heute). */
+function Item({
+  icon,
+  title,
+  sub,
+  to,
+  trailing,
+  tone = 'neutral',
+}: {
+  icon: IconName;
+  title: string;
+  sub: string;
+  to: string;
+  trailing?: ComponentChildren;
+  tone?: Tone;
+}) {
   return (
-    <li class="du-item">
+    <li class={`du-item tone-${tone}`}>
       <a class="du-main" href={to}>
         <Icon name={icon} size={26} />
         <span class="grow">
@@ -92,7 +109,7 @@ export function DuPage() {
             <span>{duV2.xpTo(d.level.toNext, d.level.level + 1)}</span>
           </span>
         </a>
-        <a class="du-funken" href={href('schmiede')} aria-label={duV2.funkenLabel(d.funken.balance)}>
+        <a class="du-funken tone-funken" href={href('schmiede')} aria-label={duV2.funkenLabel(d.funken.balance)}>
           <Icon name="spark" size={18} />
           <span class="num">{num(d.funken.balance)}</span>
         </a>
@@ -112,25 +129,29 @@ export function DuPage() {
         </Button>
       </section>
 
-      <ul class="du-list">
-        <Item icon="pulse" title={text.progress.title} sub={text.progress.sub} to={href('fortschritt')} />
-        <Item
-          icon="food"
-          title={text.food.title}
-          sub={foodSub}
-          to={href('essen')}
-          trailing={
-            <a class="du-pill" href={href('scanner')} aria-label={duV2.food.barcodeLabel}>
-              <Icon name="barcode" size={18} />
-              {duV2.food.barcode}
-            </a>
-          }
-        />
-        <Item icon="body" title={text.muscles.title} sub={musclesSub} to={href('muskeln')} />
-        <Item icon="peak" title={text.weg.title} sub={wegSub} to={href('weg')} />
-        <Item icon="sparkles" title={text.forge.title} sub={text.forge.sub} to={href('schmiede')} />
-        <Item icon="sliders" title={text.settings.title} sub={text.settings.sub} to={href('einstellungen')} />
-      </ul>
+      <section class="du-areas">
+        <AreaHead>{farbe.du.areas}</AreaHead>
+        <ul class="du-list">
+          <Item icon="pulse" title={text.progress.title} sub={text.progress.sub} to={href('fortschritt')} />
+          <Item
+            icon="food"
+            tone="essen"
+            title={text.food.title}
+            sub={foodSub}
+            to={href('essen')}
+            trailing={
+              <a class="du-pill" href={href('scanner')} aria-label={duV2.food.barcodeLabel}>
+                <Icon name="barcode" size={18} />
+                {duV2.food.barcode}
+              </a>
+            }
+          />
+          <Item icon="body" tone="warm" title={text.muscles.title} sub={musclesSub} to={href('muskeln')} />
+          <Item icon="peak" tone="kraft" title={text.weg.title} sub={wegSub} to={href('weg')} />
+          <Item icon="sparkles" tone="funken" title={text.forge.title} sub={text.forge.sub} to={href('schmiede')} />
+          <Item icon="sliders" title={text.settings.title} sub={text.settings.sub} to={href('einstellungen')} />
+        </ul>
+      </section>
 
       {bilanz && <Story onClose={() => setBilanz(false)} />}
     </Page>

@@ -1,4 +1,7 @@
-/** The balance of the day as thin rings in white steps (outside in: energy, protein, carbs, fat) with a quiet legend. */
+/**
+ * The balance of the day as thin rings (outside in: energy, protein, carbs, fat) with a quiet legend.
+ * Protein is green like its ring on "Heute"; energy, carbs and fat stay white steps, so only one colour stands out.
+ */
 import { appV2 } from '../../i18n/app.v2.de';
 import { num } from '../../i18n/format';
 
@@ -17,6 +20,9 @@ export interface Ring {
 /** Four white steps, from the outside in. */
 const STEPS = [1, 0.7, 0.45, 0.25];
 
+/** The rings that carry a colour of their own (the area colours of tokens.css). */
+const COLOUR: Record<string, string> = { protein: 'var(--c-essen)' };
+
 export function NutritionRings({ rings }: { rings: Ring[] }) {
   const four = rings.length > 3;
   const radii = four ? [68, 54, 40, 26] : [66, 48, 30];
@@ -28,8 +34,9 @@ export function NutritionRings({ rings }: { rings: Ring[] }) {
         <svg viewBox="0 0 160 160" aria-hidden="true">
           {rings.map((r, i) => {
             const ratio = r.goal ? Math.min(1, Math.max(0, r.value / r.goal)) : 0;
+            const colour = COLOUR[r.key];
             return (
-              <g key={r.key} style={{ '--o': STEPS[i] }}>
+              <g key={r.key} class={colour ? 'tinted' : undefined} style={{ '--o': colour ? 1 : STEPS[i], '--c': colour }}>
                 <circle cx="80" cy="80" r={radii[i]} class={`fd-track${r.goal ? '' : ' free'}`} stroke-width={stroke} />
                 <circle
                   cx="80"
@@ -50,7 +57,7 @@ export function NutritionRings({ rings }: { rings: Ring[] }) {
       </div>
       <ul class="fd-legend">
         {rings.map((r, i) => (
-          <li key={r.key} style={{ '--o': STEPS[i] }}>
+          <li key={r.key} class={COLOUR[r.key] ? 'tinted' : undefined} style={{ '--o': COLOUR[r.key] ? 1 : STEPS[i], '--c': COLOUR[r.key] }}>
             <i class="fd-dot" aria-hidden="true" />
             <span class="fd-leg-name">{r.label}</span>
             <b class="fd-leg-val num">{r.text}</b>

@@ -1,13 +1,13 @@
 /**
  * Rank crests as line drawings (Version 2 "Tinte"). One hexagon shield for every rank; what is added around it tells
- * the tier apart by silhouette: chevrons for strength, a second line, a ring, wings, a star. The brightness of the
- * line grows with the tier (white steps), the division shows as up to three dots at the bottom.
+ * the tier apart by silhouette: chevrons for strength, a second line, a ring, wings, a star. The line is drawn in the
+ * violet of the arena (--c-arena) and grows stronger with the tier, the division shows as up to three dots at the bottom.
  */
 import type { JSX } from 'preact';
 import type { Division, TierKey } from '../../domain/arena/ranks';
 
 interface Look {
-  /** Share of the text colour the line is drawn in. */
+  /** How strong the line is drawn, in per cent (the arena colour mixed with the background). */
   level: number;
   chevrons: number;
   inner?: boolean;
@@ -43,8 +43,11 @@ function chevrons(count: number): string {
   }).join('');
 }
 
-/** Brightness of a tier as a share of the text colour (also used to colour rows of the ladder). */
+/** Strength of a tier in per cent (also used to colour rows of the ladder). */
 export const tierLevel = (key: TierKey) => LOOK[key].level;
+
+/** Even the lowest tier stays readable: the arena colour from 60 to 100 per cent. */
+const strength = (level: number) => 60 + level * 0.4;
 
 interface CrestProps {
   tier: TierKey;
@@ -71,7 +74,7 @@ export function RankCrest({ tier, division = 0, size = 96, dim, label, class: ex
     lineHeight: 0,
     width: `${size}px`,
     height: `${Math.round(size * 1.07)}px`,
-    color: `color-mix(in srgb, var(--text) ${look.level}%, var(--bg))`,
+    color: `color-mix(in srgb, var(--c-arena) ${strength(look.level)}%, var(--bg))`,
     opacity: dim ? 0.45 : undefined,
   } as JSX.CSSProperties;
   return (

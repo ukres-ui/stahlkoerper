@@ -61,7 +61,7 @@
   text-align: end;
 }
 
-/* Which muscles are working. */
+/* Which muscles are working: the same flat warm orange as on the figure. */
 .figure-legend {
   display: flex;
   flex-wrap: wrap;
@@ -76,14 +76,14 @@
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-s);
 }
 .figure-dot {
   flex: none;
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--warm-3);
 }
 .figure-dot.idle {
   background: transparent;

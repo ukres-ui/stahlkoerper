@@ -1,0 +1,345 @@
+/* Quests, Version 2: calm cards, one colour per area (kraft, ausdauer, essen, wasser, entdecken), hairlines, thin figures.
+   Colour is only ever a meaning: the area of a quest, how far it is, and gold for what it pays (Funken). */
+
+:where(.qs-card, .qs-series, .qs-segments i) {
+  --q: var(--c-kraft);
+}
+.qs-kraft {
+  --q: var(--c-kraft);
+}
+.qs-ausdauer {
+  --q: var(--c-ausdauer);
+}
+.qs-essen {
+  --q: var(--c-essen);
+}
+.qs-wasser {
+  --q: var(--c-wasser);
+}
+/* No colour of its own yet: Entdecken borrows the violet of the arena. One line to change when --c-entdecken exists. */
+.qs-entdecken {
+  --q: var(--c-entdecken);
+}
+
+/* ---------- The sheet ---------- */
+.qs-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.qs-sum-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+.qs-sum-line b {
+  font-size: 44px;
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.qs-sum-line span {
+  font-size: 22px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  color: var(--muted);
+}
+.qs-sum-line small {
+  margin-left: 2px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.qs-segments {
+  display: flex;
+  gap: 6px;
+}
+.qs-segments i {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--q) 24%, transparent);
+}
+.qs-segments i.on {
+  background: var(--q);
+}
+.qs-note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.qs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Short headings so you always know which block you are in (the same look as on Heute). */
+.qs-head {
+  margin: 4px 0 -6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+/* ---------- A card ---------- */
+.qs-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-height: 44px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: opacity var(--t-quick) var(--ease);
+}
+.qs-card:active {
+  opacity: 0.6;
+}
+.qs-card.main {
+  border-color: color-mix(in srgb, var(--q) 55%, var(--line));
+  background: color-mix(in srgb, var(--q) 8%, var(--surface));
+}
+.qs-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--q);
+  background: color-mix(in srgb, var(--q) 16%, transparent);
+}
+.qs-card.done .qs-mark {
+  color: var(--bg);
+  background: var(--q);
+}
+.qs-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.qs-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.qs-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.qs-card.done .qs-title {
+  color: var(--muted);
+}
+.qs-what {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.qs-trip {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--c-ausdauer);
+}
+.qs-level {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.qs-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.qs-dots i {
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+.qs-dots i.on {
+  border-color: var(--text);
+  background: var(--text);
+}
+.qs-line {
+  display: block;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--q) 24%, transparent);
+  overflow: hidden;
+}
+.qs-line i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--q);
+  transition: width var(--t-slow) var(--ease);
+}
+.qs-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+.qs-count {
+  font-size: 13px;
+  color: var(--muted);
+}
+.qs-reward {
+  display: inline-flex;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.qs-funken {
+  font-weight: 600;
+  color: var(--c-funken);
+}
+
+/* ---------- The weekly series ---------- */
+.qs-series {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  --q: var(--c-funken);
+}
+.qs-series-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.qs-series-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--c-funken);
+  background: color-mix(in srgb, var(--c-funken) 16%, transparent);
+}
+.qs-series-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.qs-stages {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qs-stages li {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+/* The hairline that joins one stage to the next. */
+.qs-stages li + li::before {
+  content: '';
+  position: absolute;
+  top: 15px;
+  right: 50%;
+  width: 100%;
+  height: 1px;
+  background: var(--line-strong);
+}
+.qs-stages li.reached + li.reached::before {
+  background: var(--c-funken);
+}
+.qs-node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 300;
+}
+.qs-stages li.reached .qs-node {
+  border-color: var(--c-funken);
+  background: var(--c-funken);
+  color: var(--bg);
+}
+.qs-stage-name {
+  font-size: 13px;
+  color: var(--muted);
+}
+.qs-stage-pays {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-funken);
+}
+
+/* ---------- The row on Heute: a dot per quest in the colour of its area ---------- */
+.hd-pips i[data-area] {
+  --q: var(--c-kraft);
+  border-color: color-mix(in srgb, var(--q) 78%, transparent);
+}
+.hd-pips i[data-area='ausdauer'] {
+  --q: var(--c-ausdauer);
+}
+.hd-pips i[data-area='essen'] {
+  --q: var(--c-essen);
+}
+.hd-pips i[data-area='wasser'] {
+  --q: var(--c-wasser);
+}
+.hd-pips i[data-area='entdecken'] {
+  --q: var(--c-entdecken);
+}
+.hd-pips i[data-area].on {
+  border-color: var(--q);
+  background: var(--q);
+}
+.hd-pips i[data-main] {
+  width: 10px;
+  height: 10px;
+}
+.hd-pips {
+  align-items: center;
+}
+
+/* ---------- Less movement ---------- */
+html[data-motion='reduced'] .qs-line i,
+html[data-motion='reduced'] .qs-card {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-line i,
+  .qs-card {
+    transition: none;
+  }
+}

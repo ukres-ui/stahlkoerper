@@ -154,7 +154,7 @@ interface DynamicContext {
   timeMs: number;
 }
 
-/** Shader uniforms of the body: palette, glow pulse. */
+/** Shader uniforms of the body: palette, the gentle pulse of working muscles. */
 interface BodyUniforms {
   [name: string]: IUniform;
   uSkin: IUniform<Color>;
@@ -162,18 +162,19 @@ interface BodyUniforms {
   uTrim: IUniform<Color>;
   uShoes: IUniform<Color>;
   uSole: IUniform<Color>;
+  /** The colour of a working muscle (warm orange), flat, no glow. */
   uAccent: IUniform<Color>;
+  /** The faint tint of the whole body in an endurance exercise (the blue of endurance). */
+  uTint: IUniform<Color>;
   uPulse: IUniform<number>;
   uCardio: IUniform<number>;
-  /** How strongly working muscles darken the skin (the light theme has no glow, the muscles turn to ink instead). */
-  uInk: IUniform<number>;
   /** Dark edges on the light theme, so the grey body stands out from white. */
   uEdge: IUniform<number>;
 }
 
 /**
  * Body material: a normal physical material plus (1) the cavity term that shades valleys and ridges
- * of the muscles, (2) shorts and shoes drawn from signed distances, (3) the glow of working muscles.
+ * of the muscles, (2) shorts and shoes drawn from signed distances, (3) working muscles painted in a flat warm colour.
  */
 function patchBodyMaterial(material: MeshStandardMaterial, u: BodyUniforms): void {
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
@@ -194,9 +195,9 @@ uniform vec3 uTrim;
 uniform vec3 uShoes;
 uniform vec3 uSole;
 uniform vec3 uAccent;
+uniform vec3 uTint;
 uniform float uPulse;
 uniform float uCardio;
-uniform float uInk;
 uniform float uEdge;`,
       )
       .replace(
@@ -209,20 +210,24 @@ float stSole = 1.0 - smoothstep(0.016, 0.021, vRestY);
 vec3 stBase = mix(uSkin, mix(uShorts, uTrim, clamp(stTrim, 0.0, 1.0)), stShorts);
 stBase = mix(stBase, mix(uShoes, uSole, stSole), stShoes);
 // Valleys darker, ridges lighter (0.5 is flat): this is what makes the muscles read.
-stBase *= 0.62 + 0.76 * clamp(vGar.z, 0.0, 1.0);
-float stK = vGlow * mix(0.3, 0.12, stShorts) * uInk * (0.85 + 0.3 * uPulse);
-stBase = mix(stBase, uAccent, uCardio * 0.1 * (uInk - 1.0) * (0.5 + 0.5 * uPulse) * (1.0 - max(stShorts, stShoes)));
-diffuseColor.rgb = mix(stBase, uAccent, clamp(stK, 0.0, 0.9));`,
+float stCav = 0.62 + 0.76 * clamp(vGar.z, 0.0, 1.0);
+vec3 stBody = stBase * stCav;
+float stCloth = max(stShorts, stShoes);
+// An endurance exercise tints the whole body a little in the colour of endurance.
+stBody = mix(stBody, uTint * stCav, uCardio * 0.2 * (1.0 - stCloth));
+// A working muscle is painted flat in its warm colour (still shaded by the cavity term, with a very gentle breath), no glow.
+float stWork = smoothstep(0.1, 0.5, vGlow) * (1.0 - 0.6 * stShorts) * (1.0 - stShoes);
+vec3 stWorkColor = uAccent * (0.74 + 0.26 * stCav) * (0.96 + 0.07 * uPulse);
+diffuseColor.rgb = mix(stBody, stWorkColor, clamp(stWork * 0.94, 0.0, 1.0));`,
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-totalEmissiveRadiance += uAccent * (vGlow * (0.12 + 0.42 * uPulse) + uCardio * (0.05 + 0.09 * uPulse) * (1.0 - 0.7 * max(stShorts, stShoes)));
 float stRim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);`,
       )
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb *= 1.0 - uEdge * stRim;');
   };
-  material.customProgramCacheKey = () => 'stahl-body-v3';
+  material.customProgramCacheKey = () => 'stahl-body-v4';
 }
 
 /** Soft round patch for the floor: opaque in the middle, nothing at the edge (white with a fading alpha). */
@@ -274,9 +279,9 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[], bod
     uShoes: { value: new Color() },
     uSole: { value: new Color() },
     uAccent: { value: new Color() },
+    uTint: { value: new Color() },
     uPulse: { value: 0 },
     uCardio: { value: cardio ? 1 : 0 },
-    uInk: { value: 1 },
     uEdge: { value: 0 },
   };
   const bodyMat = track(new MeshStandardMaterial({ roughness: 0.6, metalness: 0.0 }));
@@ -646,8 +651,8 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[], bod
     sole: new Color(),
     work: new Color(),
   };
-  /* Black and white: everything is a grey step of the heat scale, working muscles glow in the accent (white on black).
-     On the light theme the same steps run the other way round: the body is light grey and working muscles turn to ink. */
+  /* The body is black and white: everything is a grey step of the heat scale. Only the working muscles are warm: flat orange
+     (--warm-3), read from the page every time the theme changes. An endurance exercise tints the whole body faintly in the blue of endurance. */
   const setPalette = () => {
     const light = isLight();
     const heat = [0, 1, 2, 3, 4].map((i) => token(`--heat-${i}`, i / 4));
@@ -665,14 +670,14 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[], bod
       colors.shoes.copy(heat[0]!);
       colors.sole.copy(text).lerp(heat[3]!, 0.25);
     }
-    colors.work.copy(token('--accent', light ? 0 : 1));
+    colors.work.copy(token('--warm-3', light ? 0.2 : 0.8));
+    uniforms.uTint.value.copy(token('--c-ausdauer', 0.5));
     uniforms.uSkin.value.copy(colors.skin);
     uniforms.uShorts.value.copy(colors.shorts);
     uniforms.uTrim.value.copy(colors.trim);
     uniforms.uShoes.value.copy(colors.shoes);
     uniforms.uSole.value.copy(colors.sole);
     uniforms.uAccent.value.copy(colors.work);
-    uniforms.uInk.value = light ? 2.3 : 1;
     uniforms.uEdge.value = light ? 0.6 : 0;
     const prop = token('--muted', 0.5);
     propMat.color.copy(prop);

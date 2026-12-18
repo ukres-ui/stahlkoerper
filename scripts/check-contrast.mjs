@@ -3,7 +3,7 @@
 // quieter on purpose, so they print WARN. Run: node scripts/check-contrast.mjs
 import { readFileSync } from 'node:fs';
 
-const css = readFileSync('src/ui/design/tokens.css', 'utf8');
+const css = readFileSync('src/ui/design/tokens.css', 'utf8').replace(/\r\n/g, '\n');
 function theme(selectorStart) {
   const start = css.indexOf(selectorStart);
   const end = css.indexOf('}', start);
@@ -39,6 +39,7 @@ const PAIRS = [
   ['c-wasser', 'bg', 4.5, 'area colour c-wasser as text'],
   ['c-arena', 'bg', 4.5, 'area colour c-arena as text'],
   ['c-funken', 'bg', 4.5, 'area colour c-funken as text'],
+  ['c-entdecken', 'bg', 4.5, 'area colour c-entdecken as text'],
   ['warm-0', 'bg', 3, 'muscle warmth 0 as a shape'],
   ['warm-1', 'bg', 3, 'muscle warmth 1 as a shape'],
   ['warm-2', 'bg', 3, 'muscle warmth 2 as a shape'],

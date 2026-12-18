@@ -1,4 +1,5 @@
-/* Endurance, Version 2 "Tinte": thin lines, big thin figures, three painted pictures, one ink (the text colour).
+/* Endurance, Version 2 "Tinte": thin lines, big thin figures, three painted pictures. The ink is the text colour;
+   blue (--c-ausdauer) marks distance, the way and progress (see the last block, wish of 18.12.2026).
    Prefixes: ad- overview and run choice, tp- "Meine Reise" page, tl- thin line map, ym- year map.
    Colours come from tokens.css only. The map layer (Leaflet) is styled in map.css. */
 
@@ -1139,7 +1140,7 @@
   flex-direction: column;
   gap: 8px;
 }
-.tp-section h2 {
+.tp-section h2:not(.area-h) {
   font-size: 1.25rem;
 }
 
@@ -1515,4 +1516,171 @@
 .trip-credit {
   color: var(--muted);
   font-size: 0.6875rem;
+}
+
+/* ---------- A little colour, by area (wish of 18.12.2026): blue for distance, the way and progress ---------- */
+
+/* Progress lines: a soft blue track, a blue fill (like the rings on Heute). */
+.ad-line,
+.gr-track,
+.tp-meter,
+.trip-meter {
+  background: color-mix(in srgb, var(--c-ausdauer) 24%, transparent);
+}
+.leg-line {
+  background: color-mix(in srgb, var(--c-ausdauer) 30%, transparent);
+}
+.ad-line i,
+.gr-track i,
+.tp-meter i,
+.trip-meter i,
+.leg-line i,
+.next-km-line i {
+  background: var(--c-ausdauer);
+}
+.next-km-line {
+  background: color-mix(in srgb, var(--c-ausdauer) 24%, transparent);
+}
+.gr-ring {
+  border-color: var(--c-ausdauer);
+}
+.goal-road.reached .gr-flag {
+  color: var(--c-ausdauer);
+}
+.day-bars i.on {
+  background: var(--c-ausdauer);
+}
+.split-bar i.best {
+  background: var(--c-ausdauer);
+}
+
+/* The nine weeks of learning to run, and the tour from the sea to the summit. */
+.path-leg.done {
+  stroke: var(--c-ausdauer);
+}
+.station.past .station-disc {
+  fill: var(--c-ausdauer);
+  stroke: var(--c-ausdauer);
+}
+.station.on .station-disc,
+.station-ring {
+  stroke: var(--c-ausdauer);
+}
+.station-ring {
+  opacity: 0.55;
+}
+.pip {
+  stroke: var(--c-ausdauer);
+}
+.pip.done {
+  fill: var(--c-ausdauer);
+}
+.leg-line::before {
+  border-color: var(--c-ausdauer);
+  background: var(--c-ausdauer);
+}
+.leg-line::after {
+  border-color: color-mix(in srgb, var(--c-ausdauer) 55%, transparent);
+}
+.leg-runner {
+  border-color: var(--c-ausdauer);
+}
+.tour li.reached:not(:last-child)::before {
+  background: var(--c-ausdauer);
+}
+.tour li.reached .tour-dot {
+  border-color: var(--c-ausdauer);
+  background: var(--c-ausdauer);
+}
+.tour li.next .tour-dot {
+  border-color: var(--c-ausdauer);
+}
+.tour-here {
+  color: var(--c-ausdauer);
+}
+
+/* "Meine Reise": the stage line, stops and the way on the thin map. */
+.tp-kicker {
+  color: var(--c-ausdauer);
+}
+.tp-stops li.reached::after,
+.tp-stops li.reached + li.reached::before {
+  background: var(--c-ausdauer);
+}
+.tp-stops li.reached .tp-dot {
+  border-color: var(--c-ausdauer);
+  background: var(--c-ausdauer);
+}
+.tp-stops li.next .tp-dot {
+  border-color: var(--c-ausdauer);
+}
+.tp-stops li.next .tp-dot::after {
+  background: var(--c-ausdauer);
+}
+.tp-stops li.next .tp-stop-km {
+  color: var(--c-ausdauer);
+}
+.tl-gone {
+  stroke: var(--c-ausdauer);
+}
+.tl-stop.passed:not(.old) {
+  fill: var(--c-ausdauer);
+  stroke: var(--c-ausdauer);
+}
+.tl-here circle:first-child {
+  stroke: var(--c-ausdauer);
+}
+.tl-here circle:last-child {
+  fill: var(--c-ausdauer);
+}
+.tl-goal path {
+  stroke: var(--c-ausdauer);
+}
+.trip-gain.big {
+  border-color: var(--c-ausdauer);
+}
+/* The same on the street map (the rules of the map itself are in map.css). */
+.rmap.trip-map .rmap-line.solid {
+  stroke: var(--c-ausdauer);
+}
+.rmap .trip-ahead {
+  stroke: var(--c-ausdauer);
+}
+.rmap .trip-you {
+  border-color: var(--c-ausdauer);
+}
+.rmap .trip-you::after,
+.rmap .trip-stop.passed {
+  background: var(--c-ausdauer);
+}
+.rmap .trip-stop {
+  border-color: var(--c-ausdauer);
+}
+
+/* Before and during a run: the chosen kind, a good signal. */
+.ad-pick[aria-pressed='true'] {
+  border-color: var(--c-ausdauer);
+}
+.gps-signal.ready .radar {
+  color: var(--c-essen);
+}
+
+/* A new record is a reward: gold. */
+.records li {
+  border-color: color-mix(in srgb, var(--c-funken) 70%, transparent);
+}
+.records li > svg {
+  flex: none;
+  color: var(--c-funken);
+}
+
+/* The history list: the symbol in a soft disc, the little route in blue. */
+.item-icon.toned .mini-route {
+  padding: 7px;
+}
+.item-icon.toned .mini-route path {
+  stroke: var(--tone, var(--text));
+}
+.learn-head .item-icon {
+  flex: none;
 }

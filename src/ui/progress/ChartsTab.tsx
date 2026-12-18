@@ -1,4 +1,5 @@
-/** All curves: push-ups, forecast, activity, muscles, endurance, body and food. */
+/** All curves: push-ups, forecast, activity, muscles, endurance, body and food. One block per area, each in its own colour. */
+import type { ComponentChildren } from 'preact';
 import { appData, derived, profile } from '../../data/store';
 import { addDays, diffDays, lastDays, weekStart } from '../../domain/dates';
 import { exercise, type Muscle } from '../../domain/exercises';
@@ -7,12 +8,26 @@ import { sumEntries } from '../../domain/nutrition';
 import type { DayKey } from '../../domain/types';
 import { mean, sum } from '../../domain/util';
 import { progress as text, xpReason } from '../../i18n/de';
+import { fortschrittV3 as v3 } from '../../i18n/muskeln.v3.de';
 import { clock, date, dayMonth, fixed, kcal, month, num } from '../../i18n/format';
-import { Chips, Meter, Section } from '../components/base';
+import { Chips, Meter } from '../components/base';
 import { BarChart, LineChart, type Band, type Point } from '../charts/Charts';
 import { Heatmap } from '../charts/Heatmap';
 import { MuscleMap } from '../charts/MuscleMap';
 import { useSession } from '../remember';
+
+/** A block of charts that belong together: a short heading with a dot in the colour of the area (set by the `ar-*` class). */
+function Group({ area, title, children }: { area?: 'kraft' | 'ausdauer' | 'essen'; title: string; children: ComponentChildren }) {
+  return (
+    <section class={`pg-group${area ? ` ar-${area}` : ''}`}>
+      <h2 class="pg-h">
+        <i class="pg-dot" aria-hidden="true" />
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
 
 type Range = '28' | '84' | '365' | 'all';
 const RANGES: Range[] = ['28', '84', '365', 'all'];
@@ -147,31 +162,47 @@ export function ChartsTab() {
   const xpMax = Math.max(1, ...xpBy.values());
 
   return (
-    <div class="stack">
+    <div class="stack pg-groups">
       <Chips label={text.title} scroll options={RANGES.map((r) => ({ value: r, label: text.ranges[r] }))} selected={[range]} onToggle={setRange} />
-      <RecordCurve range={range} />
-      <BarChart
-        title={text.volume}
-        hint={text.chartEmptyHint.volume}
-        bars={volume.map((w) => ({
-          label: dayMonth(w.from),
-          value: w.value,
-          text: num(w.value),
-          mark: deloadWeeks.has(w.from) ? text.deloadMark : undefined,
-        }))}
-      />
-      <Heatmap
-        today={today}
-        values={activity}
-        describe={(day) => text.heatValue(Math.round(minutesByDay.get(day) ?? 0), looseSets.get(day) ?? 0)}
-      />
-      <MuscleMap sets={muscles} />
-      <BarChart title={text.cardioKm} hint={text.chartEmptyHint.cardio} tone="steel" bars={km.map((w) => ({ label: dayMonth(w.from), value: w.value, text: `${fixed(w.value, 1)} km` }))} />
-      <BarChart title={text.cardioMin} hint={text.chartEmptyHint.cardio} tone="steel" bars={minutes.map((w) => ({ label: dayMonth(w.from), value: w.value, text: `${num(w.value)} min` }))} />
-      <LineChart title={text.paceTrend} hint={text.chartEmptyHint.pace} tone="steel" fromZero={false} points={pacePoints} format={(v) => clock(v * 60)} />
-      <LineChart title={`${text.weight} (${text.weightTrend})`} hint={text.chartEmptyHint.weight} tone="steel" fromZero={false} points={weightPoints} format={(v) => num(v)} />
+      <Group area="kraft" title={v3.groups.strength}>
+        <RecordCurve range={range} />
+        <BarChart
+          title={text.volume}
+          hint={text.chartEmptyHint.volume}
+          bars={volume.map((w) => ({
+            label: dayMonth(w.from),
+            value: w.value,
+            text: num(w.value),
+            mark: deloadWeeks.has(w.from) ? text.deloadMark : undefined,
+          }))}
+        />
+        <LineChart title={text.quality} hint={text.chartEmptyHint.quality} points={quality} />
+      </Group>
+      <Group area="kraft" title={v3.groups.days}>
+        <Heatmap
+          today={today}
+          values={activity}
+          describe={(day) => text.heatValue(Math.round(minutesByDay.get(day) ?? 0), looseSets.get(day) ?? 0)}
+        />
+      </Group>
+      <Group title={v3.groups.muscles}>
+        <MuscleMap sets={muscles} />
+        <p class="pg-warm-key" aria-hidden="true">
+          <span>{v3.mapKey.less}</span>
+          <i />
+          <span>{v3.mapKey.more}</span>
+        </p>
+      </Group>
+      <Group area="ausdauer" title={v3.groups.endurance}>
+        <BarChart title={text.cardioKm} hint={text.chartEmptyHint.cardio} tone="steel" bars={km.map((w) => ({ label: dayMonth(w.from), value: w.value, text: `${fixed(w.value, 1)} km` }))} />
+        <BarChart title={text.cardioMin} hint={text.chartEmptyHint.cardio} tone="steel" bars={minutes.map((w) => ({ label: dayMonth(w.from), value: w.value, text: `${num(w.value)} min` }))} />
+        <LineChart title={text.paceTrend} hint={text.chartEmptyHint.pace} tone="steel" fromZero={false} points={pacePoints} format={(v) => clock(v * 60)} />
+      </Group>
+      <Group title={v3.groups.body}>
+        <LineChart title={`${text.weight} (${text.weightTrend})`} hint={text.chartEmptyHint.weight} tone="steel" fromZero={false} points={weightPoints} format={(v) => num(v)} />
+      </Group>
       {p.foodEnabled && (
-        <>
+        <Group area="essen" title={v3.groups.food}>
           <BarChart
             title={text.kcal}
             hint={text.chartEmptyHint.food}
@@ -184,25 +215,25 @@ export function ChartsTab() {
             goal={d.goals.proteinG}
             bars={foodDays.map((f) => ({ label: dayMonth(f.day), value: f.total.protein, text: `${num(f.total.protein)} g` }))}
           />
-        </>
+        </Group>
       )}
-      <LineChart title={text.quality} hint={text.chartEmptyHint.quality} points={quality} />
       {xpBy.size > 0 && (
-        <Section title={text.xpSources}>
+        <Group title={v3.groups.xp}>
           <div class="panel stack-s">
+            <h3>{text.xpSources}</h3>
             {[...xpBy]
               .sort((a, b) => b[1] - a[1])
               .map(([reason, amount]) => (
                 <div key={reason}>
                   <p class="small row between">
                     <span>{xpReason[reason as keyof typeof xpReason]}</span>
-                    <span class="num muted">{num(amount)} XP</span>
+                    <span class="num pg-xp">{num(amount)} XP</span>
                   </p>
                   <Meter value={amount} max={xpMax} tone="accent" label={`${xpReason[reason as keyof typeof xpReason]}: ${num(amount)} XP`} />
                 </div>
               ))}
           </div>
-        </Section>
+        </Group>
       )}
     </div>
   );
