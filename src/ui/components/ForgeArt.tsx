@@ -1,17 +1,17 @@
 /**
- * Pictures of the Schmiede (Version 2 "Tinte"): the pieces on the shelves and the calm stage that shows the look
- * being tried on. Line symbols and small shapes in the text colour; only the colour swatches of the things that are
- * sold (app colour, flame) keep their own colour, and they get it from shop.css, not from here.
+ * Pictures of the Schmiede (Version 2 "Tinte"): small pieces for the grid and the big try-on of the sheet. Line symbols and
+ * small shapes in the text colour; only the colour swatches of the things that are sold (app colour, flame) keep their own
+ * colour, and they get it from shop.css (`data-ac`, `data-fl`), not from here.
  */
-import type { JSX } from 'preact';
-import type { ShopSlot } from '../../domain/types';
-import { appV2 } from '../../i18n/app.v2.de';
+import { benchOf, type Bench } from '../../domain/shop-collection';
+import { itemById } from '../../domain/shop';
+import { shopV3 as text } from '../../i18n/shop.v3.de';
 import { Icon, type IconName } from '../design/icons';
 
-export type Bench = ShopSlot | 'shield';
+export type { Bench };
 
 /** "accent-steel" is the swatch "steel", "default" stays "default". */
-const swatch = (id: string) => (id === 'default' ? 'default' : id.slice(id.indexOf('-') + 1));
+export const swatch = (id: string) => (id === 'default' ? 'default' : id.slice(id.indexOf('-') + 1));
 
 type Shape = 'flake' | 'dot' | 'star' | 'heart';
 const CONFETTI: Record<string, Shape> = {
@@ -27,13 +27,48 @@ const SOUND_ICON: Record<string, IconName> = {
   'sound-soft': 'moon',
   'sound-forge': 'volume',
 };
+/** Titles are told apart by a small symbol; the name stands under it. */
+const TITLE_ICON: Record<string, IconName> = {
+  'title-smith': 'dumbbell',
+  'title-ironfist': 'shield',
+  'title-unstoppable': 'bolt',
+  'title-legend': 'trophy',
+  'title-rookie': 'person',
+  'title-grinder': 'repeat',
+  'title-steelbody': 'body',
+  'title-machine': 'timer',
+  'title-master': 'sparkles',
+  'title-myth': 'star',
+};
+export const BENCH_ICON: Record<Bench, IconName> = {
+  shield: 'shield',
+  accent: 'sun',
+  flame: 'flame',
+  confetti: 'sparkles',
+  title: 'medal',
+  sound: 'volume',
+};
 
 const STAR = 'M0-6l1.800 3.600 4 .6-2.900 2.800.7 4L0 3.100-3.600 5l.7-4-2.900-2.800 4-.6z';
 const HEART = 'M0 5C-8-1-6-6-2.500-6-1-6 0-4.500 0-3.500 0-4.500 1-6 2.500-6 6-6 8-1 0 5z';
 /** Quiet steps of the text colour instead of a colour per piece. */
 const SHADE = [1, 0.65, 0.4, 0.8];
 
-function Bit({ shape, x, y, r = 0, s = 1, shade }: { shape: Shape; x: number; y: number; r?: number; s?: number; shade: number }) {
+function Bit({
+  shape,
+  x,
+  y,
+  r = 0,
+  s = 1,
+  shade,
+}: {
+  shape: Shape;
+  x: number;
+  y: number;
+  r?: number;
+  s?: number;
+  shade: number;
+}) {
   const t = `translate(${x} ${y}) rotate(${r}) scale(${s})`;
   if (shape === 'dot') return <circle transform={t} r="3.2" fill="currentColor" opacity={shade} />;
   if (shape === 'star') return <path transform={t} d={STAR} fill="currentColor" opacity={shade} />;
@@ -58,96 +93,105 @@ export function ConfettiBits({ id, spread = 1, count = 9 }: { id: string; spread
   return (
     <>
       {BITS.slice(0, count).map(([x, y, r, s], i) => (
-        <g key={i} class="bit" style={{ '--i': i } as JSX.CSSProperties}>
-          <Bit shape={shape} shade={SHADE[i % SHADE.length]!} x={x * spread} y={y * spread} r={r} s={s * (spread > 1 ? 1.5 : 1)} />
+        <g key={i}>
+          <Bit
+            shape={shape}
+            shade={SHADE[i % SHADE.length]!}
+            x={x * spread}
+            y={y * spread}
+            r={r}
+            s={s * (spread > 1 ? 1.5 : 1)}
+          />
         </g>
       ))}
     </>
   );
 }
 
-/** One piece as it stands on a shelf. */
-export function PieceArt({ id, bench, title }: { id: string; bench: Bench; title?: string }) {
-  if (bench === 'accent') return <span class="piece-art sw" data-ac={swatch(id)} aria-hidden="true" />;
+/** One thing as it stands in the grid, in the collection and in the recipes. */
+export function ItemArt({ id, size = 'm' }: { id: string; size?: 's' | 'm' }) {
+  const item = itemById(id);
+  const bench = item ? benchOf(item) : 'shield';
+  const small = size === 's';
+  if (bench === 'accent')
+    return <span class={`item-art sw${small ? ' s' : ''}`} data-ac={swatch(id)} aria-hidden="true" />;
   if (bench === 'flame') {
     return (
-      <span class="piece-art sw-flame" data-fl={swatch(id)} aria-hidden="true">
-        <Icon name="flame" size={36} />
+      <span class="item-art sw-flame" data-fl={swatch(id)} aria-hidden="true">
+        <Icon name="flame" size={small ? 26 : 36} filled />
       </span>
     );
   }
   if (bench === 'confetti') {
     return (
-      <svg viewBox="-34 -28 68 56" class="piece-art" aria-hidden="true">
+      <svg viewBox="-34 -28 68 56" class={`item-art bits${small ? ' s' : ''}`} aria-hidden="true">
         <ConfettiBits id={id} spread={1} count={7} />
       </svg>
     );
   }
   if (bench === 'title') {
     return (
-      <span class="piece-art title-plate" aria-hidden="true">
-        {title ?? '–'}
+      <span class="item-art" aria-hidden="true">
+        <Icon name={TITLE_ICON[id] ?? 'medal'} size={small ? 24 : 32} />
       </span>
     );
   }
   return (
-    <span class="piece-art" aria-hidden="true">
-      <Icon name={bench === 'sound' ? (SOUND_ICON[id] ?? 'volume') : 'shield'} size={34} />
+    <span class="item-art" aria-hidden="true">
+      <Icon name={bench === 'sound' ? (SOUND_ICON[id] ?? 'volume') : 'shield'} size={small ? 24 : 34} />
     </span>
   );
 }
 
-export interface StageLook {
-  accent: string;
-  flame: string;
-  confetti: string;
-  sound: string;
-  title?: string;
-  noTitle: string;
-  shields: number;
-  shieldSlots: number;
-}
-
-/**
- * The stage: a quiet preview of what is being tried on. The app colour shows as a swatch with a sample button, the flame in
- * its colour, the confetti as a few shapes, the title as a line of text, the sound as a symbol, the shields as a row.
- */
-export function ForgeScene({ look, focus }: { look: StageLook; focus: Bench }) {
+/** The big try-on of the sheet: the thing at a size where you can judge it. */
+export function Preview({
+  id,
+  name,
+  shields = 0,
+  shieldSlots = 3,
+}: {
+  id: string;
+  name: string;
+  shields?: number;
+  shieldSlots?: number;
+}) {
+  const item = itemById(id);
+  const bench = item ? benchOf(item) : 'shield';
   return (
-    <div class="forge-scene" data-focus={focus} aria-hidden="true">
-      {focus === 'accent' && (
-        <div class="fs-accent" data-ac={swatch(look.accent)}>
-          <span class="fs-ring sw" />
-          <span class="fs-sample">
-            <span class="fs-pill">{appV2.shop.sample}</span>
-            <i class="fs-line">
+    <div class="preview" data-bench={bench} aria-hidden="true">
+      {bench === 'accent' && (
+        <div class="pv-accent" data-ac={swatch(id)}>
+          <span class="pv-ring sw" />
+          <span class="pv-sample">
+            <span class="pv-pill">{text.sheet.sample}</span>
+            <i class="pv-line">
               <b />
             </i>
           </span>
         </div>
       )}
-      {focus === 'flame' && (
-        <span class="fs-flame sw-flame" data-fl={swatch(look.flame)}>
-          <Icon name="flame" size={84} />
+      {bench === 'flame' && (
+        <span class="pv-flame sw-flame" data-fl={swatch(id)}>
+          <Icon name="flame" size={88} filled />
         </span>
       )}
-      {focus === 'confetti' && (
-        <svg class="fs-bits" viewBox="-62 -42 124 84">
-          <ConfettiBits id={look.confetti} spread={1.8} />
+      {bench === 'confetti' && (
+        <svg class="pv-bits" viewBox="-62 -42 124 84">
+          <ConfettiBits id={id} spread={1.8} />
         </svg>
       )}
-      {focus === 'title' && <p class={`fs-title${look.title ? '' : ' none'}`}>{look.title ?? look.noTitle}</p>}
-      {focus === 'sound' && (
-        <span class="fs-sound">
-          <Icon name={SOUND_ICON[look.sound] ?? 'volume'} size={72} />
+      {bench === 'title' && <p class="pv-title">{name}</p>}
+      {bench === 'sound' && (
+        <span class="pv-sound">
+          <Icon name={SOUND_ICON[id] ?? 'volume'} size={72} />
         </span>
       )}
-      {focus === 'shield' && (
-        <ul class="fs-shields">
-          {Array.from({ length: look.shieldSlots }, (_, i) => (
-            <li key={i} class={i < look.shields ? 'held' : ''}>
-              <Icon name="shield" size={52} />
-              <span>{i < look.shields ? appV2.shop.shieldHeld : appV2.shop.shieldEmpty}</span>
+      {bench === 'shield' && (
+        <ul class="pv-shields">
+          {Array.from({ length: shieldSlots }, (_, i) => (
+            <li key={i} class={i < shields ? 'held' : ''}>
+              <Icon name="shield" size={52} filled={i < shields} />
+              <span>{i < shields ? text.sheet.heldShield : text.sheet.emptyShield}</span>
             </li>
           ))}
         </ul>
@@ -156,19 +200,6 @@ export function ForgeScene({ look, focus }: { look: StageLook; focus: Bench }) {
   );
 }
 
-const BENCH_ICON: Record<Bench, IconName> = {
-  shield: 'shield',
-  accent: 'target',
-  flame: 'flame',
-  confetti: 'sparkles',
-  title: 'medal',
-  sound: 'volume',
-};
-
 export function BenchIcon({ bench, size = 24 }: { bench: Bench; size?: number }) {
   return <Icon name={BENCH_ICON[bench]} size={size} />;
-}
-
-export function LockGlyph({ size = 14 }: { size?: number }) {
-  return <Icon name="lock" size={size} />;
 }

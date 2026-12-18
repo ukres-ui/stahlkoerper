@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { num } from '../../i18n/format';
 import { Icon } from '../design/icons';
 
-const calm = () => document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = () =>
+  document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * The symbol of the Funken: the line symbol "spark" (a small four-pointed star), the same everywhere and in the text colour.
@@ -16,7 +17,17 @@ const calm = () => document.documentElement.dataset.motion === 'reduced' || matc
 export function GlutCoin({ size = 28, class: extra }: { size?: number; class?: string }) {
   const cls = `glut-coin${extra ? ` ${extra}` : ''}`;
   if (size < 96) return <Icon name="spark" size={size} class={cls} />;
-  return <img class={cls} src={`${import.meta.env.BASE_URL}art/funke.webp`} width={size} height={size} alt="" aria-hidden="true" draggable={false} />;
+  return (
+    <img
+      class={cls}
+      src={`${import.meta.env.BASE_URL}art/funke.webp`}
+      width={size}
+      height={size}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+    />
+  );
 }
 
 /** Counts from the last shown value to the new one and reports the direction of the change. */
@@ -88,65 +99,5 @@ export function FunkenCounter({ value, size = 28, label, onClick, class: extra, 
     <span class={cls} style={style} role="img" aria-label={label}>
       {body}
     </span>
-  );
-}
-
-/** Heat steps of the flame level: one notch per tier, lit up to the current one. */
-export function HeatPips({ level, steps = 6 }: { level: number; steps?: number }) {
-  return (
-    <span class="heat-pips" aria-hidden="true">
-      {Array.from({ length: steps }, (_, i) => (
-        <i key={i} class={i <= level ? 'on' : ''} style={{ '--i': i } as JSX.CSSProperties} />
-      ))}
-    </span>
-  );
-}
-
-interface PurseProps {
-  balance: number;
-  href: string;
-  /** Flame level: index, name and multiplier text. */
-  tier: { index: number; name: string; mult: string };
-  /** Something the balance is enough for, shown as an invitation. */
-  hint?: string;
-  hintLabel?: string;
-  label: string;
-  go: string;
-}
-
-/** Home screen: the balance as a slim forged strip that leads into the Schmiede. No bar, Funken are money, not progress. */
-export function FunkenPurse({ balance, href, tier, hint, hintLabel, label, go }: PurseProps) {
-  return (
-    <a class={`funken-purse${hint ? ' ready' : ''}`} href={href} aria-label={label}>
-      <FunkenCounter value={balance} size={34} remember="home" />
-      <span class="purse-mid">
-        {hint ? (
-          <>
-            <span class="purse-tier">{hintLabel}</span>
-            <span class="purse-hint">{hint}</span>
-          </>
-        ) : (
-          <>
-            <span class="purse-tier">
-              {tier.name} <b>{tier.mult}</b>
-            </span>
-            <HeatPips level={tier.index} />
-          </>
-        )}
-      </span>
-      <span class="purse-go">
-        <AnvilGlyph size={22} />
-        <span>{go}</span>
-      </span>
-    </a>
-  );
-}
-
-/** Small anvil, the sign of the Schmiede. */
-export function AnvilGlyph({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M2 6.500h4.500V5.500H21v3c-3.200.3-5.200 1.600-6 4.200V15h2.500v3.500h-11V15H9v-2.300C8.300 9.800 5.800 8.500 2 8.300z" />
-    </svg>
   );
 }

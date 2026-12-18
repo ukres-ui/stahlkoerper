@@ -1,6 +1,6 @@
 @import './forge.css';
 
-/* The looks the Schmiede sells and a few small movements (Version 2 "Tinte"). The Schmiede itself and the Funken live in forge.css. */
+/* The looks the Schmiede sells and a few small movements (Version 2 "Tinte"). The Schmiede page itself and the Funken live in forge.css. */
 
 /* ==========================================================================================================
    COLOURS OF THE THINGS THAT ARE SOLD. This is the one place where fixed colours are allowed: the app colours and
@@ -18,6 +18,11 @@
   --sw-flame-green: #4fe08a;
   --sw-flame-violet: #b48cff;
   --sw-flame-white: #f4f8ff;
+  --sw-coral: #ff7766;
+  --sw-lime: #b8e63e;
+  --sw-ice: #8fe0f0;
+  --sw-flame-gold: #ffc23d;
+  --sw-flame-ice: #8fe0f0;
   --sw-deep-mix: var(--bg);
 }
 :root[data-theme='light'] {
@@ -30,7 +35,23 @@
   --sw-flame-green: #12805a;
   --sw-flame-violet: #6d3fe0;
   --sw-flame-white: #3d4a5c;
+  --sw-coral: #c43a28;
+  --sw-lime: #4d7c00;
+  --sw-ice: #0a6f86;
+  --sw-flame-gold: #946000;
+  --sw-flame-ice: #0a6f86;
   --sw-deep-mix: var(--text);
+}
+
+/* Things the Schmiede forges are real mixtures of the two colours they are made from. The mixes are written once and
+   follow the light or dark value of their parts (a custom property is resolved where it is used, on the root). */
+:root {
+  --sw-indigo: color-mix(in srgb, var(--sw-steel) 50%, var(--sw-violet));
+  --sw-spring: color-mix(in srgb, var(--sw-mint) 50%, var(--sw-lime));
+  --sw-berry: color-mix(in srgb, var(--sw-coral) 50%, var(--sw-rose));
+  --sw-sunrise: color-mix(in srgb, var(--sw-gold) 50%, var(--sw-coral));
+  --sw-flame-aurora: color-mix(in srgb, var(--sw-flame-blue) 50%, var(--sw-flame-green));
+  --sw-flame-royal: color-mix(in srgb, var(--sw-flame-violet) 50%, var(--sw-flame-gold));
 }
 
 /* ---- The colour of the app, once it is bought and worn ---- */
@@ -39,6 +60,13 @@
 :root[data-accent='violet'][data-theme] { --accent: var(--sw-violet); }
 :root[data-accent='rose'][data-theme] { --accent: var(--sw-rose); }
 :root[data-accent='gold'][data-theme] { --accent: var(--sw-gold); }
+:root[data-accent='coral'][data-theme] { --accent: var(--sw-coral); }
+:root[data-accent='lime'][data-theme] { --accent: var(--sw-lime); }
+:root[data-accent='ice'][data-theme] { --accent: var(--sw-ice); }
+:root[data-accent='indigo'][data-theme] { --accent: var(--sw-indigo); }
+:root[data-accent='spring'][data-theme] { --accent: var(--sw-spring); }
+:root[data-accent='berry'][data-theme] { --accent: var(--sw-berry); }
+:root[data-accent='sunrise'][data-theme] { --accent: var(--sw-sunrise); }
 :root[data-accent][data-theme] {
   --accent-hot: color-mix(in srgb, var(--accent) 72%, var(--text));
   --accent-deep: color-mix(in srgb, var(--accent) 75%, var(--sw-deep-mix));
@@ -50,9 +78,19 @@
 :root[data-flame='green'] { --flame: var(--sw-flame-green); }
 :root[data-flame='violet'] { --flame: var(--sw-flame-violet); }
 :root[data-flame='white'] { --flame: var(--sw-flame-white); }
+:root[data-flame='gold'] { --flame: var(--sw-flame-gold); }
+:root[data-flame='ice'] { --flame: var(--sw-flame-ice); }
+:root[data-flame='aurora'] { --flame: var(--sw-flame-aurora); }
+:root[data-flame='royal'] { --flame: var(--sw-flame-royal); }
+/* The streak flame on Heute (the chip and the sheet that opens from it) wears the colour that was bought. */
 :root[data-flame] .streak.lit,
-:root[data-flame] .flame {
+:root[data-flame] .flame,
+:root[data-flame] .hd-streak svg,
+:root[data-flame] .hd-sheet-flame svg {
   color: var(--flame);
+}
+:root[data-flame] .hd-streak.lit {
+  border-color: var(--flame);
 }
 
 /* ---- Swatches in the Schmiede: the value is read by .sw (a round field) and .sw-flame (a line flame) ---- */
@@ -63,10 +101,21 @@
 [data-ac='violet'] { --pv: var(--sw-violet); }
 [data-ac='rose'] { --pv: var(--sw-rose); }
 [data-ac='gold'] { --pv: var(--sw-gold); }
+[data-ac='coral'] { --pv: var(--sw-coral); }
+[data-ac='lime'] { --pv: var(--sw-lime); }
+[data-ac='ice'] { --pv: var(--sw-ice); }
+[data-ac='indigo'] { --pv: var(--sw-indigo); }
+[data-ac='spring'] { --pv: var(--sw-spring); }
+[data-ac='berry'] { --pv: var(--sw-berry); }
+[data-ac='sunrise'] { --pv: var(--sw-sunrise); }
 [data-fl='blue'] { --pv: var(--sw-flame-blue); }
 [data-fl='green'] { --pv: var(--sw-flame-green); }
 [data-fl='violet'] { --pv: var(--sw-flame-violet); }
 [data-fl='white'] { --pv: var(--sw-flame-white); }
+[data-fl='gold'] { --pv: var(--sw-flame-gold); }
+[data-fl='ice'] { --pv: var(--sw-flame-ice); }
+[data-fl='aurora'] { --pv: var(--sw-flame-aurora); }
+[data-fl='royal'] { --pv: var(--sw-flame-royal); }
 .sw {
   background: var(--pv, var(--text));
 }
@@ -95,30 +144,6 @@
   0% { transform: scale(1); }
   30% { transform: scale(1.22) translateY(-3px); }
   100% { transform: scale(1); }
-}
-/* The piece that was just paid for hops once off its card and sends out a thin ring. */
-.piece.bought .piece-art {
-  animation: piece-bought 720ms var(--ease-impact);
-}
-@keyframes piece-bought {
-  35% {
-    translate: 0 -8px;
-    scale: 1.15;
-  }
-}
-.piece.bought::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 14px;
-  width: 52px;
-  height: 52px;
-  margin-left: -26px;
-  border-radius: 50%;
-  border: 1px solid var(--text);
-  opacity: 0;
-  pointer-events: none;
-  animation: ring-out 800ms 80ms var(--ease-out);
 }
 /* The icon of the active tab hops once when the tab is chosen. */
 .tabbar a[aria-current='page'] svg {

@@ -60,8 +60,17 @@ export interface ShopItem {
   /** Items without a slot are consumables (the shield). */
   slot?: ShopSlot;
   price: number;
+  /**
+   * Recipe of the Schmiede: ids of things that must already be owned before this one can be forged. The ingredients are
+   * kept, only the price is paid. A forged thing is stored like any purchase (a log line with its own id).
+   */
+  requires?: readonly string[];
 }
 
+/**
+ * Everything the Schmiede knows. The first 21 entries are the shop of the first version: their ids and prices must never
+ * change, because the balance is computed from the prices of the stored purchases (simulate:shop keeps a frozen table).
+ */
 export const ITEMS: readonly ShopItem[] = [
   { id: 'shield', price: 60 },
   { id: 'accent-steel', slot: 'accent', price: 120 },
@@ -84,6 +93,25 @@ export const ITEMS: readonly ShopItem[] = [
   { id: 'sound-arcade', slot: 'sound', price: 150 },
   { id: 'sound-soft', slot: 'sound', price: 150 },
   { id: 'sound-forge', slot: 'sound', price: 200 },
+  // New in Version 2: more to choose from ...
+  { id: 'accent-coral', slot: 'accent', price: 120 },
+  { id: 'accent-lime', slot: 'accent', price: 120 },
+  { id: 'accent-ice', slot: 'accent', price: 120 },
+  { id: 'flame-gold', slot: 'flame', price: 250 },
+  { id: 'flame-ice', slot: 'flame', price: 200 },
+  { id: 'title-rookie', slot: 'title', price: 50 },
+  { id: 'title-grinder', slot: 'title', price: 120 },
+  { id: 'title-steelbody', slot: 'title', price: 250 },
+  { id: 'title-machine', slot: 'title', price: 450 },
+  // ... and things that only the Schmiede makes, from two things you already own (colours are real mixtures).
+  { id: 'accent-indigo', slot: 'accent', price: 80, requires: ['accent-steel', 'accent-violet'] },
+  { id: 'accent-spring', slot: 'accent', price: 80, requires: ['accent-mint', 'accent-lime'] },
+  { id: 'accent-berry', slot: 'accent', price: 80, requires: ['accent-coral', 'accent-rose'] },
+  { id: 'accent-sunrise', slot: 'accent', price: 100, requires: ['accent-gold', 'accent-coral'] },
+  { id: 'flame-aurora', slot: 'flame', price: 120, requires: ['flame-blue', 'flame-green'] },
+  { id: 'flame-royal', slot: 'flame', price: 150, requires: ['flame-violet', 'flame-gold'] },
+  { id: 'title-master', slot: 'title', price: 150, requires: ['title-smith', 'title-ironfist'] },
+  { id: 'title-myth', slot: 'title', price: 300, requires: ['title-unstoppable', 'title-legend'] },
 ];
 
 export const DEFAULT_EQUIPPED: Record<ShopSlot, string> = {
@@ -129,7 +157,15 @@ export function computeFunken(
   // Opened loot chests (domain/loot.ts) pay on top; they are not part of `byDay`, which stands for training itself.
   earned += milestoneBonus + Math.max(0, Math.round(extra)) + openedFunken(log);
   const spent = log.reduce((sum, e) => sum + (itemById(e.id)?.price ?? 0), 0);
-  return { earned, spent, balance: Math.max(0, earned - spent), byDay, milestoneBonus, tier: tierFor(currentStreak), next: nextTier(currentStreak) };
+  return {
+    earned,
+    spent,
+    balance: Math.max(0, earned - spent),
+    byDay,
+    milestoneBonus,
+    tier: tierFor(currentStreak),
+    next: nextTier(currentStreak),
+  };
 }
 
 /** Shields bought per day, as the streak calculation wants them. */
@@ -141,7 +177,8 @@ export function boughtShieldsByDay(log: readonly ShopEntry[]): Map<DayKey, numbe
 }
 
 /** Everything bought, plus the titles found in loot chests. */
-export const ownedIds = (shop: ShopState | undefined) => new Set([...(shop?.log ?? []).map((e) => e.id), ...openedTitles(shop?.log ?? [])]);
+export const ownedIds = (shop: ShopState | undefined) =>
+  new Set([...(shop?.log ?? []).map((e) => e.id), ...openedTitles(shop?.log ?? [])]);
 
 /** The equipped item of a slot, falling back to the default when it is not owned (after a restore, say). */
 export function equippedId(shop: ShopState | undefined, slot: ShopSlot): string {
@@ -150,12 +187,15 @@ export function equippedId(shop: ShopState | undefined, slot: ShopSlot): string 
   return ownedIds(shop).has(id) ? id : 'default';
 }
 
-export type BuyResult = 'ok' | 'poor' | 'owned' | 'maxShields' | 'unknown';
+/** `locked`: a forged thing whose ingredients are not owned yet. */
+export type BuyResult = 'ok' | 'poor' | 'owned' | 'maxShields' | 'unknown' | 'locked';
 
 export function canBuy(shop: ShopState | undefined, id: string, balance: number, shieldsHeld: number): BuyResult {
   const item = itemById(id);
   if (!item) return 'unknown';
-  if (item.slot && ownedIds(shop).has(id)) return 'owned';
+  const owned = ownedIds(shop);
+  if (item.slot && owned.has(id)) return 'owned';
+  if (item.requires?.some((part) => !owned.has(part))) return 'locked';
   if (!item.slot && shieldsHeld >= MAX_SHIELDS_HELD) return 'maxShields';
   return balance >= item.price ? 'ok' : 'poor';
 }
@@ -209,12 +249,13 @@ export function computeWeekStreak(
   return result;
 }
 
-/** The most valuable look the balance is enough for and that is not owned yet (shields are no look). */
+/** The most valuable look the balance is enough for and that is not owned yet (shields are no look, forged things need their ingredients). */
 export function bestAffordable(shop: ShopState | undefined, balance: number): ShopItem | undefined {
   const owned = ownedIds(shop);
   let best: ShopItem | undefined;
   for (const item of ITEMS) {
     if (!item.slot || owned.has(item.id) || item.price > balance) continue;
+    if (item.requires?.some((part) => !owned.has(part))) continue;
     if (!best || item.price > best.price) best = item;
   }
   return best;

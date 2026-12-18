@@ -1,0 +1,243 @@
+/** Texts of the new Schmiede and Shop (Version 2). The older keys in shop.de.ts stay for the pages that still use them. */
+import type { ShopSlot } from '../domain/types';
+
+type Bench = ShopSlot | 'shield';
+
+const names: Record<string, string> = {
+  shield: 'Serien-Schild',
+  'accent-steel': 'Stahlblau',
+  'accent-mint': 'Minze',
+  'accent-violet': 'Violett',
+  'accent-rose': 'Rose',
+  'accent-gold': 'Gold',
+  'accent-coral': 'Koralle',
+  'accent-lime': 'Limette',
+  'accent-ice': 'Eis',
+  'accent-indigo': 'Indigo',
+  'accent-spring': 'Frühling',
+  'accent-berry': 'Beere',
+  'accent-sunrise': 'Sonnen\u00ADaufgang',
+  'flame-blue': 'Blaue Flamme',
+  'flame-green': 'Grüne Flamme',
+  'flame-violet': 'Violette Flamme',
+  'flame-white': 'Weiße Flamme',
+  'flame-gold': 'Goldene Flamme',
+  'flame-ice': 'Eisflamme',
+  'flame-aurora': 'Polarlicht',
+  'flame-royal': 'Königsglut',
+  'confetti-sparks': 'Funkenregen',
+  'confetti-stars': 'Sterne',
+  'confetti-hearts': 'Herzen',
+  'confetti-gold': 'Goldregen',
+  'sound-arcade': 'Arcade',
+  'sound-soft': 'Sanft',
+  'sound-forge': 'Schmiede',
+  'title-smith': 'Schmied',
+  'title-ironfist': 'Eiserne Faust',
+  'title-unstoppable': 'Unauf\u00ADhaltsam',
+  'title-legend': 'Legende',
+  'title-rookie': 'Frischling',
+  'title-grinder': 'Durchzieher',
+  'title-steelbody': 'Stahlkörper',
+  'title-machine': 'Maschine',
+  'title-master': 'Schmiede\u00ADmeister',
+  'title-myth': 'Mythos',
+};
+
+/** One line per thing; empty when the hint of its kind says it all. Forged things get a line made from their ingredients. */
+const notes: Record<string, string> = {
+  shield: 'Rettet einen verpassten Trainingstag, damit deine Serie nicht reißt.',
+  'confetti-sparks': 'Runde Punkte statt Striche.',
+  'confetti-stars': 'Kleine Sterne regnen über den Rekord.',
+  'confetti-hearts': 'Herzen für alles, was du schaffst.',
+  'confetti-gold': 'Lange, dünne Streifen.',
+  'sound-arcade': 'Helle Piepser wie im Spielautomaten.',
+  'sound-soft': 'Weiche, leise Töne.',
+  'sound-forge': 'Tiefe Töne wie Hammer auf Stahl.',
+  'title-smith': 'Für alle, die gern etwas aufbauen.',
+  'title-ironfist': 'Für harte Sätze.',
+  'title-unstoppable': 'Für lange Serien.',
+  'title-legend': 'Das Beste kommt zum Schluss.',
+  'title-rookie': 'Jeder fängt mal an.',
+  'title-grinder': 'Auch an schlechten Tagen.',
+  'title-steelbody': 'Wie die App, wie du.',
+  'title-machine': 'Satz für Satz, ohne Pause.',
+};
+
+export const shopV3 = {
+  title: 'Schmiede',
+  names,
+  notes,
+  defaultName: 'Standard',
+  noTitle: 'Noch kein Titel',
+
+  tabs: { label: 'Bereiche', shop: 'Shop', forge: 'Schmiede', collection: 'Sammlung' },
+
+  /** Names of the kinds of things. */
+  bench: {
+    accent: 'Farbe',
+    flame: 'Flamme',
+    confetti: 'Konfetti',
+    sound: 'Klang',
+    title: 'Titel',
+    shield: 'Schutz',
+  } satisfies Record<Bench, string>,
+  benchPlural: {
+    accent: 'Farben',
+    flame: 'Flammen',
+    confetti: 'Konfetti',
+    sound: 'Klänge',
+    title: 'Titel',
+    shield: 'Schilde',
+  } satisfies Record<Bench, string>,
+  benchHint: {
+    accent: 'Färbt Knöpfe und Hervorhebungen in der ganzen App.',
+    flame: 'So brennt deine Serie oben auf Heute.',
+    confetti: 'So feiert die App Rekorde und Level.',
+    sound: 'Die Töne bei Wiederholungen und Erfolgen.',
+    title: 'Dein Titel steht auf deiner Karte in der Sammlung.',
+    shield: 'Rettet einen verpassten Trainingstag. Du kannst bis zu 3 haben.',
+  } satisfies Record<Bench, string>,
+  benchLabel: 'Art der Dinge',
+
+  account: {
+    label: 'Deine Funken',
+    purse: (n: number) => `Du hast ${n} Funken`,
+    earn: 'So verdienst du sie',
+    tier: (name: string, mult: string) => `${name}, ${mult} Funken`,
+    streak: (n: number) => (n === 0 ? 'Noch keine Serie' : n === 1 ? '1 Tag Serie' : `${n} Tage Serie`),
+    toNext: (days: number, name: string) => (days === 1 ? `Noch 1 Tag bis ${name}` : `Noch ${days} Tage bis ${name}`),
+    top: 'Höchste Stufe erreicht',
+    heatLabel: 'Flammenstufen',
+  },
+
+  earn: {
+    title: 'So kommst du an Funken',
+    waysTitle: 'Wege',
+    ways: [
+      { icon: 'dumbbell', title: 'Training', text: 'Alles, was XP bringt, bringt auch Funken: etwa einen pro 8 XP.' },
+      {
+        icon: 'flame',
+        title: 'Serie',
+        text: 'Je länger deine Serie, desto mehr zählt dasselbe Training, bis zum Doppelten.',
+      },
+      { icon: 'trophy', title: 'Meilensteine', text: (days: string) => `Einmaliger Bonus bei ${days} Tagen Serie.` },
+      { icon: 'arena', title: 'Arena', text: 'Kämpfe, neue Ränge, besiegte Gegner und die Wochenliga zahlen auch.' },
+    ] as const,
+    tiersTitle: 'Flammenstufen',
+    tierRow: (days: number, mult: string) => (days === 0 ? `von Anfang an, ${mult}` : `ab ${days} Tagen, ${mult}`),
+    weekTitle: 'Wochenserie',
+    weekLine: (weeks: number, done: number, target: number) =>
+      `${weeks === 1 ? '1 Woche' : `${weeks} Wochen`} in Folge, diese Woche ${done} von ${target} Tagen`,
+    weekHint:
+      'Eine Woche zählt, wenn du so oft trainierst, wie du geplant hast (2 bis 3 Tage). Urlaub bricht sie nicht ab.',
+    ledger: (earned: string, spent: string) => `${earned} verdient, ${spent} ausgegeben`,
+    bonus: (n: number) => `${n} davon aus Meilensteinen`,
+    close: 'Verstanden',
+  },
+  tiers: { ember: 'Glut', flame: 'Flamme', fire: 'Feuer', blaze: 'Lohe', whitehot: 'Weiß\u00ADglut', forge: 'Esse' },
+
+  goal: {
+    kickerWish: 'Dein Ziel',
+    kickerNext: 'Als Nächstes erreichbar',
+    kickerReady: 'Das kannst du dir leisten',
+    missing: (n: number) => `Noch ${n} Funken`,
+    pace: (days: number) =>
+      days === 1
+        ? 'bei deinem Tempo etwa 1 Tag'
+        : days > 60
+          ? 'bei deinem Tempo noch eine Weile'
+          : `bei deinem Tempo etwa ${days} Tage`,
+    enough: 'Reicht schon, tipp zum Ansehen',
+    blocked: (names: string) => `Dafür brauchst du erst: ${names}`,
+    allDone: 'Alles gesammelt',
+    allDoneText: 'Du hast jeden Look. Wenn neue kommen, siehst du sie hier.',
+    set: 'Als Ziel merken',
+    clear: 'Ziel entfernen',
+    setDone: (name: string) => `Ziel: ${name}`,
+    cleared: 'Ziel entfernt',
+  },
+
+  looks: { title: 'Looks', hint: 'Was du anlegst, siehst du sofort.' },
+  useful: {
+    title: 'Nützliches',
+    held: (n: number, max: number) => `${n} von ${max} da`,
+    full: (max: number) => `Voll: ${max} von ${max}`,
+  },
+  chests: {
+    title: 'Beute',
+    waiting: (n: number) => (n === 1 ? '1 Truhe wartet auf dich' : `${n} Truhen warten auf dich`),
+  },
+
+  state: {
+    worn: 'Angelegt',
+    owned: 'Gehört dir',
+    fresh: 'Neu',
+    locked: 'Gesperrt',
+    full: 'Voll',
+    wished: 'Dein Ziel',
+  },
+
+  sheet: {
+    try: 'Anprobe',
+    buy: 'Kaufen',
+    forge: 'Schmieden',
+    wear: 'Anlegen',
+    unwear: 'Ablegen',
+    worn: 'Angelegt',
+    sample: 'Beispiel',
+    listen: 'Anhören',
+    probe: 'Ausprobieren',
+    have: (n: number) => `Du hast ${n} Funken`,
+    short: (n: number) => `Dir fehlen noch ${n} Funken`,
+    lockedBy: (names: string) => `Zum Schmieden fehlt dir: ${names}`,
+    recipe: 'Rezept',
+    recipeLine: (a: string, b: string) => `${a} + ${b}`,
+    keepNote: 'Deine Zutaten bleiben dir.',
+    forgeNote: 'Gibt es nur in der Schmiede.',
+    shieldHeld: (n: number, max: number) => `Du hast ${n} von ${max} Schilden.`,
+    shieldFull: (max: number) => `Voll: mehr als ${max} Schilde gleichzeitig gehen nicht.`,
+    bought: (name: string) => `${name} gekauft`,
+    forged: (name: string) => `${name} geschmiedet`,
+    wornToast: (name: string) => `${name} angelegt`,
+    unwornToast: (name: string) => `${name} abgelegt`,
+    mixed: (a: string, b: string) => `Gemischt aus ${a} und ${b}.`,
+    joined: (a: string, b: string) => `Zusammengeschmiedet aus ${a} und ${b}.`,
+    noFunds: 'Dafür reichen die Funken noch nicht.',
+    maxShields: 'Mehr als 3 Schilde gleichzeitig geht nicht.',
+    noIngredients: 'Dir fehlen noch Zutaten.',
+    error: 'Das hat nicht geklappt. Versuch es noch einmal.',
+    heldShield: 'Schild da',
+    emptyShield: 'Platz frei',
+    yourName: 'Du',
+  },
+
+  forge: {
+    voice: 'Zwei Dinge rein, ein neues raus.',
+    title: 'Rezepte',
+    intro:
+      'Hier entstehen Dinge, die es im Shop nicht gibt. Du brauchst zwei Zutaten, die du schon hast, und ein paar Funken.',
+    keep: 'Deine Zutaten bleiben dir. Bezahlt werden nur die Funken fürs Schmieden.',
+    ready: 'Bereit',
+    poor: (n: number) => `Noch ${n} Funken`,
+    lockedLine: (names: string) => `Dir fehlt: ${names}`,
+    done: 'Geschmiedet',
+    count: (done: number, total: number) => `${done} von ${total} geschmiedet`,
+    forgeFor: (name: string, price: number) => `${name} schmieden für ${price} Funken`,
+    mix: 'Mischung',
+    empty: 'Noch keine Rezepte.',
+  },
+
+  collection: {
+    card: 'Deine Karte',
+    level: (n: number) => `Level ${n}`,
+    wornTitle: 'Das trägst du gerade',
+    wornHint: 'Tipp auf eine Zeile, um etwas anderes anzulegen.',
+    shelfTitle: 'Deine Sammlung',
+    total: (owned: number, total: number) => `${owned} von ${total}`,
+    totalLabel: 'Looks gesammelt',
+    of: (owned: number, total: number) => `${owned} von ${total}`,
+    missingThing: 'Noch nicht gefunden',
+    complete: 'Komplett',
+  },
+};
