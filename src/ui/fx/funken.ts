@@ -1,4 +1,5 @@
-/** Funken in flight: glowing dots that travel from one place to another, for paying and for being paid. */
+/** Funken in flight: small quiet dots that travel from one place to another, for paying and for being paid. */
+import '../design/story.css';
 
 const calm = () => document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -23,8 +24,8 @@ export function flyFunken(from: Spot, to: Spot, count = 10): Promise<void> {
   const base = Math.min(620, 360 + travel * 0.5);
   for (let i = 0; i < count; i++) {
     const dot = document.createElement('span');
-    dot.className = 'funke-fly';
-    const size = 5 + Math.random() * 5;
+    dot.className = 'fx-fly';
+    const size = 4 + Math.random() * 3;
     dot.style.cssText = `left:${a.x - size / 2}px;top:${a.y - size / 2}px;width:${size}px;height:${size}px`;
     document.body.appendChild(dot);
     const dx = b.x - a.x + (Math.random() - 0.5) * 26;

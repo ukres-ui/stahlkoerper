@@ -155,7 +155,7 @@ export function ScannerPage() {
     <main class="fullscreen scanner">
       <header class="page-head">
         <IconButton icon="close" label={common.close} onClick={leave} />
-        <h1 class="grow">{text.title}</h1>
+        <h1 class="grow pg-title">{text.title}</h1>
         {torchWorks && scanning && (
           <IconButton
             icon="bolt"
@@ -257,7 +257,7 @@ export function ScannerPage() {
 
         {state.kind === 'found' && (
           <div class="center-body enter">
-            <Icon name="check" size={56} class="good impact" />
+            <Icon name="check" size={56} class="impact" />
             <p class="lead">{state.item.name}</p>
             <Button block icon="barcode" onClick={again}>
               {text.again}

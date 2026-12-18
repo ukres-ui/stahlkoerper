@@ -10,8 +10,8 @@ import { trips } from './trip-store';
 function Gain({ trip, group, added }: { trip: Trip; group: TripGroup; added: number }) {
   const before = tripProgress(appData.value.cardio, trip, group).done;
   const after = Math.min(trip.metres, before + added);
-  const stops = useMemo(() => tripStops(trip), [trip.startedAt, trip.metres]);
-  // The bar starts where he was and then moves on.
+  const stops = useMemo(() => tripStops(trip), [trip.startedAt, trip.metres, trip.line]);
+  // The line starts where he was and then moves on.
   const [shown, setShown] = useState(Math.min(trip.metres, before));
   useEffect(() => {
     const timer = setTimeout(() => setShown(after), 450);

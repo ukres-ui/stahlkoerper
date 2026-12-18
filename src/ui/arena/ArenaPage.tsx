@@ -1,4 +1,4 @@
-/** The arena: hall (hub) and its rooms, chosen by `#/arena?view=…`. */
+/** The arena (Version 2 "Tinte"): hall (hub) and its rooms, chosen by `#/arena?view=…`. */
 import '../design/arena.css';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
@@ -41,7 +41,7 @@ export function ArenaPage() {
   }, [view, id]);
   const room = VIEWS[view] ?? VIEWS['']!;
   return (
-    <main class="ar-page" key={`${view}-${id}`}>
+    <main class="page ar-page enter" key={`${view}-${id}`}>
       {room()}
     </main>
   );

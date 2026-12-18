@@ -1,0 +1,253 @@
+/* First start (Version 2 "Tinte"): one idea per screen, a huge thin number, a white pill. Colours: tokens only. */
+
+.ob {
+  position: relative;
+  min-height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: calc(var(--safe-top) + var(--sp-2)) calc(var(--safe-right) + 22px) calc(var(--safe-bottom) + var(--sp-4)) calc(var(--safe-left) + 22px);
+}
+
+/* Progress: six hairline pieces, the ones behind you stay lit a little. */
+.ob-head {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  min-height: 48px;
+}
+.ob-steps {
+  display: flex;
+  gap: 6px;
+}
+.ob-steps li {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  transition: background var(--t-slow) var(--ease);
+}
+.ob-steps li.past {
+  background: color-mix(in srgb, var(--text) 45%, transparent);
+}
+.ob-steps li.on {
+  background: var(--text);
+}
+
+.ob-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding-block: var(--sp-2);
+}
+.ob-body > p {
+  max-width: none;
+}
+.ob-kicker {
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--muted);
+  margin-bottom: calc(-1 * var(--sp-2));
+}
+.ob-h {
+  font-size: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+.ob-center {
+  text-align: center;
+  align-self: center;
+}
+.ob-lead {
+  font-size: var(--fs-m);
+}
+
+/* Welcome: wordmark, the hundred, the line, three quiet promises. */
+.ob-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.ob-brand .ob-kicker {
+  margin: 0;
+}
+.ob-brand h1 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.ob-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.ob-big {
+  font-size: clamp(5.5rem, 28vw, 7.5rem);
+  font-weight: 200;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  margin-left: -0.04em;
+}
+.ob-goal {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.ob-welcome {
+  font-size: var(--fs-m);
+  line-height: 1.3;
+  color: var(--muted);
+}
+.ob-promises {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ob-promises li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  min-height: 28px;
+  font-size: var(--fs-s);
+  line-height: 1.4;
+}
+.ob-promises svg {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+/* The number of push-ups: huge and thin, steps with round hairline buttons. */
+.ob-stepper {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--sp-3);
+  transition: opacity var(--t-base) var(--ease);
+}
+.ob-stepper.dimmed {
+  opacity: 0.3;
+}
+.ob-stepper .stepper {
+  gap: var(--sp-2);
+}
+.ob-stepper .stepper button {
+  width: 56px;
+  height: 56px;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+}
+.ob-stepper .stepper input {
+  width: 2.7ch;
+  min-width: 0;
+  font-size: clamp(6rem, 32vw, 9rem);
+  font-weight: 200;
+  letter-spacing: -0.05em;
+  border-bottom: 0;
+}
+.ob-body .chip.wide {
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+}
+
+/* Training days: seven pills in a row. */
+.ob-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.ob-days button {
+  min-height: 56px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--line-strong);
+  font-weight: 600;
+  transition:
+    background var(--t-quick) var(--ease),
+    color var(--t-quick) var(--ease);
+}
+.ob-days button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.ob-warn {
+  min-height: 1.4em;
+  color: var(--muted);
+}
+
+/* Equipment: pills that wrap. */
+.ob-gear {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.ob-gear button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--sp-3) 0 var(--sp-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-chip);
+  font-size: var(--fs-s);
+  font-weight: 500;
+  text-align: left;
+  transition:
+    background var(--t-quick) var(--ease),
+    color var(--t-quick) var(--ease);
+}
+.ob-gear button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+/* The last screen. */
+.ob-done {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--text);
+  border-radius: 50%;
+}
+
+/* Under the pill. */
+.ob-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.ob-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 6px;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.ob-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--sp-1);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-height: 700px) {
+  .ob-big {
+    font-size: 6rem;
+  }
+}

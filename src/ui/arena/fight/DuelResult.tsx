@@ -8,6 +8,7 @@ import { num } from '../../../i18n/format';
 import { sounds } from '../../../services/audio';
 import { haptics } from '../../../services/haptics';
 import { Button } from '../../components/base';
+import { Icon } from '../../design/icons';
 import { confetti } from '../../fx/confetti';
 import { Crest, Face } from './art';
 import { clockText } from './duel-session';
@@ -90,7 +91,6 @@ export function DuelResult({ result, me, opp, rating, funken, titles, notes, che
     <main class={`fullscreen af-result ${result.outcome}`}>
       <div class="af-result-scroll">
         <header class="af-result-head">
-          <i class="af-result-rays" aria-hidden="true" />
           <h1>{headline(result)}</h1>
           <p>{reasonText(result, opp.name)}</p>
         </header>
@@ -106,7 +106,7 @@ export function DuelResult({ result, me, opp, rating, funken, titles, notes, che
         {rating && bar && (
           <section class="af-rating">
             <div class="af-rating-crest">
-              <Crest step={stepAt(rating.stepAfter)} />
+              <Crest step={stepAt(rating.stepAfter)} size={64} />
             </div>
             <div class="af-rating-body">
               <p class="af-rating-rank">
@@ -129,12 +129,13 @@ export function DuelResult({ result, me, opp, rating, funken, titles, notes, che
         <ul class="af-rewards">
           {funken > 0 && (
             <li class="af-reward-funken">
-              <i aria-hidden="true" />
+              <Icon name="spark" size={18} />
               {text.result.funken(funken)}
             </li>
           )}
           {titles.map((t) => (
             <li key={t} class="af-reward-title">
+              <Icon name="medal" size={18} />
               {text.result.title(t)}
             </li>
           ))}
@@ -148,7 +149,7 @@ export function DuelResult({ result, me, opp, rating, funken, titles, notes, che
       </div>
 
       <div class="af-result-actions">
-        <Button variant="primary" big block icon="repeat" onClick={onAgain}>
+        <Button variant="primary" block icon="repeat" onClick={onAgain}>
           {text.again}
         </Button>
         <Button variant="ghost" block onClick={onArena}>
@@ -165,7 +166,7 @@ function ScoreSide({ fighter, score, bravo, side, winner }: { fighter: Fighter; 
   const shown = useCountTo(0, score, true, 800);
   return (
     <div class={`af-score-side ${side}${winner ? ' winner' : ''}`}>
-      <Face src={fighter.image} name={fighter.name} color={fighter.color} initials={fighter.initials} side={side} />
+      <Face src={fighter.image} name={fighter.name} initials={fighter.initials} side={side} />
       <span class="af-score-name">
         <span class="ellipsis">{fighter.me ? text.you : fighter.name}</span>
         {fighter.kind === 'bot' && !fighter.me && <i class="af-bot">{botBadge}</i>}

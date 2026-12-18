@@ -10,8 +10,8 @@ import { arenaStory } from '../../i18n/arena-story.de';
 import { arenaUi as text } from '../../i18n/arena.de';
 import { Button } from '../components/base';
 import { toast } from '../components/overlay';
-import { RankCrest, tierColor } from './Crest';
-import { ArenaTop, css } from './parts';
+import { RankCrest } from './Crest';
+import { ArenaTop } from './parts';
 
 type Problem = keyof typeof text.name.problems;
 
@@ -65,16 +65,16 @@ export function NameView() {
   };
 
   return (
-    <div class="ar-profile" style={css({ '--metal': tierColor(step.tier.key) })}>
+    <>
       <ArenaTop title={text.nav.name} />
-      <div class="ar-plate-preview">
-        <RankCrest tier={step.tier.key} division={step.division} size={76} shine />
+      <section class="panel ar-plate-preview">
+        <RankCrest tier={step.tier.key} division={step.division} size={64} />
         <span>
           <strong class={tidy ? '' : 'empty'}>{tidy || text.name.placeholder}</strong>
-          <span>{title ?? step.label}</span>
+          <span class="voice">{title ?? step.label}</span>
         </span>
-      </div>
-      <p class="ar-lead">{text.name.lead}</p>
+      </section>
+      <p class="voice ar-lead">{text.name.lead}</p>
 
       <form class="ar-name-form" onSubmit={save}>
         <label for="ar-nick">{text.name.label}</label>
@@ -94,11 +94,11 @@ export function NameView() {
         <p id="ar-nick-note" class={`small ${problem ? 'bad' : 'muted'}`} aria-live="polite">
           {problem ? text.name.problems[problem] : text.name.rules}
         </p>
-        <Button type="submit" variant="primary" big block disabled={busy || !tidy || !changed || !!problem}>
+        <Button type="submit" variant="primary" block disabled={busy || !tidy || !changed || !!problem}>
           {busy ? text.name.checking : text.name.save}
         </Button>
       </form>
       <p class="ar-fine">{text.name.once}</p>
-    </div>
+    </>
   );
 }

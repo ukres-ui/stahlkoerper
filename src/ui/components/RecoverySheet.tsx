@@ -8,6 +8,7 @@ import { textFile } from '../../services/share';
 import { saveFiles } from '../share/save';
 import { Banner, Button, Field, Switch } from './base';
 import { Sheet, toast } from './overlay';
+import '../design/settings.css';
 
 export function RecoveryKeyView({ keyText, onDone }: { keyText: string; onDone: () => void }) {
   const [kept, setKept] = useState(false);
@@ -21,9 +22,9 @@ export function RecoveryKeyView({ keyText, onDone }: { keyText: string; onDone: 
   };
   return (
     <div class="stack-s">
-      <p class="small muted">{text.intro}</p>
+      <p class="ac-note">{text.intro}</p>
       <p class="small">{text.yourKey}</p>
-      <code class="recovery-key" aria-label={text.yourKey}>
+      <code class="ac-key" aria-label={text.yourKey}>
         {keyText}
       </code>
       <Banner tone="warn">{text.writeDown}</Banner>
@@ -38,7 +39,6 @@ export function RecoveryKeyView({ keyText, onDone }: { keyText: string; onDone: 
       <Switch label={text.saved} checked={kept} onChange={setKept} />
       <Button
         variant="primary"
-        big
         block
         disabled={!kept}
         onClick={() => {
@@ -78,8 +78,8 @@ export function RecoverySheet({ name, hasKey, onClose }: { name: string; hasKey:
         <RecoveryKeyView keyText={key} onDone={onClose} />
       ) : (
         <form class="stack-s" onSubmit={(e) => void submit(e)} autocomplete="off">
-          <p class="small muted">{text.intro}</p>
-          {hasKey && <p class="small muted">{text.replaceHint}</p>}
+          <p class="ac-note">{text.intro}</p>
+          {hasKey && <p class="ac-note">{text.replaceHint}</p>}
           <Field label={text.askCode}>
             <input
               class="input"
@@ -93,7 +93,7 @@ export function RecoverySheet({ name, hasKey, onClose }: { name: string; hasKey:
             />
           </Field>
           {error && <Banner tone="bad">{error}</Banner>}
-          <Button variant="primary" big block type="submit" disabled={busy || !code.trim()}>
+          <Button variant="primary" block type="submit" disabled={busy || !code.trim()}>
             {busy ? accountText.working : hasKey ? text.replace : text.make}
           </Button>
         </form>

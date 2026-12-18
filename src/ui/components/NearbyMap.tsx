@@ -26,9 +26,10 @@ export function NearbyMap({ height = 280 }: { height?: number }) {
 
   if (!on && !routes.length) {
     return (
-      <div class="nearby-ask" style={{ backgroundImage: `linear-gradient(rgb(10 14 20 / 0.05), rgb(10 14 20 / 0.9)), url(${import.meta.env.BASE_URL}art/story-road.webp)` }}>
+      <div class="panel nearby-ask">
+        <Icon name="map" size={28} />
         <b>{text.nearbyTitle}</b>
-        <span>{text.nearbyHint}</span>
+        <span class="small muted">{text.nearbyHint}</span>
         <Button small variant="primary" icon="map" onClick={() => setOn(true)}>
           {text.nearbyShow}
         </Button>

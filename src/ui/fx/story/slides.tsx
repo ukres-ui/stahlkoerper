@@ -1,6 +1,7 @@
 /**
- * The chapters of the Stahl-Bilanz. A chapter is only built when there is data of its own. All figures come from the
- * same selectors the other screens use, so the story never disagrees with them.
+ * The chapters of the Stahl-Bilanz (Version 2, "Tinte"). A chapter is only built when there is data of its own. All figures come
+ * from the same selectors the other screens use, so the story never disagrees with them. Every chapter is the same
+ * picture: a line of narrator voice, one huge thin number, a few quiet lines. Black or white, grey steps, no painted backgrounds.
  */
 import type { ComponentChildren, JSX } from 'preact';
 import { arenaCampaign, arenaCampaignRows, arenaRank, arenaStanding } from '../../../data/arena';
@@ -28,55 +29,76 @@ import {
 } from '../../../domain/story';
 import { badge as badgeText, common, ranks } from '../../../i18n/de';
 import { exerciseName, muscleName } from '../../../i18n/exercises.de';
+import { feiern } from '../../../i18n/feiern.v2.de';
 import { clock, date, duration, km as kmText, longDay, month, num, shortMonth } from '../../../i18n/format';
 import { story as text } from '../../../i18n/story.de';
 import { navigate } from '../../../app/router';
 import { RankCrest } from '../../arena/Crest';
 import { MuscleMap } from '../../charts/MuscleMap';
+import { trips } from '../../cardio/trip-store';
+import { YearMap, yearSummary } from '../../cardio/YearMap';
 import { BadgeArt } from '../../components/BadgeArt';
 import { Button, CountUp, Meter } from '../../components/base';
 import { Climb } from '../../components/Climb';
-import { GlutCoin } from '../../components/Funken';
 import { Icon, type IconName } from '../../design/icons';
 import type { StoryCard } from '../../share/card';
 import '../../design/arena.css';
-import { Flame, HEIGHT_ART, MassThing, Ring, Track } from './art';
+import '../../design/cardio.css';
+import '../../design/map.css';
+import '../../design/story.css';
+import { HEIGHT_ART, MassThing, Ring, Track } from './art';
 import { Athlete } from './Athlete';
 import { CardPreview } from './CardPreview';
 
-export type Picture = 'story-fire' | 'story-road' | 'story-peak' | 'arena' | 'forge';
-
 export interface SlideDef {
   id: string;
-  tone: 'ember' | 'steel' | 'gold';
-  /** Background picture in public/art. */
-  art?: Picture;
   /** How long the chapter stays before the story moves on. */
   ms?: number;
+  /** A badge or a success sound when the chapter appears. */
   sound?: 'badge' | 'success';
   render: () => ComponentChildren;
 }
 
 const times = (value: number) => num(value, value < 10 ? 1 : 0);
-/** A hold to the second: "45 s" or "1:55 min", so it never looks as if a mark was reached that was not. */
-const held = (seconds: number) => (seconds < 90 ? duration(seconds) : `${clock(seconds)} min`);
+/** A hold to the second: "45" with "Sekunden", or "1:55" with "Minuten", so it never looks as if a mark was reached that was not. */
+const heldParts = (seconds: number): [string, string] =>
+  seconds < 90 ? [num(Math.round(seconds)), 'Sekunden'] : [clock(seconds), seconds >= 3600 ? 'Stunden' : 'Minuten'];
 const delay = (ms: number) => ({ animationDelay: `${ms}ms` });
+const css = (vars: Record<string, string | number>) => vars as unknown as JSX.CSSProperties;
 
 function Slide({ head, children, class: extra }: { head: ComponentChildren; children: ComponentChildren; class?: string }) {
   return (
     <div class={`bz-slide${extra ? ` ${extra}` : ''}`}>
-      <h2 class="bz-head">{head}</h2>
+      <h2 class="voice bz-kicker">{head}</h2>
       {children}
     </div>
   );
 }
 
-function Mega({ value, digits = 0, unit }: { value: number; digits?: number; unit?: string }) {
+/** The hero: a huge thin number, sized so that it always fits the width (`max` is the biggest size in px). */
+function Mega({ value, digits = 0, unit, suffix, max }: { value: number; digits?: number; unit?: string; suffix?: string; max?: number }) {
+  // A short unit (kg, m, km) sits behind the number and takes a bit of its width.
+  const width = num(value, digits).length + (suffix ? Math.ceil(suffix.length * 0.4) + 0.3 : 0);
   return (
-    <b class="bz-mega">
-      <CountUp value={value} digits={digits} duration={1500} />
-      {unit && <small> {unit}</small>}
-    </b>
+    <div class="bz-hero">
+      <b class="display bz-mega" style={css({ '--n': width, ...(max ? { '--max': `${max}px` } : {}) })}>
+        <CountUp value={value} digits={digits} duration={1500} />
+        {suffix && <small>{suffix}</small>}
+      </b>
+      {unit && <span class="bz-unit">{unit}</span>}
+    </div>
+  );
+}
+
+/** The hero for a value that is already written out, such as a time. */
+function MegaText({ value, unit }: { value: string; unit?: string }) {
+  return (
+    <div class="bz-hero">
+      <b class="display bz-mega num" style={css({ '--n': value.length })}>
+        {value}
+      </b>
+      {unit && <span class="bz-unit">{unit}</span>}
+    </div>
   );
 }
 
@@ -98,7 +120,7 @@ function Pile({ id, count }: { id: string; count: number }) {
   const shown = Math.min(12, full);
   const part = full < 12 && count - full >= 0.2 ? count - full : 0;
   const total = shown + (part ? 1 : 0);
-  const [cols, width] = total === 1 ? [1, 250] : total <= 4 ? [2, 142] : total <= 9 ? [3, 100] : [4, 76];
+  const [cols, width] = total === 1 ? [1, 230] : total <= 4 ? [2, 132] : total <= 9 ? [3, 94] : [4, 72];
   return (
     <div class="bz-pile" aria-hidden="true">
       <div class="bz-pile-grid" style={{ maxWidth: cols! * width! + (cols! - 1) * 8 }}>
@@ -128,8 +150,8 @@ function HeightScene({ metres }: { metres: number }) {
   const tall = 190;
   const ground = 224;
   const sy = tall / 100;
-  const sx = Math.min(sy, 190 / art.w);
-  const cx = 208;
+  const sx = Math.min(sy, 170 / art.w);
+  const cx = 226;
   const top = ground - tall;
   const mine = ground - Math.max(8, tall * Math.min(1, metres / goal.size));
   return (
@@ -141,10 +163,10 @@ function HeightScene({ metres }: { metres: number }) {
       <text class="goal-name" x={cx} y={top - 12} text-anchor="middle">
         {text.height.name(goal.id)}, {num(goal.size)} m
       </text>
-      <rect class="rail" x="30" y={mine} width="14" height={ground - mine} rx="5" />
-      <g class="mark" style={{ '--rise': `${ground - mine}px` } as JSX.CSSProperties}>
+      <rect class="rail" x="34" y={mine} width="6" height={ground - mine} rx="3" />
+      <g class="mark" style={css({ '--rise': `${ground - mine}px` })}>
         <line x1="37" x2="300" y1={mine} y2={mine} />
-        <circle cx="37" cy={mine} r="9" />
+        <circle cx="37" cy={mine} r="7" />
         <text x="54" y={mine - 9}>
           {text.height.you}: {num(Math.round(metres))} m
         </text>
@@ -205,28 +227,23 @@ function teaser({ close }: StoryActions): SlideDef[] {
   return [
     {
       id: 'cold',
-      tone: 'steel',
-      art: 'story-fire',
       render: () => (
         <div class="bz-slide">
-          <div class="bz-cold">
-            <Flame size={120} />
-          </div>
+          <Icon name="flame" size={112} class="bz-thin bz-cold" />
           <h2 class="bz-title">{text.empty.head}</h2>
-          <p class="bz-lead">{text.empty.text}</p>
+          <p class="voice bz-line">{text.empty.text}</p>
           <p class="bz-foot">{text.hint}</p>
         </div>
       ),
     },
     {
       id: 'soon',
-      tone: 'ember',
       render: () => (
         <Slide head={text.empty.soon}>
           <ul class="bz-soon">
             {items.map(([icon, label], i) => (
               <li key={icon} style={delay(150 + i * 110)}>
-                <Icon name={icon} size={26} />
+                <Icon name={icon} size={24} />
                 <span>{label}</span>
               </li>
             ))}
@@ -273,16 +290,11 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
   const days = stats.trainingDays.size;
   slides.push({
     id: 'intro',
-    tone: 'ember',
-    art: 'story-fire',
     render: () => (
       <div class="bz-slide bz-intro">
         <h2 class="bz-title">{text.title}</h2>
-        <p class="bz-lead">{text.intro.head(person.name.trim())}</p>
-        <Mega value={days} />
-        <p class="bz-lead">
-          {text.intro.days(days)} {first && text.intro.since(date(first))}
-        </p>
+        <p class="voice bz-kicker">{text.intro.head(person.name.trim())}</p>
+        <Mega value={days} unit={`${text.intro.days(days)}${first ? ` ${text.intro.since(date(first))}` : ''}`} />
         <p class="bz-foot">{text.hint}</p>
       </div>
     ),
@@ -293,8 +305,6 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
     const usual = favouriteExercise(pushSets)?.id ?? 'pushup_std';
     slides.push({
       id: 'reps',
-      tone: 'ember',
-      art: 'forge',
       render: () => (
         <Slide head={text.reps.head}>
           <div class="bz-scene">
@@ -314,12 +324,11 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
     const mass = biggestFit(kg, MASSES);
     slides.push({
       id: 'mass',
-      tone: 'steel',
       ms: 7500,
       render: () => (
         <Slide head={text.mass.head}>
           {mass && <Pile id={mass.id} count={mass.times} />}
-          {kg >= 1000 ? <Mega value={kg / 1000} digits={1} unit="t" /> : <Mega value={kg} unit="kg" />}
+          {kg >= 1000 ? <Mega value={kg / 1000} digits={1} suffix="t" max={150} /> : <Mega value={kg} suffix="kg" max={150} />}
           {mass && <p class="bz-lead">{text.mass.compare(mass.times, times(mass.times), mass.id)}</p>}
           <p class="bz-foot">{text.mass.note(num(weight), person.weightKg === undefined)}</p>
         </Slide>
@@ -330,15 +339,13 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
     const goal = nextThing(metres, HEIGHTS);
     slides.push({
       id: 'height',
-      tone: 'steel',
-      art: 'story-peak',
       ms: 7500,
       render: () => (
         <Slide head={text.height.head}>
           <HeightScene metres={metres} />
-          <Mega value={Math.round(metres)} unit="m" />
+          <Mega value={Math.round(metres)} suffix="m" max={150} />
           {height && <p class="bz-lead">{text.height.compare(height.times, times(height.times), height.id)}</p>}
-          {goal && <p class="bz-next">{text.height.goal(num(Math.ceil(goal.size - metres)), goal.id)}</p>}
+          {goal && <p class="voice bz-line">{text.height.goal(num(Math.ceil(goal.size - metres)), goal.id)}</p>}
           <p class="bz-foot">{text.height.note}</p>
         </Slide>
       ),
@@ -346,17 +353,19 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
   }
 
   if (record > 0) {
+    // A record of the last seven days gets the poster treatment (and a quiet fanfare); an older one is the same picture without it.
+    const fresh = !!stats.recordDay && stats.recordDay >= addDays(d.today, -7);
     slides.push({
       id: 'record',
-      tone: 'ember',
-      sound: 'badge',
+      sound: fresh ? 'success' : 'badge',
       render: () => (
-        <Slide head={text.record.head}>
-          <Ring ratio={record / 100} size={270}>
-            <Mega value={record} />
-            <span class="bz-sub">{text.record.of}</span>
-          </Ring>
-          <p class="bz-lead">{record >= 100 ? text.record.done : text.record.toGo(100 - record)}</p>
+        <Slide head={text.record.head} class="bz-poster">
+          {fresh && <span class="bz-tag">{feiern.recap.recordNew}</span>}
+          <Mega value={record} max={200} unit={feiern.recap.recordUnit} />
+          <div class="bz-bar">
+            <Meter value={record} max={100} label={text.record.head} />
+          </div>
+          <p class="voice bz-line">{record >= 100 ? feiern.recap.recordTop : fresh ? feiern.recap.recordFresh : text.record.toGo(100 - record)}</p>
           <p class="bz-foot">
             {stats.recordCamera ? text.record.camera : text.record.self}
             {stats.recordDay && `, ${date(stats.recordDay)}`}
@@ -371,22 +380,20 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
     const max = stats.maxDayPushups;
     slides.push({
       id: 'day',
-      tone: 'gold',
       render: () => (
         <Slide head={text.day.head}>
           <div class="bz-chart" aria-hidden="true">
             {bars.map(([day, n], i) => (
               <span key={day} class={day === stats.maxDayPushupsDay ? 'best' : ''}>
-                {day === stats.maxDayPushupsDay && <Icon name="trophy" size={26} />}
-                <i style={{ '--h': n / max, ...delay(250 + i * 55) } as JSX.CSSProperties} />
+                {day === stats.maxDayPushupsDay && <Icon name="trophy" size={22} />}
+                <i style={css({ '--h': n / max, ...delay(250 + i * 55) })} />
                 <small class="num">{fromDayKey(day).getDate()}.</small>
               </span>
             ))}
           </div>
           <p class="bz-foot">{text.day.caption}</p>
-          <Mega value={max} />
-          <p class="bz-lead">{text.day.unit}</p>
-          {stats.maxDayPushupsDay && <p class="bz-next">{longDay(stats.maxDayPushupsDay)}</p>}
+          <Mega value={max} unit={text.day.unit} max={150} />
+          {stats.maxDayPushupsDay && <p class="voice bz-line">{longDay(stats.maxDayPushupsDay)}</p>}
         </Slide>
       ),
     });
@@ -397,14 +404,10 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
     const grid = dayRange(start, addDays(start, 34));
     slides.push({
       id: 'streak',
-      tone: 'ember',
       render: () => (
         <Slide head={text.streak.head}>
-          <div class="bz-fire">
-            <Flame size={110 + Math.min(50, longest * 2)} />
-          </div>
-          <Mega value={longest} />
-          <p class="bz-lead">{text.streak.unit(longest)}</p>
+          <Icon name="flame" size={96} class="bz-thin" />
+          <Mega value={longest} unit={text.streak.unit(longest)} max={150} />
           <div class="bz-days" role="img" aria-label={text.streak.grid}>
             {grid.map((day, i) => (
               <i
@@ -425,24 +428,22 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
     const minutes = Math.round(stats.cardioMinutes);
     slides.push({
       id: 'cardio',
-      tone: 'steel',
-      art: 'story-road',
       ms: 7000,
       render: () => (
         <Slide head={text.cardio.head}>
           <Track>
             {km >= 1 ? (
               <>
-                <b class="bz-big">
+                <b class="bz-big num">
                   <CountUp value={Math.round(km / 0.4)} duration={1500} />
                 </b>
                 <span>{text.cardio.laps}</span>
               </>
             ) : (
-              <Icon name="run" size={52} />
+              <Icon name="run" size={44} class="bz-thin-s" />
             )}
           </Track>
-          {km >= 1 ? <Mega value={km} digits={1} unit="km" /> : <Mega value={minutes} unit="min" />}
+          {km >= 1 ? <Mega value={km} digits={1} suffix="km" max={150} /> : <Mega value={minutes} suffix="min" max={150} />}
           {km >= 1 && (
             <p class="bz-lead">
               {km >= MARATHON_KM ? text.cardio.marathon(num(km / MARATHON_KM, 1)) : text.cardio.toMarathon(num(MARATHON_KM - km, 1))}
@@ -470,18 +471,35 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
     });
   }
 
+  // The year map: only when this year moved a trip forward and the map has a line to draw (the same check the map makes itself).
+  const year = Number(d.today.slice(0, 4));
+  const travelled = yearSummary(trips.value, data.cardio, year).drawn.length > 0;
+  if (travelled) {
+    slides.push({
+      id: 'year',
+      ms: 7000,
+      render: () => (
+        <Slide head={feiern.recap.year.head(year)} class="bz-year">
+          <div class="bz-yearmap">
+            <YearMap year={year} compact />
+          </div>
+        </Slide>
+      ),
+    });
+  }
+
   if (stats.longestPlankSec > 0) {
     const seconds = stats.longestPlankSec;
+    const [held, heldUnit] = heldParts(seconds);
     slides.push({
       id: 'plank',
-      tone: 'steel',
       render: () => (
         <Slide head={text.plank.head}>
-          <Ring ratio={1} size={280} tone="var(--steel)">
-            <Athlete id="plank" width={216} height={120} />
+          <Ring ratio={1} size={250}>
+            <Athlete id="plank" width={190} height={110} />
           </Ring>
-          <b class="bz-mega bz-time num">{held(seconds)}</b>
-          <p class="bz-lead">{text.plank.line(plankStep(seconds))}</p>
+          <MegaText value={held} unit={heldUnit} />
+          <p class="voice bz-line">{text.plank.line(plankStep(seconds))}</p>
           {stats.longestPlankDay && <p class="bz-foot">{date(stats.longestPlankDay)}</p>}
         </Slide>
       ),
@@ -492,7 +510,6 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
   if (favourite && favourite.sets >= 3) {
     slides.push({
       id: 'favourite',
-      tone: 'gold',
       render: () => (
         <Slide head={text.favourite.head}>
           <div class="bz-scene bz-stage">
@@ -510,7 +527,6 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
   if (muscles.length) {
     slides.push({
       id: 'muscles',
-      tone: 'ember',
       render: () => (
         <Slide head={text.muscles.head} class="bz-muscles">
           <MuscleMap sets={worked} />
@@ -548,12 +564,11 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
               : text.month.steady;
     slides.push({
       id: 'month',
-      tone: 'steel',
       ms: 7500,
       render: () => (
         <Slide head={text.month.head(monthName(report.start), monthName(report.previous.start))}>
           <MonthBars rows={rows} now={shortMonth(report.start)} before={shortMonth(report.previous.start)} />
-          <p class="bz-lead">{verdict}</p>
+          <p class="voice bz-line">{verdict}</p>
           {report.previous.partial && <p class="bz-foot">{text.month.partial}</p>}
         </Slide>
       ),
@@ -564,21 +579,16 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
   const rankName = ranks[rankIndex(level.level)]!;
   slides.push({
     id: 'level',
-    tone: 'gold',
     sound: 'badge',
     render: () => (
       <Slide head={text.level.head}>
-        <div class="bz-hex">
-          <svg viewBox="0 0 120 130" aria-hidden="true">
-            <path class="rim" d="M60 3 114 34v62L60 127 6 96V34z" />
-            <path class="core" d="M60 15 103 40v50l-43 25-43-25V40z" />
-          </svg>
-          <b class="num">{level.level}</b>
-        </div>
+        <Mega value={level.level} max={200} />
         <b class="bz-name">{rankName}</b>
-        <Mega value={level.xp} unit="XP" />
-        <div class="bz-xp">
-          <Meter value={level.intoLevel} max={level.neededForLevel} tone="accent" shine label={`Level ${level.level}`} />
+        <p class="bz-lead num">
+          {num(level.xp)} {feiern.recap.unit.xp}
+        </p>
+        <div class="bz-bar">
+          <Meter value={level.intoLevel} max={level.neededForLevel} label={`Level ${level.level}`} />
         </div>
         <p class="bz-foot">{text.level.toNext(num(level.toNext), level.level + 1)}</p>
       </Slide>
@@ -592,7 +602,6 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
   if (won.length) {
     slides.push({
       id: 'badges',
-      tone: 'gold',
       sound: 'badge',
       ms: 7000,
       render: () => (
@@ -600,13 +609,12 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
           <div class="bz-medals">
             {won.slice(0, 9).map((b, i) => (
               <span key={b.id} style={delay(200 + i * 90)}>
-                <BadgeArt badge={b} size={86} />
+                <BadgeArt badge={b} size={78} />
                 <small>{badgeText.name(b)}</small>
               </span>
             ))}
           </div>
-          <Mega value={won.length} />
-          <p class="bz-lead">{text.badges.of(BADGES.length)}</p>
+          <Mega value={won.length} unit={text.badges.of(BADGES.length)} max={130} />
         </Slide>
       ),
     });
@@ -616,20 +624,17 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
     const { earned, balance } = d.funken;
     slides.push({
       id: 'funken',
-      tone: 'gold',
       render: () => (
         <Slide head={text.funken.head}>
           <div class="bz-coins" aria-hidden="true">
-            {Array.from({ length: 14 }, (_, i) => (
-              <span key={i} class="bz-rain" style={{ left: `${(i * 37 + 4) % 92}%`, ...delay((i * 173) % 1100) }}>
-                <GlutCoin size={22 + ((i * 7) % 18)} />
+            {Array.from({ length: 9 }, (_, i) => (
+              <span key={i} class="bz-fall" style={{ left: `${(i * 37 + 6) % 88}%`, ...delay((i * 173) % 900) }}>
+                <Icon name="spark" size={14 + ((i * 5) % 10)} />
               </span>
             ))}
-            <span class="bz-coin">
-              <GlutCoin size={150} />
-            </span>
+            <Icon name="spark" size={104} class="bz-thin bz-coin" />
           </div>
-          <Mega value={earned} />
+          <Mega value={earned} max={150} />
           <p class="bz-lead">{text.funken.balance(num(balance))}</p>
         </Slide>
       ),
@@ -641,17 +646,15 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
   if (duels.played > 0) {
     slides.push({
       id: 'arena',
-      tone: 'steel',
-      art: 'arena',
       sound: 'badge',
       ms: 7000,
       render: () => (
         <Slide head={text.arena.head}>
           <div class="bz-crest">
-            <RankCrest tier={rank.step.tier.key} division={rank.step.division} size={170} shine />
+            <RankCrest tier={rank.step.tier.key} division={rank.step.division} size={150} />
           </div>
           <b class="bz-name">{rank.label}</b>
-          <Mega value={Math.round(standing.elo)} unit={text.arena.elo} />
+          <Mega value={Math.round(standing.elo)} suffix={text.arena.elo} max={130} />
           <p class="bz-lead">{text.arena.wins(num(duels.wins), num(duels.played))}</p>
           {duels.bestStreak > 1 && <p class="bz-foot">{text.arena.streak(duels.bestStreak)}</p>}
         </Slide>
@@ -665,8 +668,6 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
     const cleared = stages.filter((s) => s.status === 'cleared').length;
     slides.push({
       id: 'bosses',
-      tone: 'ember',
-      art: 'arena',
       ms: 7000,
       render: () => (
         <Slide head={text.bosses.head(beaten.size, BOSSES.length)}>
@@ -691,20 +692,17 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
       .sort((a, b) => b.part - a.part)[0];
     slides.push({
       id: 'goal',
-      tone: 'ember',
-      art: 'story-peak',
       ms: 7000,
       render: () => (
         <Slide head={text.goal.head}>
           <div class="bz-climb">
             <Climb record={record} />
           </div>
-          <Mega value={milestone} />
-          <p class="bz-lead">{text.goal.unit}</p>
-          <p class="bz-next">{text.goal.toGo(milestone - record)}</p>
+          <Mega value={milestone} unit={text.goal.unit} max={150} />
+          <p class="voice bz-line">{text.goal.toGo(milestone - record)}</p>
           {close && close.part > 0 && (
             <div class="bz-almost">
-              <BadgeArt badge={close.b} locked size={56} />
+              <BadgeArt badge={close.b} locked size={52} />
               <p>
                 <span>{text.goal.badge}</span>
                 <b>{badgeText.name(close.b)}</b>
@@ -725,7 +723,7 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
   else if (kg > 0) cells.push([`${num(kg)} kg`, text.card.mass]);
   if (won.length) cells.push([num(won.length), text.card.badges]);
   if (stats.cardioKm >= 1) cells.push([num(stats.cardioKm, 1), text.card.km]);
-  if (cells.length < 6 && stats.longestPlankSec > 0) cells.push([held(stats.longestPlankSec), text.card.plank]);
+  if (cells.length < 6 && stats.longestPlankSec > 0) cells.push([duration(stats.longestPlankSec), text.card.plank]);
   if (cells.length < 6) cells.push([num(days), text.card.days]);
   const card: StoryCard = {
     title: text.card.title,
@@ -737,8 +735,6 @@ export function buildSlides(actions: StoryActions): SlideDef[] {
   };
   slides.push({
     id: 'end',
-    tone: 'ember',
-    art: 'story-fire',
     sound: 'success',
     render: () => (
       <Slide head={text.end.head} class="bz-end">

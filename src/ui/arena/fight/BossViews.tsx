@@ -34,13 +34,13 @@ export function BossIntro({ stage, attempts, onStart, onClose }: { stage: Stage;
           <Enemy stage={stage} />
           <IconButton icon="close" label={text.close} onClick={onClose} filled />
           <div class="af-intro-title">
-            <p>{stage.bossId ? text.boss.chapter(stage.chapter) : text.boss.minion}</p>
+            <p class="voice">{stage.bossId ? text.boss.chapter(stage.chapter) : text.boss.minion}</p>
             <h1>{enemyName(stage)}</h1>
           </div>
         </div>
         <div class="af-intro-body">
           <p>{story?.story ?? (stage.minion && arenaStory.minions[stage.minion]?.about)}</p>
-          {story && <blockquote>{story.taunt}</blockquote>}
+          {story && <blockquote class="voice">{story.taunt}</blockquote>}
           <dl class="af-facts">
             <div>
               <dt>{text.boss.lives}</dt>
@@ -76,7 +76,7 @@ export function BossIntro({ stage, attempts, onStart, onClose }: { stage: Stage;
         </div>
       </div>
       <div class="af-actions">
-        <Button variant="primary" big block icon="camera" onClick={onStart}>
+        <Button variant="primary" block icon="camera" onClick={onStart}>
           {text.boss.start}
         </Button>
       </div>

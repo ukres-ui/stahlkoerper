@@ -1,46 +1,28 @@
-/** Pictures of the fight screen: portraits, rank crests, hearts and the four small enemies. */
-import { rankArt } from '../Crest';
+/** Pictures of the fight screen: portraits, rank signs, hearts and the four small enemies (all in black and white). */
 import { useState } from 'preact/hooks';
 import type { MinionKind } from '../../../domain/arena/bosses';
 import { initialsOf } from '../../../domain/arena/bots';
-import { DIVISION_LABEL, type RankStep } from '../../../domain/arena/ranks';
+import type { RankStep } from '../../../domain/arena/ranks';
+import { Icon } from '../../design/icons';
+import { RankCrest } from '../Crest';
 
 /** Round portrait: the picture, or initials when there is none or it fails to load. */
-export function Face({ src, name, color, side, initials }: { src?: string; name: string; color?: string; side?: 'me' | 'opp'; initials?: string }) {
+export function Face({ src, name, side, initials }: { src?: string; name: string; side?: 'me' | 'opp'; initials?: string }) {
   const [failed, setFailed] = useState(false);
   return (
-    <span class={`af-face${side ? ` ${side}` : ''}`} style={color ? { '--face': color } : undefined}>
+    <span class={`af-face${side ? ` ${side}` : ''}`}>
       {src && !failed ? <img src={src} alt="" onError={() => setFailed(true)} /> : <b aria-hidden="true">{initials ?? initialsOf(name)}</b>}
     </span>
   );
 }
 
-/** Crest of a rank, the same picture as in the arena. */
-export function Crest({ step, plain }: { step: RankStep; plain?: boolean }) {
-  return (
-    <span class={`af-crest tier-${step.tier.key}`} aria-hidden="true">
-      <img src={rankArt(step.tier.key)} alt="" draggable={false} />
-      {!plain && step.division !== 0 && <b class="af-crest-num">{DIVISION_LABEL[step.division]}</b>}
-    </span>
-  );
+/** Rank sign of a step, the same line drawing as in the arena. */
+export function Crest({ step, size = 72, plain }: { step: RankStep; size?: number; plain?: boolean }) {
+  return <RankCrest tier={step.tier.key} division={plain ? 0 : step.division} size={size} />;
 }
 
 export function Heart({ lost }: { lost?: boolean }) {
-  return <img class={`af-heart${lost ? ' lost' : ''}`} src={`${import.meta.env.BASE_URL}art/ic/heart.webp`} width="34" height="34" alt="" aria-hidden="true" draggable={false} />;
-}
-
-/** Jagged bolt along the seam of the versus screen: across in portrait, downwards in landscape. */
-export function Bolt() {
-  return (
-    <svg class="af-bolt" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <polyline class="across" pathLength="1" points="104,47.5 83,50.6 87,52 62,49 66,52.4 41,48.2 45,51.6 22,49.2 25,51.8 -4,52.5" />
-      <polyline class="down" pathLength="1" points="52.5,-4 49.4,17 48,13 51,38 47.6,34 51.8,59 48.4,55 50.8,78 48.2,75 47.5,104" />
-    </svg>
-  );
-}
-
-export function Hammer() {
-  return <img class="af-hammer" src={`${import.meta.env.BASE_URL}art/smith/hammer-big.webp`} width="320" height="320" alt="" aria-hidden="true" draggable={false} />;
+  return <Icon name="heart" size={26} filled={!lost} class={`af-heart${lost ? ' lost' : ''}`} />;
 }
 
 // ---- Small enemies ----

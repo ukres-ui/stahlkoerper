@@ -1,6 +1,6 @@
 /**
  * "Stahl-Bilanz": everything achieved so far as a tappable story. This is the player: bars, taps, holding and
- * closing. The chapters themselves are built in story/slides.tsx.
+ * closing. The chapters themselves are built in story/slides.tsx. Black or white like the rest of the app, no pictures behind.
  */
 import { createPortal } from 'preact/compat';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -12,12 +12,8 @@ import { IconButton } from '../components/base';
 import { useOverlay } from '../components/overlay';
 import '../design/story.css';
 import { confetti } from './confetti';
-import { Embers } from './Embers';
-import { Backdrop } from './story/Backdrop';
+import { calm } from './seen';
 import { buildSlides } from './story/slides';
-
-const reducedMotion = () =>
-  document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** A quick press moves on, a long one only pauses. */
 const HOLD_MS = 250;
@@ -31,7 +27,7 @@ export function Story({ onClose }: { onClose: () => void }) {
   const pressedAt = useRef(0);
   const slide = slides[index]!;
   const last = index === slides.length - 1;
-  const still = reducedMotion();
+  const still = calm();
 
   const go = (step: number) =>
     setAt((at) => {
@@ -51,7 +47,7 @@ export function Story({ onClose }: { onClose: () => void }) {
 
   return createPortal(
     <div
-      class={`bz tone-${slide.tone}${held ? ' held' : ''}`}
+      class={`bz${held ? ' held' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={text.title}
@@ -63,9 +59,6 @@ export function Story({ onClose }: { onClose: () => void }) {
         if (e.key === 'ArrowLeft') go(-1);
       }}
     >
-      {/* Chapters with the same picture keep it, so it does not blink. */}
-      {slide.art && <Backdrop key={`art-${slide.art}`} name={slide.art} />}
-      <Embers count={last ? 44 : 18} />
       <div class="bz-bars" aria-hidden="true">
         {slides.map((s, i) => (
           <i key={s.id} class={i < index || (still && i === index) ? 'done' : i === index ? 'now' : ''}>

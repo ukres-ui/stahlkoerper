@@ -1,18 +1,21 @@
-/** Rules of the game, information, licences and privacy. */
+/** Rules of the game, information, licences and privacy (Version 2: calm cards, each with one symbol). */
+import type { ComponentChildren } from 'preact';
 import { BADGES } from '../../domain/badges';
 import { levelStartXp, rankStartLevel } from '../../domain/level';
 import { info, privacy, ranks, rules, settings } from '../../i18n/de';
+import { appV2 } from '../../i18n/app.v2.de';
 import { num } from '../../i18n/format';
 import { map as mapText } from '../../i18n/map.de';
 import { shop } from '../../i18n/shop.de';
-import { Page, Section } from '../components/base';
-import { Icon } from '../design/icons';
+import { Page } from '../components/base';
+import { Icon, type IconName } from '../design/icons';
+import '../design/settings.css';
 
 const REPOSITORY = 'https://github.com/ukres-ui/stahlkoerper';
 
 function Bullets({ items }: { items: readonly string[] }) {
   return (
-    <ul class="bullets">
+    <ul class="inf-bullets">
       {items.map((item) => (
         <li key={item}>{item}</li>
       ))}
@@ -20,15 +23,30 @@ function Bullets({ items }: { items: readonly string[] }) {
   );
 }
 
+/** One card: a symbol and a title, then what there is to say. */
+function Block({ icon, title, children }: { icon: IconName; title: string; children: ComponentChildren }) {
+  return (
+    <section class="inf-block">
+      <header class="inf-head">
+        <Icon name={icon} size={24} />
+        <h2>{title}</h2>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+const pageTitle = (title: string) => <span class="pg-title">{title}</span>;
+
 export function RulesPage() {
   return (
-    <Page title={rules.title} backTo="einstellungen">
-      <p>{rules.intro}</p>
-      <Section title={rules.rolesTitle}>
+    <Page title={pageTitle(rules.title)} backTo="einstellungen">
+      <p class="inf-intro voice">{rules.intro}</p>
+      <Block icon="help" title={rules.rolesTitle}>
         <Bullets items={rules.roles} />
-      </Section>
-      <Section title={rules.xp}>
-        <dl class="rule-table panel">
+      </Block>
+      <Block icon="bolt" title={rules.xp}>
+        <dl class="inf-table">
           {rules.rows.map(([what, how]) => (
             <div key={what}>
               <dt>{what}</dt>
@@ -36,101 +54,125 @@ export function RulesPage() {
             </div>
           ))}
         </dl>
-        <p class="small muted">{rules.typo}</p>
-      </Section>
-      <Section title={rules.level}>
+        <p class="inf-note">{rules.typo}</p>
+      </Block>
+      <Block icon="star" title={rules.level}>
         <p>{rules.levelText}</p>
-        <ol class="list panel">
+        <ol class="inf-levels">
           {ranks.map((rank, i) => (
-            <li key={rank} class="item">
-              <span class="grow">{rank}</span>
-              <span class="item-value muted">{rules.levelRow(rankStartLevel(i), num(levelStartXp(rankStartLevel(i))))}</span>
+            <li key={rank}>
+              <span>{rank}</span>
+              <span class="num">{rules.levelRow(rankStartLevel(i), num(levelStartXp(rankStartLevel(i))))}</span>
             </li>
           ))}
         </ol>
-        <p class="small muted">{rules.badges(BADGES.length)}</p>
-      </Section>
-      <Section title={rules.streak}>
+        <p class="inf-note">{rules.badges(BADGES.length)}</p>
+      </Block>
+      <Block icon="flame" title={rules.streak}>
         <Bullets items={rules.streakText} />
-      </Section>
-      <Section title={shop.rules.title}>
+      </Block>
+      <Block icon="spark" title={shop.rules.title}>
         <p>{shop.rules.text}</p>
-      </Section>
-      <Section title={rules.plan}>
+      </Block>
+      <Block icon="calendar" title={rules.plan}>
         <Bullets items={rules.planText} />
-      </Section>
-      <Section title={rules.counter}>
+      </Block>
+      <Block icon="camera" title={rules.counter}>
         <Bullets items={rules.counterText} />
-      </Section>
+      </Block>
     </Page>
   );
 }
 
 export function InfoPage() {
   return (
-    <Page title={info.title} backTo="einstellungen">
-      <p>{info.about}</p>
-      <a class="btn ghost" href={REPOSITORY} target="_blank" rel="noopener noreferrer">
-        <Icon name="book" size={22} />
-        <span>{info.source}</span>
-      </a>
-      <Section title={info.medicalTitle}>
-        <p class="panel outline">{info.medical}</p>
-        <p class="small">{info.eating}</p>
-      </Section>
-      <Section title={info.cameraTitle}>
-        <ul class="cues">
+    <Page title={pageTitle(info.title)} backTo="einstellungen">
+      <Block icon="info" title={appV2.info.aboutTitle}>
+        <p>{info.about}</p>
+        <a class="btn ghost inf-link" href={REPOSITORY} target="_blank" rel="noopener noreferrer">
+          <Icon name="book" size={22} />
+          <span>{info.source}</span>
+        </a>
+      </Block>
+      <Block icon="heart" title={info.medicalTitle}>
+        <p>{info.medical}</p>
+        <p class="muted">{info.eating}</p>
+      </Block>
+      <Block icon="camera" title={info.cameraTitle}>
+        <ul class="inf-cues">
           {info.cameraCan.map((t) => (
             <li key={t}>
-              <Icon name="check" size={20} class="good" />
+              <Icon name="check" size={20} />
               {t}
             </li>
           ))}
           {info.cameraCannot.map((t) => (
-            <li key={t}>
-              <Icon name="close" size={20} class="bad" />
+            <li key={t} class="no">
+              <Icon name="close" size={20} />
               {t}
             </li>
           ))}
         </ul>
-      </Section>
-      <Section title={info.dataTitle}>
-        <p class="small">{info.foods}</p>
-        <p class="small">{info.off}</p>
-        <p class="small">
+      </Block>
+      <Block icon="book" title={info.dataTitle}>
+        <p>{info.foods}</p>
+        <p>{info.off}</p>
+        <p>
           {info.map}{' '}
           <a href={mapText.creditUrl} target="_blank" rel="noopener noreferrer">
             {mapText.creditLink}
           </a>
         </p>
-        <p class="small">{info.poses}</p>
-        <p class="small">{info.art}</p>
-      </Section>
-      <Section title={info.libsTitle}>
+        <p>{info.poses}</p>
+        <p>{info.art}</p>
+      </Block>
+      <Block icon="sparkles" title={info.libsTitle}>
         <Bullets items={info.libs} />
-        <a class="btn quiet" href={`${import.meta.env.BASE_URL}third-party-licenses.txt`} target="_blank" rel="noopener">
+        <a class="btn ghost inf-link" href={`${import.meta.env.BASE_URL}third-party-licenses.txt`} target="_blank" rel="noopener">
           <span>{info.licenseTexts}</span>
         </a>
-      </Section>
+      </Block>
     </Page>
   );
 }
 
+/** A symbol for each point of the privacy text, found by its title (a new point just gets the info symbol). */
+function privacyIcon(what: string): IconName {
+  const w = what.toLowerCase();
+  if (w.startsWith('speicher')) return 'lock';
+  if (w.startsWith('konto')) return 'person';
+  if (w.startsWith('arena')) return 'arena';
+  if (w.startsWith('kamera')) return 'camera';
+  if (w.startsWith('standort')) return 'map';
+  if (w.startsWith('produkt')) return 'barcode';
+  if (w.startsWith('karten')) return 'map';
+  if (w.startsWith('meine reise')) return 'route';
+  if (w.startsWith('hosting')) return 'upload';
+  if (w.startsWith('tracking')) return 'shield';
+  if (w.startsWith('löschen')) return 'trash';
+  return 'info';
+}
+
 export function PrivacyPage() {
   return (
-    <Page title={privacy.title} backTo="einstellungen">
-      <p class="lead">
-        <Icon name="shield" class="good" /> {privacy.short}
-      </p>
-      <dl class="rule-table panel enter">
+    <Page title={pageTitle(privacy.title)} backTo="einstellungen">
+      <div class="inf-lead">
+        <Icon name="shield" size={28} />
+        <p>{privacy.short}</p>
+      </div>
+      <div class="inf-block inf-box enter">
         {privacy.points.map(([what, how]) => (
-          <div key={what}>
-            <dt>{what}</dt>
-            <dd>{how}</dd>
-          </div>
+          <details key={what} class="inf-fold">
+            <summary>
+              <Icon name={privacyIcon(what)} size={24} />
+              <span>{what}</span>
+              <Icon name="down" size={20} />
+            </summary>
+            <p>{how}</p>
+          </details>
         ))}
-      </dl>
-      <a class="small" href="#/einstellungen">
+      </div>
+      <a class="st-more" href="#/einstellungen">
         {settings.title}
       </a>
     </Page>

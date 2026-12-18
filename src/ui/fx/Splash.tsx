@@ -1,9 +1,17 @@
-/** Short opening: the barbell slams in and the flame ignites. A tap skips it. */
+/**
+ * Opening of the app: ink is painted. The ring and the S draw themselves as strokes, then the name fades in.
+ * About two seconds, a tap skips it, with reduced motion it is gone at once. Once per app start.
+ */
 import { useEffect, useState } from 'preact/hooks';
+import { feiern } from '../../i18n/feiern.v2.de';
 import { Logo } from '../components/Logo';
-import { burstAt } from './sparks';
+import '../design/story.css';
 
 let shown = false;
+
+/** When the splash starts to leave, and how long the leaving takes (see .fx-splash in story.css). */
+const HOLD_MS = 1750;
+const LEAVE_MS = 300;
 
 export function Splash() {
   const [state, setState] = useState<'show' | 'leave' | 'gone'>(() => {
@@ -17,25 +25,22 @@ export function Splash() {
   useEffect(() => {
     if (state !== 'show') return;
     shown = true;
-    const strike = setTimeout(() => burstAt(window.innerWidth / 2, window.innerHeight / 2 + 50, 18), 430);
-    const leave = setTimeout(() => setState('leave'), 1150);
-    return () => {
-      clearTimeout(strike);
-      clearTimeout(leave);
-    };
+    const leave = setTimeout(() => setState('leave'), HOLD_MS);
+    return () => clearTimeout(leave);
   }, [state]);
 
   useEffect(() => {
     if (state !== 'leave') return;
-    const done = setTimeout(() => setState('gone'), 320);
+    const done = setTimeout(() => setState('gone'), LEAVE_MS);
     return () => clearTimeout(done);
   }, [state]);
 
   if (state === 'gone') return null;
   return (
-    <div class={`splash${state === 'leave' ? ' leave' : ''}`} onClick={() => setState('leave')} aria-hidden="true">
-      <Logo size={132} animated />
-      <div class="splash-word">Stahlkörper</div>
+    <div class={`fx-splash${state === 'leave' ? ' leave' : ''}`} onClick={() => setState((s) => (s === 'show' ? 'leave' : s))} aria-hidden="true">
+      <Logo size={120} animated />
+      <div class="fx-splash-word">{feiern.splash.name}</div>
+      <i class="fx-splash-line" />
     </div>
   );
 }

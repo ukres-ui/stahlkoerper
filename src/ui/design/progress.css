@@ -377,73 +377,10 @@ svg.badge-art.locked {
 }
 
 /* ---------- Week plan ---------- */
-.plan-days {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.plan-day {
-  display: flex;
-  align-items: center;
-  padding-right: 4px;
-  border: 2px solid transparent;
-  border-radius: var(--r-control);
-  background: var(--surface);
-  transition:
-    transform var(--t-base) var(--ease-impact),
-    border-color var(--t-quick) var(--ease);
-}
-.plan-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-height: 62px;
-  padding: var(--sp-2) var(--sp-3);
-  text-align: left;
-}
-.plan-date {
-  flex: none;
-  width: 44px;
-  line-height: 1.2;
-}
-.plan-date b,
-.plan-date small {
-  display: block;
-}
-.plan-date small {
-  color: var(--muted);
-  font-size: var(--fs-xs);
-}
-.plan-day.swapped {
-  animation: plan-swap 420ms var(--ease-impact);
-}
 @keyframes plan-swap {
   40% {
     transform: scale(1.04);
   }
-}
-.plan-day.today {
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-}
-.plan-day.done .item-icon {
-  background: color-mix(in srgb, var(--green) 20%, transparent);
-  color: var(--green);
-}
-.plan-day.rest .item-icon {
-  color: var(--muted);
-}
-.plan-day.missed .item-title {
-  color: var(--muted);
-}
-.plan-day.selected {
-  border-color: var(--accent);
-  background: var(--raised);
-  transform: scale(1.03);
-}
-.plan-day.selected .item-icon {
-  animation: float 1.2s ease-in-out infinite;
 }
 
 /* ---------- Information pages ---------- */

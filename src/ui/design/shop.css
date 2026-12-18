@@ -1,38 +1,79 @@
 @import './forge.css';
 
-/* The looks the Schmiede sells and a few small movements. The Schmiede itself and the Funken live in forge.css. */
+/* The looks the Schmiede sells and a few small movements (Version 2 "Tinte"). The Schmiede itself and the Funken live in forge.css. */
 
-/* ---- Colours of the app. Dark and light are set apart so they beat the theme tokens. ---- */
-:root[data-accent='steel'][data-theme='dark'] { --accent: #5aa9ee; --accent-hot: #8cc4f5; --accent-deep: #2d78c0; --on-accent: #07121d; }
-:root[data-accent='steel'][data-theme='light'] { --accent: #1e6fb8; --accent-hot: #1a5f9f; --accent-deep: #144d82; --on-accent: #ffffff; }
-:root[data-accent='mint'][data-theme='dark'] { --accent: #3fd9a4; --accent-hot: #7aeac3; --accent-deep: #1f9f74; --on-accent: #06150f; }
-:root[data-accent='mint'][data-theme='light'] { --accent: #0f8a62; --accent-hot: #0c7552; --accent-deep: #095c40; --on-accent: #ffffff; }
-:root[data-accent='violet'][data-theme='dark'] { --accent: #a98bff; --accent-hot: #c7b3ff; --accent-deep: #7a55e0; --on-accent: #100a1f; }
-:root[data-accent='violet'][data-theme='light'] { --accent: #6d3fe0; --accent-hot: #5b30c4; --accent-deep: #4724a0; --on-accent: #ffffff; }
-:root[data-accent='rose'][data-theme='dark'] { --accent: #ff6fa5; --accent-hot: #ff9cc2; --accent-deep: #d93a79; --on-accent: #1f0a13; }
-:root[data-accent='rose'][data-theme='light'] { --accent: #c2285f; --accent-hot: #a8204f; --accent-deep: #8a1941; --on-accent: #ffffff; }
-:root[data-accent='gold'][data-theme='dark'] { --accent: #f2c14e; --accent-hot: #ffd981; --accent-deep: #c99a1f; --on-accent: #1a1304; }
-:root[data-accent='gold'][data-theme='light'] { --accent: #8a5d00; --accent-hot: #7a5200; --accent-deep: #664300; --on-accent: #ffffff; }
+/* ==========================================================================================================
+   COLOURS OF THE THINGS THAT ARE SOLD. This is the one place where fixed colours are allowed: the app colours and
+   flame colours a player buys keep their own colour, in the shop (small swatches) and where they are worn.
+   Everything else in the app is black, white and grey (tokens.css).
+   ========================================================================================================== */
+:root,
+:root[data-theme='dark'] {
+  --sw-steel: #5aa9ee;
+  --sw-mint: #3fd9a4;
+  --sw-violet: #a98bff;
+  --sw-rose: #ff6fa5;
+  --sw-gold: #f2c14e;
+  --sw-flame-blue: #4aa8ff;
+  --sw-flame-green: #4fe08a;
+  --sw-flame-violet: #b48cff;
+  --sw-flame-white: #f4f8ff;
+  --sw-deep-mix: var(--bg);
+}
+:root[data-theme='light'] {
+  --sw-steel: #1e6fb8;
+  --sw-mint: #0f8a62;
+  --sw-violet: #6d3fe0;
+  --sw-rose: #c2285f;
+  --sw-gold: #8a5d00;
+  --sw-flame-blue: #1e6fb8;
+  --sw-flame-green: #12805a;
+  --sw-flame-violet: #6d3fe0;
+  --sw-flame-white: #3d4a5c;
+  --sw-deep-mix: var(--text);
+}
+
+/* ---- The colour of the app, once it is bought and worn ---- */
+:root[data-accent='steel'][data-theme] { --accent: var(--sw-steel); }
+:root[data-accent='mint'][data-theme] { --accent: var(--sw-mint); }
+:root[data-accent='violet'][data-theme] { --accent: var(--sw-violet); }
+:root[data-accent='rose'][data-theme] { --accent: var(--sw-rose); }
+:root[data-accent='gold'][data-theme] { --accent: var(--sw-gold); }
+:root[data-accent][data-theme] {
+  --accent-hot: color-mix(in srgb, var(--accent) 72%, var(--text));
+  --accent-deep: color-mix(in srgb, var(--accent) 75%, var(--sw-deep-mix));
+  --on-accent: var(--bg);
+}
 
 /* ---- Colour of the streak flame ---- */
-:root[data-flame='blue'][data-theme='dark'] { --flame: #4aa8ff; }
-:root[data-flame='green'][data-theme='dark'] { --flame: #4fe08a; }
-:root[data-flame='violet'][data-theme='dark'] { --flame: #b48cff; }
-:root[data-flame='white'][data-theme='dark'] { --flame: #f4f8ff; }
-:root[data-flame='blue'][data-theme='light'] { --flame: #1e6fb8; }
-:root[data-flame='green'][data-theme='light'] { --flame: #12805a; }
-:root[data-flame='violet'][data-theme='light'] { --flame: #6d3fe0; }
-:root[data-flame='white'][data-theme='light'] { --flame: #3d4a5c; }
+:root[data-flame='blue'] { --flame: var(--sw-flame-blue); }
+:root[data-flame='green'] { --flame: var(--sw-flame-green); }
+:root[data-flame='violet'] { --flame: var(--sw-flame-violet); }
+:root[data-flame='white'] { --flame: var(--sw-flame-white); }
 :root[data-flame] .streak.lit,
 :root[data-flame] .flame {
   color: var(--flame);
 }
-:root[data-flame] .streak.lit {
-  background: color-mix(in srgb, var(--flame) 16%, var(--surface));
+
+/* ---- Swatches in the Schmiede: the value is read by .sw (a round field) and .sw-flame (a line flame) ---- */
+[data-ac='default'],
+[data-fl='default'] { --pv: var(--text); }
+[data-ac='steel'] { --pv: var(--sw-steel); }
+[data-ac='mint'] { --pv: var(--sw-mint); }
+[data-ac='violet'] { --pv: var(--sw-violet); }
+[data-ac='rose'] { --pv: var(--sw-rose); }
+[data-ac='gold'] { --pv: var(--sw-gold); }
+[data-fl='blue'] { --pv: var(--sw-flame-blue); }
+[data-fl='green'] { --pv: var(--sw-flame-green); }
+[data-fl='violet'] { --pv: var(--sw-flame-violet); }
+[data-fl='white'] { --pv: var(--sw-flame-white); }
+.sw {
+  background: var(--pv, var(--text));
 }
-:root[data-flame] .flame {
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--flame) 60%, transparent));
+.sw-flame {
+  color: var(--pv, var(--text));
 }
+/* ========================================================================================================== */
 
 /* ---- Home: title under the name ---- */
 .title-chip {
@@ -40,8 +81,7 @@
   margin-left: var(--sp-2);
   padding: 1px 10px;
   border-radius: var(--r-chip);
-  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
-  color: var(--accent-hot);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   font-size: var(--fs-xs);
   font-weight: 600;
 }
@@ -56,34 +96,29 @@
   30% { transform: scale(1.22) translateY(-3px); }
   100% { transform: scale(1); }
 }
-/* The piece that was just paid for jumps off its board and sends out a ring of heat.
-   `translate` and `scale` add to the lift a chosen piece already has. */
+/* The piece that was just paid for hops once off its card and sends out a thin ring. */
 .piece.bought .piece-art {
   animation: piece-bought 720ms var(--ease-impact);
 }
 @keyframes piece-bought {
   35% {
-    translate: 0 -12px;
-    scale: 1.22;
+    translate: 0 -8px;
+    scale: 1.15;
   }
 }
 .piece.bought::after {
   content: '';
   position: absolute;
   left: 50%;
-  top: 4px;
-  width: 58px;
-  height: 58px;
-  margin-left: -29px;
+  top: 14px;
+  width: 52px;
+  height: 52px;
+  margin-left: -26px;
   border-radius: 50%;
-  border: 3px solid var(--accent-hot);
+  border: 1px solid var(--text);
   opacity: 0;
   pointer-events: none;
   animation: ring-out 800ms 80ms var(--ease-out);
-}
-/* Freshly bought and put on: the label keeps the dark ink of "equipped", glowing ink on a coloured fill was unreadable. */
-.piece.fresh.equipped .tag {
-  color: var(--on-accent);
 }
 /* The icon of the active tab hops once when the tab is chosen. */
 .tabbar a[aria-current='page'] svg {

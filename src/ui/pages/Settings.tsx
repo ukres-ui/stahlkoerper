@@ -1,4 +1,5 @@
-/** All settings, backup, import and deleting (chapter 4 and 12). */
+/** All settings, backup, import and deleting (chapter 4 and 12). Version 2: grouped hairline lists, like "Du". */
+import type { ComponentChildren } from 'preact';
 import { FEATURES } from '../../features';
 import { useEffect, useState } from 'preact/hooks';
 import { derived, profile } from '../../data/store';
@@ -19,7 +20,7 @@ import { sounds, unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { germanVoices, speak, unlockSpeech } from '../../services/speech';
 import { VoicePackSection } from './VoicePack';
-import { Banner, Button, Field, NumberInput, Page, Section, Segmented, Stepper, Switch, TextInput } from '../components/base';
+import { Banner, Button, Field, NumberInput, Page, Segmented, Stepper, Switch, TextInput } from '../components/base';
 import { confirmDialog, Sheet, toast } from '../components/overlay';
 import { AccountSheet, ServerField } from '../components/AccountSheet';
 import { GoalSettings } from '../components/GoalSettings';
@@ -27,6 +28,7 @@ import { DumbbellSection } from '../adaptive/DumbbellSection';
 import { RecoverySheet } from '../components/RecoverySheet';
 import { saveFiles } from '../share/save';
 import { Icon, type IconName } from '../design/icons';
+import '../design/settings.css';
 
 const save = (patch: Partial<Profile>) => void saveProfile(patch);
 
@@ -46,6 +48,41 @@ async function exportBackup() {
 async function exportCsv() {
   const files = await csvFiles();
   await saveFiles(files.map((f) => textFile(f.name, f.content, 'text/csv')));
+}
+
+/** A group: a small grey title, then one hairline box with rows. */
+function Group({ title, id, children }: { title?: string; id?: string; children: ComponentChildren }) {
+  return (
+    <section class="st-group">
+      {title && <h2 class="st-title">{title}</h2>}
+      <div class="st-box" id={id}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** Label on the left, the small field on the right. */
+function Line({ label, children }: { label: string; children: ComponentChildren }) {
+  return (
+    <label class="st-line">
+      <span class="st-label">{label}</span>
+      <span class="st-ctl">{children}</span>
+    </label>
+  );
+}
+
+/** Label (and hint) on top, a wide control below. */
+function Block({ label, hint, children }: { label: string; hint?: string; children: ComponentChildren }) {
+  return (
+    <div class="st-block">
+      <div class="st-text">
+        <span class="st-label">{label}</span>
+        {hint && <span class="st-hint">{hint}</span>}
+      </div>
+      {children}
+    </div>
+  );
 }
 
 function ImportSheet({ parsed, onClose }: { parsed: ParsedImport; onClose: () => void }) {
@@ -73,11 +110,11 @@ function ImportSheet({ parsed, onClose }: { parsed: ParsedImport; onClose: () =>
         <div class="spinner" />
       ) : (
         <>
-          <ul class="list">
+          <ul class="im-list">
             {(Object.entries(preview.counts) as [TableName, number][]).map(([name, count]) => (
-              <li key={name} class="item">
+              <li key={name}>
                 <span class="grow">{importer.tables[name]}</span>
-                <span class="item-value">{num(count)}</span>
+                <span class="num">{num(count)}</span>
               </li>
             ))}
           </ul>
@@ -104,51 +141,62 @@ function AccountSection() {
   const statusText =
     status === 'syncing' ? accountText.status.syncing : status === 'offline' ? accountText.status.offline : status === 'error' ? accountText.status.error : when ? accountText.status.last(when) : accountText.status.never;
   return (
-    <Section title={accountText.title}>
-      <div class="panel stack-s">
-        {who ? (
-          <>
-            <p class="item-title">{accountText.loggedIn(who.name)}</p>
-            <p class={`small ${status === 'error' ? 'warn' : 'muted'}`} aria-live="polite">
-              {statusText}
+    <Group title={accountText.title}>
+      {who ? (
+        <div class="st-row">
+          <p class="st-name">{accountText.loggedIn(who.name)}</p>
+          <p class="st-hint" aria-live="polite">
+            {statusText}
+          </p>
+          {who.recovery ? (
+            <p class="st-hint">{recoveryText.statusYes}</p>
+          ) : (
+            <p class="st-flag">
+              <Icon name="warning" size={16} />
+              <span>{recoveryText.statusNo}</span>
             </p>
-            <p class={`small ${who.recovery ? 'muted' : 'warn'}`}>{who.recovery ? recoveryText.statusYes : recoveryText.statusNo}</p>
-            <div class="row-s wrap">
-              <Button small icon="repeat" disabled={status === 'syncing'} onClick={() => void syncNow()}>
-                {accountText.syncNow}
-              </Button>
-              <Button small icon="lock" onClick={() => setRecovery(true)}>
-                {who.recovery ? recoveryText.replace : recoveryText.make}
-              </Button>
-              <Button
-                small
-                variant="quiet"
-                onClick={async () => {
-                  if (await confirmDialog({ title: accountText.logoutTitle, text: accountText.logoutText, confirm: accountText.logout })) void logout();
-                }}
-              >
-                {accountText.logout}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p class="small muted">{accountText.intro}</p>
-            {!serverConfigured() && <Banner tone="warn">{accountText.serverMissing}</Banner>}
-            <div class="row-s wrap">
-              <Button variant="primary" onClick={() => setSheet('login')}>
-                {accountText.login}
-              </Button>
-              <Button onClick={() => setSheet('create')}>{accountText.create}</Button>
-            </div>
-          </>
-        )}
-        {/* The built-in address needs no input; a field for it would only be a puzzle. */}
-        {(!DEFAULT_SYNC_URL || !serverConfigured()) && <ServerField />}
-      </div>
+          )}
+          <div class="st-actions">
+            <Button small icon="repeat" disabled={status === 'syncing'} onClick={() => void syncNow()}>
+              {accountText.syncNow}
+            </Button>
+            <Button small icon="lock" onClick={() => setRecovery(true)}>
+              {who.recovery ? recoveryText.replace : recoveryText.make}
+            </Button>
+            <Button
+              small
+              variant="quiet"
+              onClick={async () => {
+                if (await confirmDialog({ title: accountText.logoutTitle, text: accountText.logoutText, confirm: accountText.logout })) void logout();
+              }}
+            >
+              {accountText.logout}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div class="st-row">
+          <p class="st-hint">{accountText.intro}</p>
+          {!serverConfigured() && <Banner tone="warn">{accountText.serverMissing}</Banner>}
+          <div class="st-actions">
+            <Button variant="primary" onClick={() => setSheet('login')}>
+              {accountText.login}
+            </Button>
+            <Button variant="ghost" onClick={() => setSheet('create')}>
+              {accountText.create}
+            </Button>
+          </div>
+        </div>
+      )}
+      {/* The built-in address needs no input; a field for it would only be a puzzle. */}
+      {(!DEFAULT_SYNC_URL || !serverConfigured()) && (
+        <div class="st-row">
+          <ServerField />
+        </div>
+      )}
       {sheet && <AccountSheet initialMode={sheet} onClose={() => setSheet(undefined)} />}
       {recovery && who && <RecoverySheet name={who.name} hasKey={who.recovery} onClose={() => setRecovery(false)} />}
-    </Section>
+    </Group>
   );
 }
 
@@ -190,13 +238,13 @@ function DataSection({ openImport }: { openImport: boolean }) {
   };
 
   return (
-    <Section title={text.data}>
-      <div class="panel stack-s" id="data">
-        <p class="small muted">{lastBackup ? text.lastBackup(date(toDayKey(lastBackup))) : text.neverBackup}</p>
+    <Group title={text.data} id="data">
+      <div class="st-row">
+        <p class="st-hint">{lastBackup ? text.lastBackup(date(toDayKey(lastBackup))) : text.neverBackup}</p>
         <Button variant="primary" block icon="download" onClick={() => void exportBackup().then(reload)}>
           {text.export}
         </Button>
-        <Button block icon="download" onClick={() => void exportCsv()}>
+        <Button variant="ghost" block icon="download" onClick={() => void exportCsv()}>
           {text.exportCsv}
         </Button>
         <label class="btn ghost block file-button">
@@ -213,34 +261,38 @@ function DataSection({ openImport }: { openImport: boolean }) {
             }}
           />
         </label>
-        <details open={openImport}>
-          <summary class="small muted">{text.importPaste}</summary>
-          <div class="stack-s">
-            <textarea class="input" rows={4} value={pasted} aria-label={text.importPaste} onInput={(e) => setPasted(e.currentTarget.value)} />
-            <Button small disabled={!pasted.trim()} onClick={() => read(pasted)}>
-              {text.importRead}
-            </Button>
-          </div>
-        </details>
-        {error && <Banner tone="warn">{error}</Banner>}
-        {storage && <p class="tiny muted">{text.storage(num(storage.usedMb, 1), storage.persisted)}</p>}
+      </div>
+      <details class="st-fold st-row" open={openImport}>
+        <summary>{text.importPaste}</summary>
+        <div class="stack-s">
+          <textarea class="input" rows={4} value={pasted} aria-label={text.importPaste} onInput={(e) => setPasted(e.currentTarget.value)} />
+          <Button small disabled={!pasted.trim()} onClick={() => read(pasted)}>
+            {text.importRead}
+          </Button>
+        </div>
+      </details>
+      {error && (
+        <div class="st-row">
+          <Banner tone="warn">{error}</Banner>
+        </div>
+      )}
+      <div class="st-row">
+        {storage && <p class="st-hint">{text.storage(num(storage.usedMb, 1), storage.persisted)}</p>}
         <Button variant="danger" block icon="trash" onClick={() => void wipe()}>
           {text.wipe}
         </Button>
       </div>
       {parsed && <ImportSheet parsed={parsed} onClose={() => setParsed(undefined)} />}
-    </Section>
+    </Group>
   );
 }
 
 function Link({ icon, label, to }: { icon: IconName; label: string; to: string }) {
   return (
-    <a class="item" href={to}>
-      <span class="item-icon">
-        <Icon name={icon} size={20} />
-      </span>
-      <span class="grow item-title">{label}</span>
-      <Icon name="right" size={18} class="muted" />
+    <a class="st-link" href={to}>
+      <Icon name={icon} size={24} />
+      <span class="grow">{label}</span>
+      <Icon name="right" size={20} class="muted" />
     </a>
   );
 }
@@ -259,26 +311,23 @@ export function SettingsPage() {
   };
 
   return (
-    <Page title={text.title} backTo="heute">
+    <Page title={<span class="pg-title">{text.title}</span>} backTo="heute">
       <AccountSection />
 
-      <Section title={text.profile}>
-        <div class="panel stack-s">
-          <Field label={text.name}>
-            <TextInput value={p.name} onCommit={(name) => save({ name: name.trim() })} label={text.name} />
-          </Field>
-          <div class="grid-2">
-            <Field label={onboarding.birthYear}>
-              <NumberInput value={p.birthYear} onChange={(birthYear) => save({ birthYear })} min={1900} max={year - 5} integer label={onboarding.birthYear} />
-            </Field>
-            <Field label={onboarding.height}>
-              <NumberInput value={p.heightCm} onChange={(heightCm) => save({ heightCm })} unit="cm" min={100} max={250} integer label={onboarding.height} />
-            </Field>
-            <Field label={onboarding.weight}>
-              <NumberInput value={p.weightKg} onChange={(weightKg) => save({ weightKg })} unit="kg" min={30} max={300} label={onboarding.weight} />
-            </Field>
-          </div>
-          <p class="small muted">{onboarding.sex}</p>
+      <Group title={text.profile}>
+        <Line label={text.name}>
+          <TextInput value={p.name} onCommit={(name) => save({ name: name.trim() })} label={text.name} />
+        </Line>
+        <Line label={onboarding.birthYear}>
+          <NumberInput value={p.birthYear} onChange={(birthYear) => save({ birthYear })} min={1900} max={year - 5} integer label={onboarding.birthYear} />
+        </Line>
+        <Line label={onboarding.height}>
+          <NumberInput value={p.heightCm} onChange={(heightCm) => save({ heightCm })} unit="cm" min={100} max={250} integer label={onboarding.height} />
+        </Line>
+        <Line label={onboarding.weight}>
+          <NumberInput value={p.weightKg} onChange={(weightKg) => save({ weightKg })} unit="kg" min={30} max={300} label={onboarding.weight} />
+        </Line>
+        <Block label={onboarding.sex}>
           <Segmented
             label={onboarding.sex}
             value={p.sex}
@@ -289,203 +338,182 @@ export function SettingsPage() {
               { value: 'x', label: onboarding.sexX },
             ]}
           />
-        </div>
-      </Section>
+        </Block>
+      </Group>
 
-      <Section title={text.training}>
-        <div class="panel stack-s">
-          <Field label={text.startMax}>
-            <NumberInput value={p.startMaxPushups || undefined} onChange={(v) => save({ startMaxPushups: v ?? 0 })} integer min={0} max={300} label={text.startMax} />
-          </Field>
-          <p class="small muted">{text.wrist}</p>
+      <Group title={text.training}>
+        <Line label={text.startMax}>
+          <NumberInput value={p.startMaxPushups || undefined} onChange={(v) => save({ startMaxPushups: v ?? 0 })} integer min={0} max={300} label={text.startMax} />
+        </Line>
+        <Block label={text.wrist}>
           <Segmented
             label={text.wrist}
             value={p.wristPain}
             onChange={(wristPain) => save({ wristPain })}
             options={(['none', 'mild', 'joint'] as const).map((v) => ({ value: v, label: text.wristOptions[v] }))}
           />
-          {FEATURES.microSets && <Switch label={text.micro} hint={text.microHint} checked={p.microSets} onChange={(microSets) => save({ microSets })} />}
-          <a class="small tap-link" href={href('plan')}>
-            {text.days}
-          </a>
-        </div>
-        <h3>{text.equipment}</h3>
-        <p class="small muted">{onboarding.equipHint}</p>
-        <div class="gear-grid">
-          {EQUIPMENT.map((item) => (
-            <button key={item} type="button" class="gear" aria-pressed={p.equipment.includes(item)} onClick={() => toggle(item)}>
-              <Icon name={p.equipment.includes(item) ? 'check' : 'plus'} size={18} />
-              <span>{equipmentText[item]}</span>
-            </button>
-          ))}
-        </div>
-        {(p.equipment.includes('dumbbells') || !!p.dumbbells) && <DumbbellSection />}
-      </Section>
-
-      <Section title={text.body}>
-        <div class="panel stack-s">
-          <Switch label={text.food} hint={text.foodHint} checked={p.foodEnabled} onChange={(foodEnabled) => save({ foodEnabled })} />
-          <GoalSettings />
-          {!targets.minor && (
-            <>
-              <p class="small muted">{text.calorieMode}</p>
-              <Segmented
-                label={text.calorieMode}
-                value={p.calorieMode}
-                onChange={(calorieMode) => save({ calorieMode })}
-                options={(['cut', 'maintain', 'build'] as const).map((v) => ({ value: v, label: text.modes[v] }))}
-              />
-            </>
-          )}
-          {manualGoals && (
-            <Field label={text.proteinPerKg}>
-              <NumberInput value={p.proteinPerKg} onChange={(v) => save({ proteinPerKg: v ?? 1.8 })} unit="g" min={1.6} max={2.2} label={text.proteinPerKg} />
-            </Field>
-          )}
-          {manualGoals && targets.kcal !== undefined && <p class="small">{text.calculated(kcal(targets.kcal), grams(targets.protein))}</p>}
-          <div class="grid-2">
-            {!targets.minor && (
-              <Field label={text.kcalOverride}>
-                <NumberInput value={p.kcalTargetOverride} onChange={(kcalTargetOverride) => save({ kcalTargetOverride })} unit="kcal" min={800} max={7000} integer label={text.kcalOverride} />
-              </Field>
-            )}
-            <Field label={text.proteinOverride}>
-              <NumberInput value={p.proteinTargetOverride} onChange={(proteinTargetOverride) => save({ proteinTargetOverride })} unit="g" min={30} max={350} integer label={text.proteinOverride} />
-            </Field>
+        </Block>
+        {FEATURES.microSets && <Switch label={text.micro} hint={text.microHint} checked={p.microSets} onChange={(microSets) => save({ microSets })} />}
+        <Link icon="calendar" label={text.days} to={href('plan')} />
+        <Block label={text.equipment} hint={onboarding.equipHint}>
+          <div class="st-gear" role="group" aria-label={text.equipment}>
+            {EQUIPMENT.map((item) => (
+              <button key={item} type="button" aria-pressed={p.equipment.includes(item)} onClick={() => toggle(item)}>
+                <Icon name={p.equipment.includes(item) ? 'check' : 'plus'} size={16} />
+                <span>{equipmentText[item]}</span>
+              </button>
+            ))}
           </div>
-          <p class="tiny muted">{text.overrideHint}</p>
-          <p class="small muted">{text.credit}</p>
+        </Block>
+      </Group>
+      {(p.equipment.includes('dumbbells') || !!p.dumbbells) && <DumbbellSection />}
+
+      <Group title={text.body}>
+        <Switch label={text.food} hint={text.foodHint} checked={p.foodEnabled} onChange={(foodEnabled) => save({ foodEnabled })} />
+        <GoalSettings />
+        {!targets.minor && (
+          <Block label={text.calorieMode}>
+            <Segmented
+              label={text.calorieMode}
+              value={p.calorieMode}
+              onChange={(calorieMode) => save({ calorieMode })}
+              options={(['cut', 'maintain', 'build'] as const).map((v) => ({ value: v, label: text.modes[v] }))}
+            />
+          </Block>
+        )}
+        {manualGoals && (
+          <Line label={text.proteinPerKg}>
+            <NumberInput value={p.proteinPerKg} onChange={(v) => save({ proteinPerKg: v ?? 1.8 })} unit="g" min={1.6} max={2.2} label={text.proteinPerKg} />
+          </Line>
+        )}
+        {manualGoals && targets.kcal !== undefined && (
+          <div class="st-row">
+            <p class="st-hint">{text.calculated(kcal(targets.kcal), grams(targets.protein))}</p>
+          </div>
+        )}
+        {!targets.minor && (
+          <Line label={text.kcalOverride}>
+            <NumberInput value={p.kcalTargetOverride} onChange={(kcalTargetOverride) => save({ kcalTargetOverride })} unit="kcal" min={800} max={7000} integer label={text.kcalOverride} />
+          </Line>
+        )}
+        <Line label={text.proteinOverride}>
+          <NumberInput value={p.proteinTargetOverride} onChange={(proteinTargetOverride) => save({ proteinTargetOverride })} unit="g" min={30} max={350} integer label={text.proteinOverride} />
+        </Line>
+        <div class="st-row">
+          <p class="st-hint">{text.overrideHint}</p>
+        </div>
+        <Block label={text.credit}>
           <Segmented
             label={text.credit}
             value={p.trainingCredit}
             onChange={(trainingCredit) => save({ trainingCredit })}
             options={(['none', 'half', 'all'] as const).map((v) => ({ value: v, label: text.creditOptions[v] }))}
           />
-          <div class="row between">
-            <span>
-              {text.water}
-              <small class="muted"> {num(waterShown)} ml</small>
-            </span>
-            <Stepper value={waterShown} min={1000} max={6000} step={250} label={text.water} onChange={(waterGoalMl) => save({ waterGoalMl, waterManual: true })} />
+        </Block>
+        <div class="st-line">
+          <div class="st-text">
+            <span class="st-label">{text.water}</span>
+            <span class="st-hint">{num(waterShown)} ml</span>
           </div>
-          <Switch label={text.offLookup} hint={text.offHint} checked={p.offLookup} onChange={(offLookup) => save({ offLookup })} />
+          <Stepper value={waterShown} min={1000} max={6000} step={250} label={text.water} onChange={(waterGoalMl) => save({ waterGoalMl, waterManual: true })} />
         </div>
-      </Section>
+        <Switch label={text.offLookup} hint={text.offHint} checked={p.offLookup} onChange={(offLookup) => save({ offLookup })} />
+      </Group>
 
-      <Section title={text.app}>
-        <div class="panel stack-s">
-          <p class="small muted">{text.theme}</p>
+      <Group title={text.app}>
+        <Block label={text.theme}>
           <Segmented
             label={text.theme}
             value={p.theme}
             onChange={(theme) => save({ theme })}
             options={(['dark', 'light', 'auto'] as const).map((v) => ({ value: v, label: text.themes[v] }))}
           />
-          <Switch
-            label={text.sound}
-            checked={p.sound}
-            onChange={(sound) => {
-              save({ sound });
-              if (sound) {
-                unlockAudio();
-                setTimeout(() => sounds.success(), 80);
+        </Block>
+        <Switch
+          label={text.sound}
+          checked={p.sound}
+          onChange={(sound) => {
+            save({ sound });
+            if (sound) {
+              unlockAudio();
+              setTimeout(() => sounds.success(), 80);
+            }
+          }}
+        />
+        {p.sound && (
+          <Switch label={text.soundOverMute} hint={text.soundOverMuteHint} checked={p.soundOverMute === true} onChange={(soundOverMute) => save({ soundOverMute })} />
+        )}
+        <Block label={text.speech} hint={text.speechHint}>
+          <Segmented
+            label={text.speech}
+            value={p.speechMode ?? 'tones'}
+            onChange={(speechMode) => {
+              save({ speechMode, speech: speechMode !== 'tones' });
+              if (speechMode !== 'tones') {
+                unlockSpeech(true);
+                setTimeout(() => speak(text.voiceSample, { force: true }), 80);
               }
             }}
+            options={(['tones', 'key', 'full'] as const).map((v) => ({ value: v, label: text.speechModes[v] }))}
           />
-          {p.sound && (
-            <Switch
-              label={text.soundOverMute}
-              hint={text.soundOverMuteHint}
-              checked={p.soundOverMute === true}
-              onChange={(soundOverMute) => save({ soundOverMute })}
-            />
-          )}
-          <div class="stack-s">
-            <span>
-              {text.speech}
-              <small class="muted block">{text.speechHint}</small>
-            </span>
+        </Block>
+        {(p.speechMode ?? 'tones') !== 'tones' && (
+          <div class="st-row">
+            <Field label={text.voice}>
+              <select class="input" value={p.voiceName ?? ''} onChange={(e) => save({ voiceName: e.currentTarget.value || undefined })}>
+                <option value="">{text.voiceAuto}</option>
+                {germanVoices().map((v) => (
+                  <option key={v.name} value={v.name}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <Segmented
-              label={text.speech}
-              value={p.speechMode ?? 'tones'}
-              onChange={(speechMode) => {
-                save({ speechMode, speech: speechMode !== 'tones' });
-                if (speechMode !== 'tones') {
-                  unlockSpeech(true);
-                  setTimeout(() => speak(text.voiceSample, { force: true }), 80);
-                }
-              }}
-              options={(['tones', 'key', 'full'] as const).map((v) => ({ value: v, label: text.speechModes[v] }))}
+              label={text.voiceRate}
+              value={(p.speechRate ?? 1.05) < 1 ? 'slow' : (p.speechRate ?? 1.05) > 1.12 ? 'fast' : 'normal'}
+              onChange={(v) => save({ speechRate: v === 'slow' ? 0.92 : v === 'fast' ? 1.22 : 1.05 })}
+              options={(['slow', 'normal', 'fast'] as const).map((v) => ({ value: v, label: text.voiceRates[v] }))}
             />
-            {(p.speechMode ?? 'tones') !== 'tones' && (
-              <>
-                <Field label={text.voice}>
-                  <select class="input" value={p.voiceName ?? ''} onChange={(e) => save({ voiceName: e.currentTarget.value || undefined })}>
-                    <option value="">{text.voiceAuto}</option>
-                    {germanVoices().map((v) => (
-                      <option key={v.name} value={v.name}>
-                        {v.label}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Segmented
-                  label={text.voiceRate}
-                  value={(p.speechRate ?? 1.05) < 1 ? 'slow' : (p.speechRate ?? 1.05) > 1.12 ? 'fast' : 'normal'}
-                  onChange={(v) => save({ speechRate: v === 'slow' ? 0.92 : v === 'fast' ? 1.22 : 1.05 })}
-                  options={(['slow', 'normal', 'fast'] as const).map((v) => ({ value: v, label: text.voiceRates[v] }))}
-                />
-                <Button small icon="volume" onClick={() => setTimeout(() => speak(text.voiceSample, { force: true }), 150)}>
-                  {text.voiceTest}
-                </Button>
-                <p class="tiny muted">{text.voiceTip}</p>
-              </>
-            )}
+            <div class="st-actions">
+              <Button small icon="volume" onClick={() => setTimeout(() => speak(text.voiceSample, { force: true }), 150)}>
+                {text.voiceTest}
+              </Button>
+            </div>
+            <p class="st-hint">{text.voiceTip}</p>
           </div>
-          <Switch label={text.haptics} hint={text.hapticsHint} checked={p.haptics} onChange={(v) => save({ haptics: v })} />
-          <Switch label={text.coach} checked={p.coach} onChange={(coach) => save({ coach })} />
-          <Switch label={text.reducedMotion} checked={p.reducedMotion} onChange={(reducedMotion) => save({ reducedMotion })} />
-          <Switch label={mapText.settingLabel} hint={mapText.settingHint} checked={!p.mapOff} onChange={(on) => save({ mapOff: !on, mapTiles: on })} />
-        </div>
-      </Section>
+        )}
+        <Switch label={text.haptics} hint={text.hapticsHint} checked={p.haptics} onChange={(v) => save({ haptics: v })} />
+        <Switch label={text.coach} checked={p.coach} onChange={(coach) => save({ coach })} />
+        <Switch label={text.reducedMotion} checked={p.reducedMotion} onChange={(reducedMotion) => save({ reducedMotion })} />
+        <Switch label={mapText.settingLabel} hint={mapText.settingHint} checked={!p.mapOff} onChange={(on) => save({ mapOff: !on, mapTiles: on })} />
+      </Group>
 
       {FEATURES.voicePack && <VoicePackSection />}
 
-      <Section title={text.camera}>
-        <div class="panel stack-s">
-          <Switch label={text.autoEnd} hint={text.autoEndHint} checked={p.autoEndSet} onChange={(autoEndSet) => save({ autoEndSet })} />
-          <div class="stack-s">
-            <span>
-              {text.depth}
-              <small class="muted block">{text.depthHint(p.depthAngle)}</small>
-            </span>
-            <Segmented
-              label={text.depth}
-              value={p.depthAngle >= 120 ? 'relaxed' : p.depthAngle >= 108 ? 'normal' : 'strict'}
-              onChange={(mode) => save({ depthAngle: DEPTH_MODES[mode] })}
-              options={(['relaxed', 'normal', 'strict'] as const).map((v) => ({ value: v, label: text.depthModes[v] }))}
-            />
-          </div>
-          <Button block icon="target" href={href('zaehler', { calibrate: 1 })}>
-            {text.calibrate}
-          </Button>
-          <a class="small tap-link" href={href('infos')}>
-            {text.cameraLimits}
-          </a>
-        </div>
-      </Section>
+      <Group title={text.camera}>
+        <Switch label={text.autoEnd} hint={text.autoEndHint} checked={p.autoEndSet} onChange={(autoEndSet) => save({ autoEndSet })} />
+        <Block label={text.depth} hint={text.depthHint(p.depthAngle)}>
+          <Segmented
+            label={text.depth}
+            value={p.depthAngle >= 120 ? 'relaxed' : p.depthAngle >= 108 ? 'normal' : 'strict'}
+            onChange={(mode) => save({ depthAngle: DEPTH_MODES[mode] })}
+            options={(['relaxed', 'normal', 'strict'] as const).map((v) => ({ value: v, label: text.depthModes[v] }))}
+          />
+        </Block>
+        <Link icon="target" label={text.calibrate} to={href('zaehler', { calibrate: 1 })} />
+        <Link icon="info" label={text.cameraLimits} to={href('infos')} />
+      </Group>
 
       <DataSection openImport={route.value.params.get('import') === '1'} />
 
-      <Section title={text.info}>
-        <div class="list panel">
-          <Link icon="help" label={text.rules} to={href('spielregeln')} />
-          <Link icon="info" label={text.about} to={href('infos')} />
-          <Link icon="lock" label={text.privacy} to={href('datenschutz')} />
-          {FEATURES.designLink && <Link icon="sparkles" label={text.design} to={href('design')} />}
-        </div>
-        <p class="tiny muted center">{text.version(__APP_VERSION__, __BUILD_DATE__)}</p>
-      </Section>
+      <Group title={text.info}>
+        <Link icon="help" label={text.rules} to={href('spielregeln')} />
+        <Link icon="info" label={text.about} to={href('infos')} />
+        <Link icon="lock" label={text.privacy} to={href('datenschutz')} />
+        {FEATURES.designLink && <Link icon="sparkles" label={text.design} to={href('design')} />}
+      </Group>
+      <p class="st-version">{text.version(__APP_VERSION__, __BUILD_DATE__)}</p>
     </Page>
   );
 }

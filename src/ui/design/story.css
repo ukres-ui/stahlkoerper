@@ -1,5 +1,39 @@
-/* Stahl-Bilanz: the story, its chapters and the invitation on the progress page. */
+/* Opening, celebrations, quiet dots and the Stahl-Bilanz story (Version 2 "Tinte").
+   Black or white by theme, hairlines, huge thin numerals, grey steps. Colours: tokens only.
+   Order: shared keyframes, logo and opening, dots, celebrations, story stage, chapters, entry card. */
 
+@keyframes fx-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes fx-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fx-splash-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes fx-dot {
+  from {
+    opacity: 0.75;
+    transform: translate(0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy));
+  }
+}
 @keyframes bz-fill {
   from {
     transform: scaleX(0);
@@ -11,45 +45,16 @@
 @keyframes bz-drop {
   from {
     opacity: 0;
-    transform: translateY(-140px) rotate(-9deg);
+    transform: translateY(-90px);
   }
   70% {
     opacity: 1;
-    transform: translateY(5px) rotate(1deg);
+    transform: translateY(3px);
   }
 }
-@keyframes bz-stamp {
-  from {
-    opacity: 0;
-    transform: scale(2.1) rotate(-14deg);
-  }
-}
-@keyframes bz-forge {
-  from {
-    opacity: 0;
-    transform: translateY(40px) scale(0.82) rotate(-5deg);
-  }
-}
-@keyframes bz-flicker {
-  0%,
-  100% {
-    transform: scale(1, 1) skewX(0);
-  }
-  30% {
-    transform: scale(0.97, 1.05) skewX(-2deg);
-  }
-  65% {
-    transform: scale(1.03, 0.96) skewX(2deg);
-  }
-}
-@keyframes bz-run {
+@keyframes bz-lap {
   to {
     stroke-dashoffset: -100;
-  }
-}
-@keyframes bz-run-head {
-  to {
-    stroke-dashoffset: -122;
   }
 }
 @keyframes bz-ring {
@@ -65,37 +70,222 @@
 @keyframes bz-fall {
   from {
     opacity: 0;
-    transform: translateY(-260px) rotate(-200deg);
+    transform: translateY(-200px);
   }
-  15% {
-    opacity: 1;
-  }
-}
-@keyframes bz-float {
-  50% {
-    transform: translateY(-9px);
-  }
-}
-@keyframes bz-zoom {
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(1.09);
-  }
-}
-@keyframes bz-glint {
-  0%,
-  45%,
-  100% {
-    opacity: 0.25;
-  }
-  12% {
+  20% {
     opacity: 1;
   }
 }
 
-/* ---------- The stage ---------- */
+/* ---------- The mark and the opening ---------- */
+/* Ink that is painted: both strokes start hidden (a dash pattern pushed just past the start) and draw themselves. */
+.logo.ink .logo-ring,
+.logo.ink .logo-s {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.06;
+  animation: fx-draw 900ms var(--ease) 100ms forwards;
+}
+.logo.ink .logo-s {
+  animation-duration: 800ms;
+  animation-delay: 650ms;
+}
+
+.fx-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  background: var(--bg);
+  color: var(--text);
+}
+.fx-splash.leave {
+  animation: fx-splash-out 300ms var(--ease-in) forwards;
+}
+/* Ring first, then the S, then the name: about two seconds in all. */
+.fx-splash .logo.ink .logo-ring {
+  animation-duration: 800ms;
+  animation-delay: 80ms;
+}
+.fx-splash .logo.ink .logo-s {
+  animation-duration: 700ms;
+  animation-delay: 520ms;
+}
+.fx-splash-word {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  animation: fx-rise 420ms var(--ease-out) 1100ms backwards;
+}
+.fx-splash-line {
+  display: block;
+  width: 48px;
+  height: 0;
+  border-top: 1px solid var(--line-strong);
+  animation: fx-line 480ms var(--ease) 1250ms backwards;
+}
+
+/* ---------- Quiet dots: where a button was pressed (sparks.ts) and Funken in flight (funken.ts) ---------- */
+.fx-dot {
+  position: fixed;
+  z-index: 80;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: var(--text);
+  pointer-events: none;
+  animation: fx-dot 520ms var(--ease-out) forwards;
+}
+.fx-fly {
+  position: fixed;
+  z-index: 90;
+  border-radius: 50%;
+  background: var(--text);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* ---------- Celebrations (Celebration.tsx) ---------- */
+.fx-celebrate {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden auto;
+  display: flex;
+  background: color-mix(in srgb, var(--bg) 97%, transparent);
+  color: var(--text);
+  padding: calc(var(--safe-top) + 24px) 22px calc(var(--safe-bottom) + 24px);
+  animation: fade-in var(--t-base) var(--ease) both;
+}
+.fx-celebrate-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  text-align: center;
+}
+.fx-celebrate-body > * {
+  animation: fx-rise 520ms var(--ease-out) backwards;
+}
+.fx-celebrate-body > :nth-child(2) {
+  animation-delay: 90ms;
+}
+.fx-celebrate-body > :nth-child(3) {
+  animation-delay: 200ms;
+}
+.fx-celebrate-body > :nth-child(4) {
+  animation-delay: 340ms;
+}
+.fx-celebrate-body > :nth-child(n + 5) {
+  animation-delay: 460ms;
+}
+.fx-icon {
+  stroke-width: 1.2;
+  color: var(--muted);
+}
+.fx-kicker {
+  font-size: 1.375rem;
+  line-height: 1.2;
+  color: var(--muted);
+}
+.fx-line {
+  max-width: 320px;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+/* A hairline pill: the quiet version of a stamp. */
+.fx-tag,
+.bz-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-chip);
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.fx-stage {
+  --stage: min(88vw, 340px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--stage);
+  aspect-ratio: 1;
+}
+.fx-stage.round {
+  --stage: min(72vw, 268px);
+}
+.fx-halo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fx-halo circle {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 0.6;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.02;
+  animation: fx-draw 1400ms var(--ease) 200ms forwards;
+}
+/* The size follows the number of characters, so even 100 stays inside the ring. */
+.fx-number {
+  font-size: min(176px, calc(var(--stage, 100vw) * 0.86 / (var(--n, 3) * 0.6)));
+  font-weight: 200;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.fx-badges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 12px;
+  width: 100%;
+}
+.fx-badges.n1 {
+  grid-template-columns: 1fr;
+}
+.fx-badges.n2,
+.fx-badges.n4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fx-badges figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  animation: fx-rise 520ms var(--ease-out) backwards;
+}
+.fx-badges figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.fx-badges figcaption strong {
+  font-weight: 600;
+}
+.fx-badges figcaption span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---------- The stage of the story (Story.tsx) ---------- */
 .bz {
   position: fixed;
   inset: 0;
@@ -103,98 +293,30 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: calc(var(--safe-top) + 12px) 16px calc(var(--safe-bottom) + 18px);
-  background: var(--bg-deep);
+  padding: calc(var(--safe-top) + 12px) 22px calc(var(--safe-bottom) + 18px);
+  background: var(--bg);
   color: var(--text);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
   animation: fade-in var(--t-base) var(--ease) backwards;
 }
-/* The story always plays at night, so the pictures and the glow work in the light look too. */
-:root[data-theme='light'] .bz {
-  color-scheme: dark;
-  --bg: #0f1319;
-  --bg-deep: #0a0d12;
-  --surface: #181e27;
-  --raised: #222b37;
-  --line: #2d3745;
-  --line-strong: #3d4a5c;
-  --text: #eef2f7;
-  --muted: #9eabbc;
-  --accent-hot: #ffa15c;
-  --steel: #74b4ec;
-  --steel-dim: #3b5f80;
-  --gold: #f2c14e;
-  --silver: #c3cedb;
-  --bronze: #d08a55;
-  --heat-0: #1d2531;
-  --heat-1: #5a2c1f;
-  --heat-2: #94401f;
-  --heat-3: #d1541f;
-  --heat-4: #ff8a4d;
-  --plate-hi: #3a4658;
-  --plate-lo: #1c232d;
-}
-/* A bought accent colour stays; the standard one takes its night shade. */
-:root[data-theme='light']:not([data-accent]) .bz {
-  --accent: #ff6b3d;
-  --on-accent: #17100d;
-}
-.bz.tone-ember {
-  background: radial-gradient(130% 75% at 50% 108%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 70%), var(--bg-deep);
-}
-.bz.tone-steel {
-  background: radial-gradient(120% 70% at 10% -5%, color-mix(in srgb, var(--steel) 32%, transparent), transparent 70%), var(--bg-deep);
-}
-.bz.tone-gold {
-  background: radial-gradient(120% 70% at 90% 8%, color-mix(in srgb, var(--gold) 26%, transparent), transparent 70%),
-    radial-gradient(100% 60% at 20% 110%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%), var(--bg-deep);
-}
-
-/* Background picture under a veil that keeps the words readable. */
-.bz-pic {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--t-slow) var(--ease);
-}
-.bz-pic.on {
-  opacity: 1;
-}
-.bz-pic img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.bz-pic::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgb(8 10 15 / 0.82), rgb(8 10 15 / 0.58) 32%, rgb(8 10 15 / 0.72) 62%, rgb(8 10 15 / 0.93));
-}
-.bz .bz-pic img {
-  animation: bz-zoom 12s ease-out both;
-}
-
 .bz-bars {
   position: relative;
   display: flex;
-  gap: 3px;
+  gap: 4px;
 }
 .bz-bars i {
   flex: 1;
-  height: 4px;
+  height: 2px;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: 1px;
   background: var(--line-strong);
 }
 .bz-bars b {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--text);
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -224,19 +346,18 @@
   pointer-events: none;
 }
 .bz.held .bz-body *,
-.bz.held .bz-bars b,
-.bz.held .bz-pic img {
+.bz.held .bz-bars b {
   animation-play-state: paused !important;
 }
 
-/* ---------- A chapter ---------- */
+/* ---------- A chapter: voice line, one huge thin number, a few quiet lines ---------- */
 .bz-slide {
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: safe center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   max-width: 480px;
   min-width: 0;
@@ -262,53 +383,70 @@
 .bz-slide > :nth-child(n + 5) {
   animation-delay: 450ms;
 }
-.bz-head {
+/* The chapter line: the heading as narrator voice. */
+.bz-kicker {
   max-width: 340px;
-  font-size: 2rem;
-  line-height: 1.08;
+  font-size: 1.375rem;
+  line-height: 1.2;
+  font-weight: 400;
+  color: var(--muted);
   text-wrap: balance;
 }
 .bz-title {
-  font-size: 3.5rem;
-  line-height: 1;
+  font-size: 2.125rem;
+  line-height: 1.05;
+  text-wrap: balance;
 }
 .bz-intro .bz-title {
-  margin-bottom: var(--sp-4);
+  margin-bottom: 2px;
+}
+.bz-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
 }
 .bz-mega {
   display: block;
-  font-family: var(--font-display);
-  font-size: clamp(4.5rem, 26vw, 7.5rem);
-  font-weight: 700;
-  line-height: 0.92;
-  text-shadow: 0 0 34px color-mix(in srgb, var(--accent) 48%, transparent);
+  font-size: min(var(--max, 176px), calc((100vw - 56px) / (var(--n, 3) * 0.6)));
+  font-weight: 200;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
 }
 .bz-mega small {
-  font-size: 0.36em;
+  margin-left: 0.12em;
   color: var(--muted);
-  text-shadow: none;
+  font-size: 0.24em;
+  font-weight: 300;
+  letter-spacing: 0;
+}
+.bz-unit {
+  max-width: 300px;
+  color: var(--muted);
+  font-size: var(--fs-s);
+  line-height: 1.3;
+  text-wrap: balance;
 }
 .bz-name {
   font-family: var(--font-display);
-  font-size: 2.25rem;
-  line-height: 1.05;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .bz-lead {
   max-width: 330px;
-  font-size: var(--fs-l);
-  line-height: 1.3;
+  font-size: var(--fs-m);
+  line-height: 1.35;
   text-wrap: balance;
 }
-.bz-next {
+.bz-line {
   max-width: 330px;
-  color: var(--accent-hot);
-  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.35;
   text-wrap: balance;
-}
-.bz-sub {
-  color: var(--muted);
-  font-size: var(--fs-s);
 }
 .bz-foot {
   max-width: 320px;
@@ -323,7 +461,8 @@
   padding: 0;
   margin: 0;
   list-style: none;
-  font-size: var(--fs-m);
+  color: var(--muted);
+  font-size: var(--fs-s);
 }
 .bz-actions {
   display: flex;
@@ -331,6 +470,20 @@
   gap: var(--sp-2);
   width: min(320px, 100%);
   pointer-events: auto;
+}
+/* A line symbol that is big: thinner than the 24 px grid would give. */
+.bz-thin {
+  stroke-width: 0.55;
+}
+.bz-thin-s {
+  stroke-width: 1;
+}
+.bz-bar {
+  width: min(260px, 72%);
+  margin-top: 6px;
+}
+.bz-bar .meter {
+  height: 2px;
 }
 
 /* ---------- Scenes ---------- */
@@ -345,7 +498,7 @@
   align-items: center;
   justify-content: center;
   max-width: 100%;
-  max-height: 30vh;
+  max-height: 28vh;
 }
 .bz-athlete-gl {
   position: absolute;
@@ -356,19 +509,16 @@
   height: 100%;
   cursor: inherit;
 }
-.bz-stage {
-  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 40%, transparent));
-}
 
+/* Pictures of things to compare with: painted, but in grey. */
 .bz-pile {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
   width: 100%;
-  min-height: 150px;
-  justify-content: flex-end;
-  color: var(--steel);
+  min-height: 130px;
 }
 .bz-pile-grid {
   display: flex;
@@ -380,7 +530,6 @@
 }
 .bz-drop {
   display: flex;
-  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.5));
   animation: bz-drop 520ms var(--ease-out) backwards;
 }
 .bz-part {
@@ -389,10 +538,10 @@
 .bz-thing {
   display: block;
   object-fit: contain;
+  filter: grayscale(1);
 }
 .bz-part > img {
   opacity: 0.25;
-  filter: grayscale(1);
 }
 .bz-part > span {
   position: absolute;
@@ -402,25 +551,27 @@
 
 .bz-height {
   width: min(360px, 100%);
-  max-height: 33vh;
+  max-height: 31vh;
   overflow: visible;
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 500;
 }
 .bz-height .bz-goal {
-  fill: var(--steel-dim);
-  color: var(--steel-dim);
+  opacity: 0.8;
+}
+.bz-height .bz-goal image {
+  filter: grayscale(1);
 }
 .bz-height .ground {
   stroke: var(--line-strong);
-  stroke-width: 2;
+  stroke-width: 1;
 }
 .bz-height .goal-name {
   fill: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
 }
 .bz-height .rail {
-  fill: var(--accent);
+  fill: var(--text);
   transform-box: fill-box;
   transform-origin: bottom;
   animation: grow-y 1600ms var(--ease) 300ms backwards;
@@ -429,20 +580,20 @@
   animation: bz-rise-rail 1600ms var(--ease) 300ms backwards;
 }
 .bz-height .mark line {
-  stroke: var(--accent-hot);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 5;
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
 }
 .bz-height .mark circle {
-  fill: var(--accent-hot);
+  fill: var(--bg);
   stroke: var(--text);
-  stroke-width: 2.5;
+  stroke-width: 2;
 }
 .bz-height .mark text {
   fill: var(--text);
-  font-size: 19px;
+  font-size: 17px;
   paint-order: stroke;
-  stroke: var(--bg-deep);
+  stroke: var(--bg);
   stroke-width: 4px;
 }
 
@@ -458,7 +609,6 @@
 }
 .bz-ring-fill {
   stroke-dasharray: 1;
-  filter: drop-shadow(0 0 5px currentColor);
   animation: bz-ring 1600ms var(--ease) 150ms backwards;
 }
 .bz-ring-in {
@@ -469,9 +619,6 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-}
-.bz-time {
-  font-size: clamp(3.5rem, 20vw, 6rem);
 }
 
 .bz-days,
@@ -489,7 +636,7 @@
   align-items: flex-end;
   gap: 6px;
   width: min(340px, 100%);
-  height: min(230px, 27vh);
+  height: min(190px, 24vh);
 }
 .bz-slide .bz-chart > span {
   display: flex;
@@ -505,33 +652,24 @@
 .bz-slide .bz-chart > span i {
   flex: none;
   width: 100%;
-  max-width: 30px;
+  max-width: 24px;
   /* The room above and below belongs to the trophy and the date. */
-  height: max(4px, calc((100% - 50px) * var(--h)));
-  border-radius: 6px 6px 2px 2px;
+  height: max(4px, calc((100% - 44px) * var(--h)));
+  border-radius: 2px;
   background: var(--line-strong);
   transform-origin: bottom;
   animation: grow-y 700ms var(--ease-out) backwards;
 }
 .bz-slide .bz-chart > span.best {
-  color: var(--gold);
+  color: var(--text);
 }
 .bz-slide .bz-chart > span.best i {
-  background: linear-gradient(var(--gold), var(--accent));
-  box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 55%, transparent);
+  background: var(--text);
 }
 .bz-chart small {
   font-size: 11px;
 }
 
-.bz-fire {
-  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--accent) 65%, transparent));
-}
-.bz-flame {
-  display: block;
-  transform-origin: 50% 100%;
-  animation: bz-flicker 1.7s ease-in-out infinite;
-}
 .bz-days {
   display: grid;
   grid-template-columns: repeat(7, 22px);
@@ -542,24 +680,24 @@
   height: 22px;
   border-radius: 6px;
   background: var(--raised);
-  animation: pop-in 320ms var(--ease-impact) backwards;
+  animation: pop-in 320ms var(--ease-out) backwards;
 }
 .bz-days i.on {
-  background: var(--accent);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent);
+  background: var(--text);
 }
 .bz-days i.later {
   background: transparent;
   border: 1px dashed var(--line-strong);
 }
 .bz-days i.today {
-  outline: 2px solid var(--text);
-  outline-offset: 1px;
+  outline: 1.5px solid var(--text);
+  outline-offset: 2px;
 }
 
+/* One lap on the track, then it rests where it started. */
 .bz-track {
   position: relative;
-  width: min(340px, 100%);
+  width: min(330px, 100%);
 }
 .bz-track svg {
   display: block;
@@ -571,25 +709,23 @@
 }
 .bz-track .lane {
   stroke: var(--line-strong);
-  stroke-width: 1.5;
+  stroke-width: 1;
 }
 .bz-track .trail {
-  stroke: var(--steel);
-  stroke-width: 7;
+  stroke: var(--muted);
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-dasharray: 22 78;
   stroke-dashoffset: 0;
-  opacity: 0.75;
-  animation: bz-run 3.2s linear infinite;
+  animation: bz-lap 2.8s var(--ease) 300ms both;
 }
 .bz-track .runner {
   stroke: var(--text);
-  stroke-width: 14;
+  stroke-width: 9;
   stroke-linecap: round;
   stroke-dasharray: 0.1 99.9;
   stroke-dashoffset: -22;
-  filter: drop-shadow(0 0 8px var(--steel));
-  animation: bz-run-head 3.2s linear infinite;
+  animation: bz-lap 2.8s var(--ease) 300ms both;
 }
 .bz-track-in {
   position: absolute;
@@ -605,6 +741,8 @@
   color: var(--text);
   font-family: var(--font-display);
   font-size: 2.75rem;
+  font-weight: 200;
+  letter-spacing: -0.04em;
   line-height: 1;
 }
 .bz-pair {
@@ -618,11 +756,27 @@
 }
 .bz-pair b {
   font-family: var(--font-display);
-  font-size: 1.75rem;
+  font-size: 1.5rem;
+  font-weight: 300;
+  letter-spacing: -0.03em;
 }
 .bz-pair span {
   color: var(--muted);
   font-size: var(--fs-xs);
+}
+
+/* The year map: the drawing belongs to the endurance page, the frame is only a box and the caption is centred like everything here. */
+.bz-yearmap {
+  width: min(360px, 100%);
+  max-width: 100%;
+  overflow: hidden;
+}
+.bz-yearmap .ym-cap {
+  align-items: center;
+  text-align: center;
+}
+.bz-yearmap .ym-km {
+  justify-content: center;
 }
 
 .bz-muscles .muscle-map {
@@ -663,13 +817,13 @@
   font-size: var(--fs-xs);
 }
 .bz-month-row i {
-  height: 18px;
+  height: 8px;
 }
 .bz-month-row b {
   display: block;
   height: 100%;
-  border-radius: 2px 7px 7px 2px;
-  background: var(--steel-dim);
+  border-radius: 2px;
+  background: var(--line-strong);
   transform-origin: left;
   animation: grow-x 900ms var(--ease-out) backwards;
 }
@@ -677,49 +831,15 @@
   font-family: var(--font-display);
   font-size: var(--fs-l);
   font-style: normal;
-  font-weight: 700;
+  font-weight: 300;
+  letter-spacing: -0.03em;
   text-align: right;
 }
 .bz-month-row.now {
   color: var(--text);
 }
 .bz-month-row.now b {
-  background: linear-gradient(90deg, var(--accent), var(--accent-hot));
-}
-
-.bz-hex {
-  position: relative;
-  width: 150px;
-  height: 162px;
-  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--accent) 55%, transparent));
-}
-.bz-slide > .bz-hex {
-  animation: bz-stamp 620ms var(--ease-impact) 120ms backwards;
-}
-.bz-hex svg {
-  width: 100%;
-  height: 100%;
-}
-.bz-hex .rim {
-  fill: var(--accent);
-}
-.bz-hex .core {
-  fill: var(--surface);
-}
-.bz-hex b {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-size: 4.75rem;
-}
-.bz-xp {
-  width: min(300px, 100%);
-}
-.bz-xp .meter i {
-  animation: grow-x 1400ms var(--ease) 500ms backwards;
+  background: var(--text);
 }
 
 .bz-medals {
@@ -735,10 +855,10 @@
   align-items: center;
   gap: 2px;
   min-width: 0;
-  animation: bz-stamp 460ms var(--ease-impact) backwards;
+  animation: fx-rise 460ms var(--ease-out) backwards;
 }
 .bz-medals .badge-art {
-  width: min(86px, 9.5vh);
+  width: min(78px, 9vh);
   height: auto;
 }
 .bz-medals small {
@@ -750,37 +870,37 @@
   white-space: nowrap;
 }
 
+/* Funken: small line sparks that fall once, one big thin one stays. */
 .bz-coins {
   position: relative;
   width: min(340px, 100%);
-  height: min(220px, 27vh);
+  height: min(170px, 21vh);
+  color: var(--muted);
 }
-.bz-rain {
+.bz-fall {
   position: absolute;
   bottom: 0;
   animation: bz-fall 900ms var(--ease-in) backwards;
 }
-.bz-rain:nth-child(3n) {
-  bottom: 16px;
+.bz-fall:nth-child(3n) {
+  bottom: 14px;
 }
-.bz-rain:nth-child(4n) {
-  bottom: 30px;
+.bz-fall:nth-child(4n) {
+  bottom: 26px;
 }
 .bz-coin {
   position: absolute;
   top: 50%;
   left: 50%;
-  translate: -50% -58%;
-  filter: drop-shadow(0 0 30px rgb(255 150 60 / 0.65));
-  animation: bz-float 3s ease-in-out infinite;
+  translate: -50% -50%;
+  color: var(--text);
 }
 
 .bz-crest {
-  padding: 14px 0 4px;
-  filter: drop-shadow(0 0 28px color-mix(in srgb, var(--steel) 40%, transparent));
+  padding: 8px 0 2px;
 }
-.bz-slide > .bz-crest {
-  animation: bz-stamp 700ms var(--ease-impact) 150ms backwards;
+.bz-crest img {
+  filter: grayscale(1);
 }
 
 .bz-bosses {
@@ -794,7 +914,7 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  animation: bz-stamp 460ms var(--ease-impact) backwards;
+  animation: fx-rise 460ms var(--ease-out) backwards;
 }
 .bz-bosses img {
   width: 100%;
@@ -802,22 +922,22 @@
   object-fit: cover;
   border-radius: 14px;
   background: var(--raised);
-  border: 2px solid var(--line);
+  border: 1px solid var(--line);
+  filter: grayscale(1);
 }
 .bz-bosses .beaten img {
-  border-color: var(--accent);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent);
+  border-color: var(--text);
 }
 .bz-bosses .open img {
-  filter: brightness(0.12) saturate(0);
+  filter: grayscale(1) brightness(0.12);
 }
 .bz-bosses small {
   color: var(--muted);
   font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 500;
   line-height: 1.15;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   hyphens: auto;
 }
 .bz-bosses .beaten small {
@@ -825,7 +945,7 @@
 }
 
 .bz-climb {
-  width: min(360px, 100%);
+  width: min(340px, 100%);
 }
 .bz-almost {
   display: flex;
@@ -833,8 +953,8 @@
   gap: var(--sp-3);
   margin-top: var(--sp-2);
   padding: 8px 16px 8px 8px;
+  border: 1px solid var(--line);
   border-radius: var(--r-panel);
-  background: color-mix(in srgb, var(--raised) 82%, transparent);
   text-align: left;
 }
 .bz-almost p {
@@ -857,20 +977,18 @@
   min-height: 120px;
 }
 .bz-slide > .bz-card {
-  animation: bz-forge 700ms var(--ease-impact) 150ms backwards;
+  animation: fx-rise 700ms var(--ease-out) 150ms backwards;
 }
 .bz-card canvas {
   max-width: 100%;
   max-height: min(500px, calc(100vh - 300px));
   border: 1px solid var(--line-strong);
   border-radius: 18px;
-  box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 /* ---------- For new users ---------- */
 .bz-cold {
-  filter: grayscale(1) brightness(0.8);
-  opacity: 0.55;
+  color: var(--muted);
 }
 .bz-soon {
   display: flex;
@@ -887,8 +1005,8 @@
   align-items: center;
   gap: var(--sp-3);
   padding: 12px 14px;
+  border: 1px solid var(--line);
   border-radius: var(--r-control);
-  background: color-mix(in srgb, var(--raised) 85%, transparent);
   color: var(--muted);
   animation: rise-in var(--t-slow) var(--ease-out) backwards;
 }
@@ -902,64 +1020,47 @@
 
 /* ---------- Invitation on the progress page ---------- */
 .bz-entry {
-  position: relative;
   display: flex;
   align-items: center;
   gap: var(--sp-3);
   width: 100%;
-  min-height: 116px;
+  min-height: 92px;
   flex-shrink: 0;
-  overflow: hidden;
-  padding: 28px 14px 18px 16px;
-  background: radial-gradient(110% 160% at 0% 110%, rgb(255 107 61 / 0.55), transparent 62%), #181e27;
-  color: #eef2f7;
+  padding: 16px 16px 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  color: var(--text);
   text-align: left;
-  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
   transition: transform var(--t-quick) var(--ease);
 }
 .bz-entry:active {
   transform: scale(0.98);
 }
 .bz-entry:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 3px var(--accent);
-}
-.bz-entry > :not(.bz-pic) {
-  position: relative;
-}
-.bz-entry > .bz-entry-bars {
-  position: absolute;
-  top: 10px;
-  right: 14px;
-  left: var(--cut);
-  display: flex;
-  gap: 4px;
-}
-.bz-entry-bars i {
-  flex: 1;
-  height: 3px;
-  border-radius: 2px;
-  background: #ffa15c;
-  opacity: 0.25;
-  animation: bz-glint 2.7s linear infinite;
-}
-.bz-entry-flame {
-  filter: drop-shadow(0 0 14px rgb(255 107 61 / 0.8));
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 .bz-entry-words {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
+}
+.bz-entry-kicker {
+  color: var(--muted);
+  font-size: 1rem;
 }
 .bz-entry-words b {
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  line-height: 1.05;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
-.bz-entry-words span {
-  color: #c3cedb;
+.bz-entry-words span:last-child {
+  color: var(--muted);
   font-size: var(--fs-xs);
 }
 .bz-entry-go {
@@ -976,11 +1077,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bz *,
-  .bz-entry * {
+  .bz-entry *,
+  .fx-celebrate *,
+  .fx-splash * {
     animation-delay: 0ms !important;
   }
 }
 :root[data-motion='reduced'] .bz *,
-:root[data-motion='reduced'] .bz-entry * {
+:root[data-motion='reduced'] .bz-entry *,
+:root[data-motion='reduced'] .fx-celebrate *,
+:root[data-motion='reduced'] .fx-splash * {
   animation-delay: 0ms !important;
 }

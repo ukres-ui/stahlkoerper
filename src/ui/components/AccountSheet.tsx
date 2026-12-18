@@ -10,6 +10,8 @@ import { sounds } from '../../services/audio';
 import { Banner, Button, Field, Segmented } from './base';
 import { Sheet, toast } from './overlay';
 import { RecoveryKeyView } from './RecoverySheet';
+import { Icon } from '../design/icons';
+import '../design/settings.css';
 
 export function ServerField() {
   const [value, setValue] = useState(syncUrl.value);
@@ -116,7 +118,7 @@ export function AccountSheet({ initialMode, onClose }: { initialMode: 'login' | 
       <Sheet title={recoveryText.foundTitle} onClose={onClose}>
         <div class="stack-s">
           <Banner tone="good">{recoveryText.foundText(view.name, view.code)}</Banner>
-          <Button variant="primary" big block onClick={onClose}>
+          <Button variant="primary" block onClick={onClose}>
             {recoveryText.done}
           </Button>
         </div>
@@ -153,7 +155,7 @@ export function AccountSheet({ initialMode, onClose }: { initialMode: 'login' | 
         {mode === 'recover' ? (
           <Field label={recoveryText.keyField} hint={recoveryText.keyHint}>
             <input
-              class="input mono"
+              class="input ac-code"
               type="text"
               autoCapitalize="characters"
               autoCorrect="off"
@@ -214,11 +216,16 @@ export function AccountSheet({ initialMode, onClose }: { initialMode: 'login' | 
           </>
         )}
 
-        {mode === 'create' && code && <p class={`small ${strength === 0 ? 'warn' : 'muted'}`}>{text.strength[strength]}</p>}
+        {mode === 'create' && code && (
+          <p class={strength === 0 ? 'ac-flag' : 'ac-note'} aria-live="polite">
+            {strength === 0 && <Icon name="warning" size={16} />}
+            <span>{text.strength[strength]}</span>
+          </p>
+        )}
         {mode === 'create' && <Banner tone="warn">{text.lostWarning}</Banner>}
-        {mode === 'login' && <p class="small muted">{text.mergeNote}</p>}
+        {mode === 'login' && <p class="ac-note">{text.mergeNote}</p>}
         {error && <Banner tone="bad">{error}</Banner>}
-        <Button variant="primary" big block type="submit" disabled={busy}>
+        <Button variant="primary" block type="submit" disabled={busy}>
           {busy ? text.working : mode === 'create' ? text.submitCreate : mode === 'recover' ? recoveryText.recoverSubmit : text.submitLogin}
         </Button>
         {mode === 'login' && (

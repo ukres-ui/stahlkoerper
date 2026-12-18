@@ -388,7 +388,7 @@ export function DuelFight({ request, onAgain }: { request: Extract<FightRequest,
       <main class="fullscreen af-stage af-message">
         <h1>{text.cancelled.title}</h1>
         <p>{cancelled}</p>
-        <Button variant="primary" big icon="repeat" onClick={onAgain}>
+        <Button variant="primary" icon="repeat" onClick={onAgain}>
           {text.cancelled.searchAgain}
         </Button>
         <Button variant="ghost" href={href('arena')}>
@@ -477,7 +477,7 @@ function Searching({ me, format, seconds, onBot, onCancel }: { me: Fighter; form
           <i />
           <i />
           <i />
-          <Crest step={stepAt(me.step ?? stepForElo(me.elo))} />
+          <Crest step={stepAt(me.step ?? stepForElo(me.elo))} size={84} />
         </div>
         <h1>{text.search.title}</h1>
         <p>{text.search.sub}</p>

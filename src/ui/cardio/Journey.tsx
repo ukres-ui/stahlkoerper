@@ -6,9 +6,8 @@ import { cardioUi as text, journeyStops } from '../../i18n/cardio.de';
 import { Button } from '../components/base';
 import { Sheet } from '../components/overlay';
 import { Icon } from '../design/icons';
-import { Art } from '../design/icons';
 
-/** The leg between the last and the next place with the runner on it. */
+/** The leg between the last and the next place with the ring on it. */
 export function LegBar({ km, from }: { km: number; from?: number }) {
   const at = journeyAt(km);
   const start = from === undefined ? at.share : journeyAt(from).index === at.index ? journeyAt(from).share : 0;
@@ -21,9 +20,7 @@ export function LegBar({ km, from }: { km: number; from?: number }) {
     <div class="leg">
       <div class="leg-line">
         <i style={{ width: `${share * 100}%` }} />
-        <span class="leg-runner" style={{ left: `${share * 100}%` }}>
-          <Art name="run" size={34} />
-        </span>
+        <span class="leg-runner" style={{ left: `${share * 100}%` }} />
       </div>
       <div class="leg-ends">
         <span>{journeyStops[at.last.id].name}</span>
@@ -48,7 +45,7 @@ function Tour({ km }: { km: number }) {
         return (
           <li key={s.id} ref={s.id === at.last.id ? here : undefined} class={reached ? 'reached' : next ? 'next' : ''}>
             <span class="tour-dot" aria-hidden="true">
-              {reached && <Icon name="check" size={16} />}
+              {reached && <Icon name="check" size={14} />}
             </span>
             <div>
               <b>{journeyStops[s.id].name}</b>
@@ -68,16 +65,16 @@ export function Journey() {
   const at = journeyAt(km);
   const [open, setOpen] = useState(false);
   return (
-    <section class="journey">
-      <div class="journey-art" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}art/story-peak.webp)` }}>
+    <section class="section">
+      <div class="section-head">
         <h3>{text.journey}</h3>
-        <p class="num">{text.journeyTotal(km)}</p>
+        <span class="small muted num">{text.journeyTotal(km)}</span>
       </div>
-      <div class="journey-body">
+      <div class="panel journey-body">
         <p class="journey-next">{at.next ? text.journeyNext(at.toNext, journeyStops[at.next.id].name) : text.journeyDone}</p>
         <LegBar km={km} />
         <p class="small muted">{text.journeySub}</p>
-        <Button block icon="map" onClick={() => setOpen(true)}>
+        <Button block variant="ghost" icon="map" onClick={() => setOpen(true)}>
           {text.journeyOpen}
         </Button>
       </div>

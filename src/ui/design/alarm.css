@@ -13,10 +13,10 @@
 .al-edit,
 .al-list,
 .al-streak {
-  --al-ember: #d4551f;
-  --al-sun: #ffd47a;
-  --al-night: #070a1c;
-  --al-sky-ink: #f6f1ff;
+  --al-ember: var(--muted);
+  --al-sun: var(--text);
+  --al-night: var(--bg);
+  --al-sky-ink: var(--text);
 }
 
 /* ---------- Home card ---------- */
@@ -28,7 +28,8 @@
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-panel);
   color: var(--al-sky-ink);
-  background: linear-gradient(100deg, #151b45, #51376a 62%, #a8465a);
+  border: 1px solid var(--line);
+  background: var(--surface);
   text-decoration: none;
 }
 .al-card:active {
@@ -57,7 +58,6 @@
   background-size: cover;
   background-position: center;
   color: var(--al-sky-ink);
-  text-shadow: 0 2px 12px rgb(4 5 18 / 0.8);
 }
 .al-hero h2 {
   font-size: var(--fs-2xl);
@@ -145,8 +145,7 @@
 }
 .al-suns i.on {
   border: 0;
-  background: radial-gradient(circle at 50% 45%, #fff2c4, var(--al-sun, #ffd47a) 45%, #ff8a3d);
-  box-shadow: 0 0 14px rgb(255 170 80 / 0.55);
+  background: var(--text);
 }
 
 .al-honest {
@@ -242,7 +241,7 @@
   margin-top: -12px;
   border-radius: 50%;
   border: 4px solid var(--accent);
-  background: #fff;
+  background: var(--text);
 }
 .al-amount input::-moz-range-track {
   height: 10px;
@@ -257,8 +256,8 @@
 
 /* ---------- Night ---------- */
 .fullscreen.al-night {
-  background: #000;
-  color: #a08a80;
+  background: var(--bg);
+  color: var(--muted);
   align-items: center;
   justify-content: space-between;
   text-align: center;
@@ -278,7 +277,6 @@
   line-height: 0.86;
   font-variant-numeric: tabular-nums;
   color: var(--al-ember);
-  text-shadow: 0 0 44px rgb(212 85 31 / 0.35);
 }
 .al-night-time span {
   display: inline-block;
@@ -291,7 +289,7 @@
 }
 .al-night-next {
   margin: var(--sp-5) auto 0;
-  color: #c9927a;
+  color: var(--muted);
 }
 .al-night-date,
 .al-night-next,
@@ -315,7 +313,7 @@
   font-size: var(--fs-s);
 }
 .al-night-notice {
-  color: #f4c257;
+  color: var(--red);
 }
 .al-ready {
   display: flex;
@@ -339,7 +337,7 @@
   opacity: 0.8;
 }
 .al-ready li.bad {
-  color: #f4c257;
+  color: var(--red);
 }
 /* The checklist is for going to bed; later only trouble stays on screen. */
 .al-night.dim .al-ready:not(.trouble) {
@@ -349,7 +347,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  color: #d0a27f;
+  color: var(--muted);
 }
 .al-night-hint {
   font-size: var(--fs-xs);
@@ -365,7 +363,7 @@
   width: 56px;
   flex: none;
   border-radius: var(--r-control);
-  border: 1px solid #3a2a24;
+  border: 1px solid var(--line-strong);
   color: inherit;
 }
 .al-night .al-hold {
@@ -375,7 +373,7 @@
   position: relative;
   min-height: 56px;
   border-radius: var(--r-control);
-  border: 1px solid #3a2a24;
+  border: 1px solid var(--line-strong);
   color: inherit;
   font-weight: 600;
   overflow: hidden;
@@ -386,7 +384,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: #4a2416;
+  background: var(--raised);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 160ms var(--ease);
@@ -421,7 +419,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: linear-gradient(180deg, #04061a, #101640 55%, #241d4d);
+  background: var(--bg);
 }
 .al-sky-stars,
 .al-sky-dawn,
@@ -432,16 +430,16 @@
 }
 .al-sky-stars {
   background-image:
-    radial-gradient(1.5px 1.5px at 12% 14%, #fff, transparent 100%), radial-gradient(1px 1px at 31% 8%, #fff, transparent 100%),
-    radial-gradient(1.5px 1.5px at 68% 11%, #fff, transparent 100%), radial-gradient(1px 1px at 84% 21%, #fff, transparent 100%),
-    radial-gradient(1px 1px at 22% 31%, #fff, transparent 100%), radial-gradient(1.5px 1.5px at 91% 42%, #fff, transparent 100%),
-    radial-gradient(1px 1px at 7% 47%, #fff, transparent 100%), radial-gradient(1px 1px at 53% 4%, #fff, transparent 100%);
+    radial-gradient(1.5px 1.5px at 12% 14%, var(--text), transparent 100%), radial-gradient(1px 1px at 31% 8%, var(--text), transparent 100%),
+    radial-gradient(1.5px 1.5px at 68% 11%, var(--text), transparent 100%), radial-gradient(1px 1px at 84% 21%, var(--text), transparent 100%),
+    radial-gradient(1px 1px at 22% 31%, var(--text), transparent 100%), radial-gradient(1.5px 1.5px at 91% 42%, var(--text), transparent 100%),
+    radial-gradient(1px 1px at 7% 47%, var(--text), transparent 100%), radial-gradient(1px 1px at 53% 4%, var(--text), transparent 100%);
 }
 .al-sky-dawn {
-  background: linear-gradient(180deg, #1b2257 0%, #6a3d73 40%, #c9566a 62%, #ff8a4d 76%, #ffc27a 100%);
+  background: var(--surface);
 }
 .al-sky-day {
-  background: linear-gradient(180deg, #4b8fd6 0%, #8ec5f4 38%, #ffe0b0 66%, #ffbe76 100%);
+  background: var(--raised);
 }
 .al-sun {
   position: absolute;
@@ -451,20 +449,11 @@
   height: 132px;
   translate: -50% calc(var(--rise) * -44dvh);
   border-radius: 50%;
-  background: radial-gradient(circle, #fff8dc 0%, var(--al-sun, #ffd47a) 48%, #ff9a45 100%);
-  box-shadow:
-    0 0 50px 14px rgb(255 168 77 / 0.55),
-    0 0 140px 60px rgb(255 120 80 / 0.3);
+  background: var(--text);
   transition: translate 1.2s linear;
 }
 .al-sun i {
-  position: absolute;
-  inset: -85%;
-  border-radius: 50%;
-  background: repeating-conic-gradient(rgb(255 226 160 / 0.22) 0 7deg, transparent 7deg 22.5deg);
-  mask-image: radial-gradient(circle, transparent 26%, #000 30%, transparent 70%);
-  -webkit-mask-image: radial-gradient(circle, transparent 26%, #000 30%, transparent 70%);
-  animation: al-spin 48s linear infinite;
+  display: none;
 }
 .al-hills {
   position: absolute;
@@ -474,10 +463,10 @@
   height: 40%;
 }
 .al-hills .far {
-  fill: #2c2150;
+  fill: var(--line);
 }
 .al-hills .near {
-  fill: #120f2b;
+  fill: var(--raised);
 }
 
 /* ---------- Ringing ---------- */
@@ -496,7 +485,6 @@
 }
 .al-ring-head {
   padding-top: var(--sp-6);
-  text-shadow: 0 2px 14px rgb(4 5 18 / 0.7);
 }
 .al-ring-time {
   font-family: var(--font-display);
@@ -525,8 +513,8 @@
   gap: var(--sp-3);
 }
 .al-ring-actions .btn.ghost {
-  border-color: rgb(255 255 255 / 0.35);
-  background: rgb(10 8 30 / 0.5);
+  border-color: var(--line-strong);
+  background: transparent;
   color: var(--al-sky-ink);
 }
 .al-link {
@@ -544,7 +532,7 @@
   inset: 0;
   z-index: 5;
   pointer-events: none;
-  color: #fff;
+  color: var(--text);
   text-align: center;
 }
 .al-cam-head {
@@ -560,7 +548,7 @@
 .al-cam-head p {
   padding: var(--sp-2) var(--sp-4);
   border-radius: var(--r-control);
-  background: rgb(7 10 28 / 0.78);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--fs-xl);
@@ -571,9 +559,9 @@
   min-height: 48px;
   padding: 0 var(--sp-4);
   border-radius: var(--r-chip);
-  border: 1px solid rgb(255 255 255 / 0.5);
-  background: rgb(7 10 28 / 0.88);
-  color: #fff;
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  color: var(--text);
   font-weight: 600;
 }
 .al-rise {
@@ -587,7 +575,7 @@
 .al-rise-glow {
   position: absolute;
   inset: 0;
-  background: linear-gradient(transparent, rgb(255 138 77 / 0.85));
+  background: linear-gradient(transparent, color-mix(in srgb, var(--text) 18%, transparent));
   opacity: calc(0.25 + var(--rise) * 0.75);
   transition: opacity 600ms var(--ease);
 }
@@ -603,9 +591,8 @@
   height: 176px;
   translate: -50% calc(var(--rise) * -128px);
   border-radius: 50%;
-  background: radial-gradient(circle, #fff8dc 0%, var(--al-sun) 55%, #ff9a45 100%);
-  box-shadow: 0 0 60px 18px rgb(255 168 77 / 0.55);
-  color: #3a1503;
+  background: var(--text);
+  color: var(--bg);
   transition: translate 600ms var(--ease-impact);
 }
 .al-rise-sun b {
@@ -626,15 +613,15 @@
   bottom: 0;
   height: calc(var(--safe-bottom) + 34px);
   border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-  background: #120f2b;
+  background: var(--raised);
 }
 
 /* ---------- Math ---------- */
 .fullscreen.al-math {
   justify-content: space-between;
   gap: var(--sp-3);
-  background: radial-gradient(120% 70% at 50% 100%, #3a2458, var(--al-night) 70%);
-  color: #f2f0ff;
+  background: var(--al-night);
+  color: var(--text);
   text-align: center;
 }
 .al-math-head {
@@ -678,7 +665,7 @@
 .al-math-wrong {
   margin: 0 auto;
   min-height: 1.45em;
-  color: #ff8b94;
+  color: var(--red);
   font-weight: 600;
 }
 .al-keys {
@@ -694,7 +681,7 @@
   place-items: center;
   min-height: min(72px, 9.5vh);
   border-radius: var(--r-control);
-  background: rgb(255 255 255 / 0.1);
+  background: var(--raised);
   color: inherit;
   font-family: var(--font-display);
   font-weight: 700;
@@ -714,8 +701,8 @@
   justify-content: space-between;
   align-items: center;
   text-align: center;
-  color: #14213a;
-  background: #8ec5f4;
+  color: var(--text);
+  background: var(--bg);
 }
 .al-morning .al-sun {
   bottom: calc(26% - 66px);
@@ -725,10 +712,10 @@
   height: 32%;
 }
 .al-morning .al-hills .far {
-  fill: #5a7a6b;
+  fill: var(--line);
 }
 .al-morning .al-hills .near {
-  fill: #1f3b34;
+  fill: var(--raised);
 }
 .al-birds {
   position: absolute;
@@ -736,7 +723,7 @@
   left: 10%;
   width: 150px;
   fill: none;
-  stroke: #1c2f52;
+  stroke: var(--muted);
   stroke-width: 2;
   stroke-linecap: round;
   animation: al-fly 6s var(--ease-out) both;
@@ -763,26 +750,25 @@
   gap: var(--sp-3);
   width: 100%;
   max-width: 420px;
-  color: #fff;
+  color: var(--text);
   animation: al-rise-in 700ms var(--ease-out) 600ms backwards;
 }
 .al-morning-card p {
   margin: 0;
   font-weight: 600;
-  text-shadow: 0 1px 8px rgb(8 24 20 / 0.7);
 }
 .al-morning-card .al-suns {
   max-width: 300px;
 }
 .al-morning-card .al-suns i:not(.on) {
-  border-color: rgb(255 255 255 / 0.55);
+  border-color: var(--line-strong);
 }
 .al-morning-card .al-morning-streak {
   font-family: var(--font-display);
   font-size: var(--fs-xl);
 }
 .al-morning .btn.quiet {
-  color: #fff;
+  color: var(--text);
 }
 
 @keyframes al-breathe {

@@ -86,7 +86,7 @@ function Tag({ piece, fresh }: { piece: Piece; fresh: boolean }) {
   if (piece.state === 'full') return <span class="tag have">{text.shieldCount(MAX_SHIELDS_HELD)}</span>;
   return (
     <span class={`tag price${piece.state === 'poor' ? ' poor' : ''}`}>
-      {piece.state === 'poor' ? <LockGlyph /> : <GlutCoin size={15} />}
+      {piece.state === 'poor' ? <LockGlyph size={13} /> : <GlutCoin size={15} />}
       {num(piece.price)}
     </span>
   );
@@ -176,7 +176,8 @@ export function ShopPage() {
 
   const anvil = () => {
     const box = stage.current?.getBoundingClientRect();
-    return box ? { x: box.left + box.width * 0.6, y: box.top + (box.width * 236) / 390 * 0.5 } : { x: innerWidth / 2, y: 200 };
+    // The preview in the middle of the stage.
+    return box ? { x: box.left + box.width / 2, y: box.top + 84 } : { x: innerWidth / 2, y: 200 };
   };
 
   const forge = async () => {
@@ -236,7 +237,7 @@ export function ShopPage() {
             : text.state.tryOn;
 
   return (
-    <Page title={text.title} backTo="heute" actions={<FunkenCounter class="purse-top" value={balance} size={30} label={text.purseLabel(balance)} onClick={egg} coinRef={(el) => (coin.current = el)} />}>
+    <Page title={<span class="pg-title">{text.title}</span>} backTo="heute" actions={<FunkenCounter class="purse-top" value={balance} size={30} label={text.purseLabel(balance)} onClick={egg} coinRef={(el) => (coin.current = el)} />}>
       <LootSection />
 
       <div class={`forge-stage${moment ? ` ${moment}` : ''}`} ref={stage} data-state={selected.state}>

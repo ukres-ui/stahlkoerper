@@ -8,7 +8,7 @@ import { profile } from '../../data/store';
 import { distanceM } from '../../domain/geo';
 import { cardioUi } from '../../i18n/cardio.de';
 import { calm, loadLeaflet, osmTiles } from '../cardio/leaflet';
-import { headingDeg, heatColor, kmMarks, pacePieces, type LatLon, type TimedPoint } from '../../domain/route-map';
+import { headingDeg, kmMarks, pacePieces, type LatLon, type TimedPoint } from '../../domain/route-map';
 import { km } from '../../i18n/format';
 import { map as text } from '../../i18n/map.de';
 import { Icon } from '../design/icons';
@@ -16,6 +16,8 @@ import { RouteView } from './RouteView';
 import '../design/map.css';
 
 const LIVE_ZOOM = 16;
+/** The pace of a piece as one of three grey steps (CSS classes heat-2 to heat-4), slow to fast. */
+const heatStep = (heat: number) => (heat < 1 / 3 ? 2 : heat < 2 / 3 ? 3 : 4);
 const FIT = { padding: [30, 30] as [number, number], maxZoom: 17, animate: false };
 
 interface Props {
@@ -132,8 +134,8 @@ export function MapView({ points, track, height = 260, live, replay }: Props) {
 
     if (live) {
       if (!k.line || !k.casing || !k.pos) {
-        k.casing = L.polyline(latlngs, { className: 'rmap-casing', weight: 9, interactive: false }).addTo(k.route);
-        k.line = L.polyline(latlngs, { className: 'rmap-line solid', weight: 5, interactive: false }).addTo(k.route);
+        k.casing = L.polyline(latlngs, { className: 'rmap-casing', weight: 7, interactive: false }).addTo(k.route);
+        k.line = L.polyline(latlngs, { className: 'rmap-line solid', weight: 3.5, interactive: false }).addTo(k.route);
         pin(line[0]!, 'start', text.start, '', 16).addTo(k.route);
         k.pos = L.marker(at(end), {
           icon: L.divIcon({ className: 'rmap-pos', html: '<i></i><b></b>', iconSize: [44, 44] }),
@@ -163,13 +165,13 @@ export function MapView({ points, track, height = 260, live, replay }: Props) {
       k.route.clearLayers();
       k.marks.clearLayers();
       k.markCount = -1;
-      L.polyline(latlngs, { className: 'rmap-casing', weight: 9, interactive: false }).addTo(k.route);
+      L.polyline(latlngs, { className: 'rmap-casing', weight: 7, interactive: false }).addTo(k.route);
       const pieces = track && track.length >= 2 ? pacePieces(track) : [];
       const colourful = pieces.length >= 4 && pieces.some((p) => p.heat !== pieces[0]!.heat);
       if (colourful) {
-        for (const p of pieces) L.polyline(latlngs.slice(p.from, p.to + 1), { className: 'rmap-line', color: heatColor(p.heat), weight: 5, interactive: false }).addTo(k.route);
+        for (const p of pieces) L.polyline(latlngs.slice(p.from, p.to + 1), { className: `rmap-line heat-${heatStep(p.heat)}`, weight: 3.5, interactive: false }).addTo(k.route);
       } else {
-        L.polyline(latlngs, { className: 'rmap-line solid', weight: 5, interactive: false }).addTo(k.route);
+        L.polyline(latlngs, { className: 'rmap-line solid', weight: 3.5, interactive: false }).addTo(k.route);
       }
       setPaced(colourful);
       drawMarks();
@@ -193,8 +195,8 @@ export function MapView({ points, track, height = 260, live, replay }: Props) {
     setPaced(false);
     const marks = kmMarks(line);
     let shown = 0;
-    const casing = L.polyline([latlngs[0]!], { className: 'rmap-casing', weight: 9, interactive: false }).addTo(k.route);
-    const grow = L.polyline([latlngs[0]!], { className: 'rmap-line solid', weight: 5, interactive: false }).addTo(k.route);
+    const casing = L.polyline([latlngs[0]!], { className: 'rmap-casing', weight: 7, interactive: false }).addTo(k.route);
+    const grow = L.polyline([latlngs[0]!], { className: 'rmap-line solid', weight: 3.5, interactive: false }).addTo(k.route);
     pin(line[0]!, 'start', text.start, '', 16).addTo(k.route);
     const runner = pin(line[0]!, 'runner', '', '', 20).addTo(k.route);
     const length = Math.min(5200, 2200 + total / 3);

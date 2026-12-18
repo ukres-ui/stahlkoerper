@@ -1,7 +1,8 @@
 /**
- * The rank-up ceremony: the new crest is forged. Three hammer blows on white-hot metal, then it cools into its
- * colour, with sparks and a fanfare. A new tier gets the full show, a new division a shorter one.
+ * The rank-up ceremony: the new rank sign is drawn in. Up to three blows, each one makes the line brighter, then it
+ * stands in full white with a fanfare. A new tier gets the long version, a new division a shorter one.
  */
+import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { RankStep } from '../../../domain/arena/ranks';
 import { arenaFight as text } from '../../../i18n/arena-fight.de';
@@ -10,7 +11,7 @@ import { haptics } from '../../../services/haptics';
 import { speak } from '../../../services/speech';
 import { Button } from '../../components/base';
 import { confetti } from '../../fx/confetti';
-import { Crest, Hammer } from './art';
+import { Crest } from './art';
 import { reducedMotion } from './fx';
 
 export function RankCeremony({ from, to, big, onDone }: { from: RankStep; to: RankStep; big: boolean; onDone: () => void }) {
@@ -49,27 +50,19 @@ export function RankCeremony({ from, to, big, onDone }: { from: RankStep; to: Ra
 
   return (
     <div class={`af-ceremony${forged ? ' cooled' : ''}${big ? ' big' : ''}`} role="dialog" aria-modal="true" aria-label={text.ceremony.up}>
-      <i class="af-ceremony-rays" aria-hidden="true" />
-      <p class="af-ceremony-from">{forged ? text.ceremony.forged : from.label}</p>
-      <div key={blow} class={`af-anvil${blow > 0 && blow <= blows ? ' struck' : ''}`}>
-        <div class="af-ceremony-crest">
-          <Crest step={to} />
+      <p class="af-ceremony-from voice">{forged ? text.ceremony.forged : from.label}</p>
+      <div class="af-anvil">
+        <div class="af-ceremony-crest" style={{ '--lit': forged ? 1 : Math.min(1, blow / (blows + 1)) } as JSX.CSSProperties}>
+          <Crest step={to} size={big ? 168 : 140} />
         </div>
-        {blow <= blows && <Hammer />}
-        {blow > 0 && blow <= blows && (
-          <span class="af-blow" aria-hidden="true">
-            {Array.from({ length: 14 }, (_, i) => (
-              <i key={i} style={{ '--a': `${i * 26 + blow * 17}deg`, '--d': `${90 + (i % 4) * 28}px` }} />
-            ))}
-          </span>
-        )}
+        {blow > 0 && blow <= blows && <i key={blow} class="af-blow-ring" aria-hidden="true" />}
       </div>
       <div class="af-ceremony-words">
         {forged && (
           <>
             <h1>{text.ceremony.up}</h1>
             <p>{to.label}</p>
-            <Button variant="primary" big onClick={onDone}>
+            <Button variant="primary" onClick={onDone}>
               {text.ceremony.next}
             </Button>
           </>

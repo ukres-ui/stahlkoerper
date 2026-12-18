@@ -9,13 +9,13 @@ import { MATCH_FORMATS, type MatchFormat } from '../../domain/arena/types';
 import { arenaBots } from '../../i18n/arena-bots.de';
 import { arenaUi as text } from '../../i18n/arena.de';
 import { num } from '../../i18n/format';
-import { Segmented } from '../components/base';
-import { Icon } from '../design/icons';
 import { arenaStory } from '../../i18n/arena-story.de';
+import { Button, Segmented } from '../components/base';
+import { Icon } from '../design/icons';
 import { fightHash } from './contract';
-import { RankCrest, tierColor } from './Crest';
+import { RankCrest } from './Crest';
 import { lastFormat } from './DuelView';
-import { ArenaTop, asset, Avatar, BotChip, css, Hollow, strike, useRoll } from './parts';
+import { ArenaTop, Avatar, BotChip, clack, css, Hollow, useRoll } from './parts';
 
 type Filter = 'fitting' | 'easier' | 'harder' | 'all';
 
@@ -50,7 +50,7 @@ export function BotsView() {
   return (
     <>
       <ArenaTop title={text.nav.bots} />
-      <p class="ar-lead">{text.bots.lead}</p>
+      <p class="voice ar-lead">{text.bots.lead}</p>
       <Segmented
         label={text.nav.bots}
         value={filter}
@@ -62,34 +62,34 @@ export function BotsView() {
           { value: 'all', label: text.bots.all },
         ]}
       />
-      <p class="ar-column-head">{text.bots.stake}</p>
-      {shown.length === 0 && (
-        <Hollow art={<RankCrest tier="legende" size={90} />} title={text.bots.empty} />
-      )}
-      <ul class="ar-bots" key={filter}>
-        {shown.map((c, i) => {
-          const step = stepAt(stepForElo(c.bot.elo));
-          return (
-            <li key={c.bot.id} style={css({ '--i': Math.min(i, 9) })}>
-              <a class={`ar-bot-row${c.fair ? ' fair' : ''}`} data-elo={c.bot.elo} href={href('arena', { view: 'bot', id: c.bot.id, format })}>
-                <Avatar src={c.bot.avatar} name={c.bot.name} seed={c.bot.id} size={60} ring={tierColor(step.tier.key)} />
-                <span class="grow">
-                  <strong class="ellipsis">{c.bot.name}</strong>
-                  <span class="ar-bot-meta">
-                    <RankCrest tier={step.tier.key} size={20} />
-                    <b class="num">{num(c.bot.elo)}</b>
-                    <BotChip />
+      <div class="ar-bots-wrap">
+        <p class="ar-column-head">{text.bots.stake}</p>
+        {shown.length === 0 && <Hollow art={<Icon name="target" size={44} />} title={text.bots.empty} />}
+        <ul class="ar-bots" key={filter}>
+          {shown.map((c, i) => {
+            const step = stepAt(stepForElo(c.bot.elo));
+            return (
+              <li key={c.bot.id} style={css({ '--i': Math.min(i, 9) })}>
+                <a class={`ar-bot-row${c.fair ? ' fair' : ''}`} data-elo={c.bot.elo} href={href('arena', { view: 'bot', id: c.bot.id, format })}>
+                  <Avatar src={c.bot.avatar} name={c.bot.name} seed={c.bot.id} size={52} />
+                  <span class="grow">
+                    <strong class="ellipsis">{c.bot.name}</strong>
+                    <span class="ar-bot-meta">
+                      <RankCrest tier={step.tier.key} size={18} />
+                      <b class="num">{num(c.bot.elo)}</b>
+                      <BotChip />
+                    </span>
                   </span>
-                </span>
-                <span class="ar-stake num">
-                  <b class="up">{signed(c.win)}</b>
-                  <b class="down">{signed(c.loss)}</b>
-                </span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+                  <span class="ar-stake num">
+                    <b>{signed(c.win)}</b>
+                    <b class="down">{signed(c.loss)}</b>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </>
   );
 }
@@ -111,7 +111,7 @@ export function BotView() {
     return (
       <>
         <ArenaTop title={text.nav.bots} />
-        <Hollow art={<RankCrest tier="rost" size={90} />} title={text.bots.unknown} />
+        <Hollow art={<Icon name="ghost" size={44} />} title={text.bots.unknown} />
       </>
     );
   }
@@ -119,36 +119,33 @@ export function BotView() {
   const about = arenaBots[bot.id];
   const record = headToHead(bot);
   return (
-    <div class="ar-profile" style={css({ '--metal': tierColor(step.tier.key) })}>
-      <ArenaTop title="" fallback="arena" />
-      <div class="ar-portrait">
-        <span class="ar-portrait-frame">
-          <img src={asset(bot.avatar)} alt="" />
-        </span>
-        <RankCrest tier={step.tier.key} division={step.division} size={84} shine class="ar-portrait-crest" />
-      </div>
-      <div class="ar-profile-name">
+    <>
+      <ArenaTop title="" />
+      <section class="ar-portrait">
+        <div class="ar-portrait-pic">
+          <Avatar src={bot.avatar} name={bot.name} seed={bot.id} size={132} />
+          <RankCrest tier={step.tier.key} division={step.division} size={50} class="ar-portrait-crest" />
+        </div>
         <h2>
           {bot.name}
           <BotChip />
         </h2>
-        {about && <p>{about.bio}</p>}
-        {about && <p class="muted small">{about.place}</p>}
-      </div>
+        {about && <p class="voice">{about.bio}</p>}
+      </section>
 
-      <div class="ar-duo">
-        <span>
-          <b class="num">{num(botElo)}</b>
-          <em>{step.label}</em>
-        </span>
-        <span>
-          <b class="num">{chance} %</b>
-          <em>{text.bots.chance}</em>
-        </span>
-      </div>
+      <dl class="ar-figures num">
+        <div>
+          <dt>{step.label}</dt>
+          <dd class="display">{num(botElo)}</dd>
+        </div>
+        <div>
+          <dt>{text.bots.chance}</dt>
+          <dd class="display">{chance} %</dd>
+        </div>
+      </dl>
 
       <dl class="ar-stakes num">
-        <div class="up">
+        <div>
           <dt>{text.bots.win}</dt>
           <dd>{signed(preview.win)}</dd>
         </div>
@@ -156,31 +153,33 @@ export function BotView() {
           <dt>{text.bots.draw}</dt>
           <dd>{signed(preview.draw)}</dd>
         </div>
-        <div class="down">
+        <div>
           <dt>{text.bots.loss}</dt>
           <dd>{signed(preview.loss)}</dd>
         </div>
       </dl>
 
-      <Segmented label={text.nav.duel} value={format} onChange={setFormat} options={MATCH_FORMATS.map((f) => ({ value: f, label: arenaStory.formats[f].name }))} />
-      <p class="muted small center">{arenaStory.formats[format].rule}</p>
+      <div class="stack">
+        <Segmented label={text.nav.duel} value={format} onChange={setFormat} options={MATCH_FORMATS.map((f) => ({ value: f, label: arenaStory.formats[f].name }))} />
+        <p class="voice ar-note">{arenaStory.formats[format].rule}</p>
+      </div>
 
-      <a class="ar-go solid" href={fightHash({ kind: 'duel', format, opponent: 'bot', botId: bot.id })} onClick={(e) => strike(e, 24)}>
-        <Icon name="bolt" filled size={26} />
-        <strong>{text.bots.challenge}</strong>
-      </a>
+      <Button variant="primary" block icon="bolt" href={fightHash({ kind: 'duel', format, opponent: 'bot', botId: bot.id })} onClick={clack}>
+        {text.bots.challenge}
+      </Button>
 
-      <div class="ar-versus-record">
+      <section class="ar-versus-record">
         <h3>{text.bots.yourRecord}</h3>
         <p class="muted small">{record.games ? text.bots.recordLine(record.wins, record.draws, record.losses) : text.bots.never}</p>
         {record.games > 0 && (
           <span class="ar-record-bar" aria-hidden="true">
-            {record.wins > 0 && <i class="up" style={{ flexGrow: record.wins }} />}
-            {record.draws > 0 && <i style={{ flexGrow: record.draws }} />}
-            {record.losses > 0 && <i class="down" style={{ flexGrow: record.losses }} />}
+            {record.wins > 0 && <i class="w" style={{ flexGrow: record.wins }} />}
+            {record.draws > 0 && <i class="d" style={{ flexGrow: record.draws }} />}
+            {record.losses > 0 && <i class="l" style={{ flexGrow: record.losses }} />}
           </span>
         )}
-      </div>
-    </div>
+        {about && <p class="muted tiny">{about.place}</p>}
+      </section>
+    </>
   );
 }

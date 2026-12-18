@@ -22,6 +22,7 @@
 .page-head h1 {
   flex: 1;
   min-width: 0;
+  font-size: clamp(1.625rem, 7vw, 2.125rem);
 }
 
 .section {
@@ -70,6 +71,9 @@
 }
 
 /* ---------- Lists ---------- */
+.list.panel {
+  padding: 0;
+}
 .list {
   background: var(--surface);
   border-radius: var(--r-panel);
@@ -171,11 +175,8 @@ a.item:active {
   border: 1px solid color-mix(in srgb, var(--red) 60%, transparent);
 }
 .btn.good {
-  --btn-bg: var(--green);
-  --btn-fg: #08150f;
-}
-:root[data-theme='light'] .btn.good {
-  --btn-fg: #ffffff;
+  --btn-bg: var(--accent);
+  --btn-fg: var(--on-accent);
 }
 .btn.block {
   width: 100%;

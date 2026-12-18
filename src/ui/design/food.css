@@ -1,8 +1,7 @@
-/* Food: day budget, meals, water, scanner. */
+/* Food (Version 2 "Tinte"): the balance of the day as rings in white steps, calm meal lists, a line glass for water.
+   Prefix fd-. Colours: tokens only. The scanner screen lives in barcode.css. */
 
-.right {
-  text-align: right;
-}
+/* Shared with the run and timer pages: a centred column of text and buttons. */
 .center-body {
   display: flex;
   flex-direction: column;
@@ -14,6 +13,7 @@
   max-width: 420px;
 }
 
+/* ---------- Day switch ---------- */
 .day-label {
   position: relative;
   display: grid;
@@ -31,137 +31,247 @@
 .day-label:focus-within {
   outline: 3px solid var(--steel);
 }
-.macros {
+
+/* ---------- The balance of the day ---------- */
+.fd-sum {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-4);
+  padding: var(--sp-4);
 }
-.macros .meter {
-  height: 8px;
+.fd-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3);
 }
-.macros p {
+.fd-hero p {
   max-width: none;
+  font-size: var(--fs-s);
 }
-.macro-line {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr 1fr 1fr;
-  gap: var(--sp-1);
-  padding: var(--sp-3);
-  border-radius: var(--r-panel);
-  background: var(--bg-deep);
-  text-align: center;
+.fd-number {
+  display: block;
+  font-size: 4.25rem;
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
 }
-.macro-line dt {
+.fd-side {
+  text-align: right;
   font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+.fd-side p {
+  font-size: var(--fs-xs);
+}
+.fd-bonus {
+  color: var(--text);
+}
+.fd-rings {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+}
+.fd-hero + .fd-rings,
+.fd-sum > p + .fd-rings {
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+.fd-dial {
+  width: 148px;
+  height: 148px;
+}
+.fd-dial svg {
+  width: 100%;
+  height: 100%;
+}
+.fd-track {
+  fill: none;
+  stroke: var(--line);
+}
+.fd-track.free {
+  stroke-dasharray: 1 5;
+}
+.fd-fill {
+  fill: none;
+  stroke: var(--text);
+  stroke-linecap: round;
+  opacity: var(--o, 1);
+  transition: stroke-dashoffset 900ms var(--ease);
+  animation: fd-ring 900ms var(--ease) backwards;
+}
+.fd-fill.over {
+  stroke: var(--red);
+  opacity: 1;
+}
+@keyframes fd-ring {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+.fd-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.fd-legend li {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  min-height: 40px;
+}
+.fd-dot {
+  grid-row: 1 / span 2;
+  width: 9px;
+  height: 9px;
+  border: 1px solid color-mix(in srgb, var(--text) 40%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) calc(var(--o, 1) * 100%), transparent);
+}
+.fd-leg-name {
+  font-size: var(--fs-xs);
+  line-height: 1.2;
   color: var(--muted);
 }
-.macro-line dd {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--fs-l);
+.fd-leg-val {
+  font-size: var(--fs-s);
+  font-weight: 500;
+  line-height: 1.25;
   white-space: nowrap;
 }
-.macro-line .main dd {
-  font-size: var(--fs-2xl);
-  line-height: 1;
-  color: var(--accent-hot);
-}
-.food-image {
-  align-self: center;
-  max-width: 60%;
-  max-height: 150px;
-  object-fit: contain;
-  border-radius: var(--r-control);
-}
 
-.scan-art {
-  position: relative;
+/* ---------- Ways to add something ---------- */
+.fd-scan {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 72px;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  color: inherit;
+  text-decoration: none;
+}
+.fd-scan:active {
+  background: var(--raised);
+}
+.fd-scan > svg:first-child {
   flex: none;
-  width: 58px;
-  height: 58px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-control);
-  background: var(--bg-deep);
-  overflow: hidden;
 }
-.scan-art i {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  height: 2px;
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
-  animation: scan-small 1.8s ease-in-out infinite;
+.fd-scan .item-title {
+  font-weight: 600;
 }
-@keyframes scan-small {
-  0%,
-  100% {
-    top: 12px;
-  }
-  50% {
-    top: 44px;
-  }
-}
-.grid-4 {
+.fd-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--sp-2);
 }
-.tile {
+.fd-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 78px;
+  min-height: 76px;
   padding: var(--sp-2) 2px;
+  border: 1px solid var(--line);
   border-radius: var(--r-control);
-  background: var(--surface);
   font-size: var(--fs-xs);
-  font-weight: 600;
-  text-align: center;
+  font-weight: 500;
   line-height: 1.2;
-  transition: transform var(--t-quick) var(--ease);
+  text-align: center;
 }
-.tile:active {
-  transform: scale(0.93);
+.fd-tile:active {
+  background: var(--raised);
 }
-.tile svg {
-  color: var(--steel);
+
+/* ---------- Meals: one card, four calm sections ---------- */
+.fd-meals {
+  padding: 0 var(--sp-4);
 }
-.meal {
+.fd-meal {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
-  padding: var(--sp-3);
+  gap: var(--sp-1);
+  padding: var(--sp-2) 0 var(--sp-3);
 }
-.meal .list {
-  background: var(--bg-deep);
-  border-radius: var(--r-control);
+.fd-meal + .fd-meal {
+  border-top: 1px solid var(--line);
 }
-.meal .list li {
+.fd-meal-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 56px;
+}
+.fd-meal-head h3 {
+  font-size: var(--fs-m);
+}
+.fd-meal-sum {
+  font-size: var(--fs-s);
+}
+.fd-entries {
+  display: flex;
+  flex-direction: column;
+}
+.fd-entries li {
   position: relative;
+  border-top: 1px solid var(--line);
   animation: rise-in 280ms var(--ease-out) backwards;
 }
-.meal .list li.just-added::after {
+.fd-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--sp-2) 0;
+  text-align: left;
+}
+.fd-entry:active {
+  opacity: 0.6;
+}
+.fd-entry .item-title {
+  font-weight: 500;
+}
+.fd-entry-val {
+  font-size: 1.25rem;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.fd-entries li.just-added::after {
   content: '';
   position: absolute;
   inset: 0;
-  border-left: 3px solid var(--green);
-  background: color-mix(in srgb, var(--green) 24%, transparent);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
   opacity: 0;
   pointer-events: none;
-  animation: added-glow 1.6s 120ms ease-out;
+  animation: fd-added 1.6s 120ms ease-out;
 }
-@keyframes added-glow {
+@keyframes fd-added {
   15%,
   45% {
     opacity: 1;
   }
 }
+.fd-templates {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+.fd-templates > .row {
+  border-bottom: 1px solid var(--line);
+}
+.fd-templates .item {
+  padding-inline: 0;
+}
 
-/* ---------- Water ---------- */
+/* ---------- Water: a line glass ---------- */
 .water {
   display: flex;
   align-items: center;
@@ -169,63 +279,60 @@
 }
 .glass {
   flex: none;
-  width: 84px;
-  height: 126px;
-  transition: filter var(--t-slow) var(--ease);
-}
-.water.done .glass {
-  filter: drop-shadow(0 0 10px var(--steel));
+  width: 72px;
+  height: 108px;
 }
 .glass-line {
-  stroke: color-mix(in srgb, var(--steel) 55%, var(--line-strong));
-  stroke-width: 2;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
   stroke-linejoin: round;
 }
-ellipse.glass-line {
-  fill: none;
-}
 .water-level {
-  transition: transform 900ms var(--ease-impact);
+  transition: transform 900ms var(--ease);
 }
 .wave {
-  fill: url(#glass-water);
-  animation: wave-flow 2.4s linear infinite;
+  fill: var(--text);
+  opacity: 0.14;
 }
-.wave.back {
-  opacity: 0.45;
-  animation-duration: 3.6s;
-  animation-direction: reverse;
+.wave-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
 }
-@keyframes wave-flow {
-  to {
-    transform: translateX(80px);
-  }
+.water-num {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: var(--fs-s);
 }
-.bubbles circle {
-  fill: #fff;
-  opacity: 0;
-  animation: bubble 2.6s ease-in infinite;
+.water-num .display {
+  font-size: 2.5rem;
+  font-weight: 200;
 }
-.bubbles circle:nth-child(2) {
-  animation-delay: 0.9s;
-}
-.bubbles circle:nth-child(3) {
-  animation-delay: 1.7s;
-}
-@keyframes bubble {
-  15% {
-    opacity: 0.65;
-  }
-  to {
-    transform: translateY(-70px);
-    opacity: 0;
-  }
+.water-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* ---------- Week and body ---------- */
 .body-card {
   width: 100%;
   text-align: left;
+}
+.fd-sub {
+  padding-inline: var(--sp-1);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.fd-week {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
 }
 .week-bars {
   position: relative;
@@ -251,13 +358,13 @@ ellipse.glass-line {
   width: 62%;
   max-width: 26px;
   min-height: 3px;
-  border-radius: 4px 4px 0 0;
-  background: var(--steel-dim);
+  border-radius: 2px;
+  background: var(--line-strong);
   transform-origin: bottom;
   animation: grow-y 290ms var(--ease) backwards;
 }
 .week-bars button.on .bar i {
-  background: var(--accent);
+  background: var(--text);
 }
 .week-bars button.on .tiny {
   color: var(--text);
@@ -267,78 +374,47 @@ ellipse.glass-line {
   position: absolute;
   left: var(--sp-2);
   right: var(--sp-2);
-  border-top: 2px dashed var(--muted);
-  opacity: 0.6;
+  border-top: 1px dashed var(--muted);
+  opacity: 0.7;
   pointer-events: none;
 }
 
-/* ---------- Scanner ---------- */
-.scanner .fs-body > * {
-  flex-shrink: 0;
-}
-.scanner .fs-body > .center-body {
-  margin: auto 0;
-}
-.scan-view {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-panel);
-  background: #05070a;
-}
-.scan-view video {
-  display: block;
-  width: 100%;
-  height: min(50dvh, 420px);
-  object-fit: cover;
-}
-.scan-frame {
-  position: absolute;
-  left: 10%;
-  right: 10%;
-  top: 28%;
-  bottom: 28%;
-  --corner: linear-gradient(var(--accent), var(--accent));
-  background:
-    var(--corner) 0 0 / 28px 4px,
-    var(--corner) 0 0 / 4px 28px,
-    var(--corner) 100% 0 / 28px 4px,
-    var(--corner) 100% 0 / 4px 28px,
-    var(--corner) 0 100% / 28px 4px,
-    var(--corner) 0 100% / 4px 28px,
-    var(--corner) 100% 100% / 28px 4px,
-    var(--corner) 100% 100% / 4px 28px;
-  background-repeat: no-repeat;
-  box-shadow: 0 0 0 999px rgb(0 0 0 / 0.35);
-}
-.scan-frame i {
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  height: 3px;
-  background: var(--accent);
-  box-shadow: 0 0 14px var(--accent);
-  animation: scan-line 2s ease-in-out infinite;
-}
-@keyframes scan-line {
-  0%,
-  100% {
-    top: 8%;
-  }
-  50% {
-    top: 90%;
-  }
-}
-.scan-aim {
-  position: absolute;
-  left: var(--sp-3);
-  right: var(--sp-3);
-  bottom: var(--sp-2);
-  max-width: none;
-  color: #fff;
-  font-size: var(--fs-s);
+/* ---------- The sheets: amounts and nutrition values ---------- */
+.macro-line {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr 1fr;
+  gap: var(--sp-1);
+  padding: var(--sp-3) 0;
+  border-block: 1px solid var(--line);
   text-align: center;
-  text-shadow: 0 1px 6px #000;
 }
-.scanner form.row {
-  align-items: flex-end;
+.macro-line dt {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.macro-line dd {
+  font-size: var(--fs-l);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.macro-line .main dd {
+  font-size: var(--fs-2xl);
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.food-image {
+  align-self: center;
+  max-width: 60%;
+  max-height: 150px;
+  object-fit: contain;
+  border-radius: var(--r-control);
+}
+
+html[data-motion='reduced'] .fd-fill,
+html[data-motion='reduced'] .fd-entries li,
+html[data-motion='reduced'] .fd-entries li.just-added::after,
+html[data-motion='reduced'] .week-bars .bar i {
+  animation: none;
 }

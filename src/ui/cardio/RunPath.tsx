@@ -1,4 +1,4 @@
-/** The nine weeks of learning to run as a winding path with one station per week. */
+/** The nine weeks of learning to run as a winding hairline path with one station per week. */
 import { LEARN_RUN_SESSIONS, LEARN_RUN_WEEKS, learnRun } from '../../domain/intervals';
 import { cardioUi as text } from '../../i18n/cardio.de';
 import { duration } from '../../i18n/format';
@@ -41,7 +41,7 @@ export function RunPath({ week, sessionsDone }: { week: number; sessionsDone: nu
         const state = n < week ? 'past' : n === week ? 'on' : 'next';
         return (
           <g key={n} class={`station ${state}`} transform={`translate(${x} ${y})`}>
-            {state === 'on' && <circle class="station-glow" r="22" />}
+            {state === 'on' && <circle class="station-ring" r="26" />}
             <circle class="station-disc" r={state === 'on' ? 22 : 18} />
             {state === 'past' ? <path class="station-check" d="M-7 0l5 5 9-10" /> : <text y="6">{n}</text>}
             <text class="station-time" y="39">

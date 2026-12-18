@@ -1,20 +1,19 @@
 /** Setting up a rated duel: format, the face-off and how to find the opponent. */
-import { useEffect, useState } from 'preact/hooks';
-import { arenaProfile, arenaRank, arenaStanding, findBotOpponent } from '../../data/arena';
+import { useState } from 'preact/hooks';
+import { arenaProfile, arenaStanding, findBotOpponent } from '../../data/arena';
 import { account, serverConfigured } from '../../data/account';
 import { href, openHash } from '../../app/router';
-import { BOTS } from '../../domain/arena/bots';
 import { MATCH_FORMATS, type MatchFormat } from '../../domain/arena/types';
 import { arenaOnline, arenaReachable } from '../../services/arena-net';
 import { arenaStory } from '../../i18n/arena-story.de';
 import { arenaUi as text } from '../../i18n/arena.de';
+import { arenaV2 as v2 } from '../../i18n/arena.v2.de';
 import { num } from '../../i18n/format';
 import { AccountSheet } from '../components/AccountSheet';
-import { Art, Icon } from '../design/icons';
+import { Button } from '../components/base';
+import { Icon, type IconName } from '../design/icons';
 import { fightHash } from './contract';
-import { RankCrest } from './Crest';
-import { VsBolt } from './HubView';
-import { ArenaTop, Avatar, calm, css, strike } from './parts';
+import { ArenaTop, clack, css, strike } from './parts';
 
 const STORE = 'stahl.arena.format';
 
@@ -23,12 +22,12 @@ export function lastFormat(): MatchFormat {
   return saved && MATCH_FORMATS.includes(saved) ? saved : 'sprint';
 }
 
-/** Painted picture per format: stopwatch, running shoe (keep going), finish flag. */
-export const FORMAT_ART: Record<MatchFormat, string> = { sprint: 'metronome', marathon: 'run', race: 'flag' };
+/** One line symbol per format: stopwatch, running figure (keep going), finish flag. */
+export const FORMAT_ICON: Record<MatchFormat, IconName> = { sprint: 'metronome', marathon: 'run', race: 'flag' };
 
 export function FormatPicker({ value, onChange }: { value: MatchFormat; onChange: (f: MatchFormat) => void }) {
   return (
-    <div class="ar-formats" role="radiogroup">
+    <div class="ar-formats" role="radiogroup" aria-label={text.duel.lead}>
       {MATCH_FORMATS.map((f, i) => (
         <button
           key={f}
@@ -37,12 +36,12 @@ export function FormatPicker({ value, onChange }: { value: MatchFormat; onChange
           aria-checked={f === value}
           style={css({ '--i': i })}
           onClick={(e) => {
-            strike(e, 6);
+            strike(e, 0);
             localStorage.setItem(STORE, f);
             onChange(f);
           }}
         >
-          <Art name={FORMAT_ART[f]} size={46} />
+          <Icon name={FORMAT_ICON[f]} size={28} />
           <strong>{arenaStory.formats[f].name}</strong>
           <span>{text.duel.formatShort[f]}</span>
         </button>
@@ -53,36 +52,23 @@ export function FormatPicker({ value, onChange }: { value: MatchFormat; onChange
 
 function FaceOff() {
   const elo = arenaStanding.value.elo;
-  const rank = arenaRank.value;
   const nickname = arenaProfile.value.nickname;
-  const [faces] = useState(() => [...BOTS].sort((a, b) => Math.abs(a.elo - elo) - Math.abs(b.elo - elo)).slice(0, 8));
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (calm()) return;
-    const timer = setInterval(() => setI((v) => (v + 1) % faces.length), 700);
-    return () => clearInterval(timer);
-  }, [faces.length]);
-  const face = faces[i]!;
   return (
     <div class="ar-faceoff" aria-hidden="true">
-      <span class="ar-vs">
-        <span class="ar-side me" />
-        <span class="ar-side foe" />
-        <VsBolt />
-      </span>
-      <span class="ar-fo me">
-        <RankCrest tier={rank.step.tier.key} division={rank.step.division} size={78} />
-        <strong>{nickname || text.duel.you}</strong>
+      <span class="ar-fo">
+        <span class="ar-ring">
+          <Icon name="person" size={44} />
+        </span>
+        <b class="ellipsis">{nickname || text.duel.you}</b>
         <em class="num">{num(elo)}</em>
       </span>
-      <span class="ar-vs-word">VS</span>
-      <span class="ar-fo foe">
-        <span class="ar-unknown">
-          <Avatar src={face.avatar} name={face.name} seed={face.id} size={84} ring="#ffb27a" />
+      <span class="voice ar-versus">{v2.hub.versus}</span>
+      <span class="ar-fo">
+        <span class="ar-ring dashed">
           <b>?</b>
         </span>
-        <strong>{text.duel.unknown}</strong>
-        <em>???</em>
+        <b>{text.duel.unknown}</b>
+        <em>{v2.hub.searching}</em>
       </span>
     </div>
   );
@@ -96,23 +82,14 @@ function Opponents({ format }: { format: MatchFormat }) {
   const unreachable = arenaReachable.value === false || !serverConfigured() || navigator.onLine === false;
   return (
     <div class="ar-actions">
-      <a class="ar-go" href={fightHash({ kind: 'duel', format, opponent: 'search' })} onClick={(e) => strike(e, 22)}>
-        <span class="ar-radar" aria-hidden="true">
-          <i />
-          <i />
-          <Icon name="search" size={26} />
-        </span>
-        <span>
-          <strong>{text.duel.search}</strong>
-          <small>{online ? text.duel.searchHint : text.duel.botOnlyHint}</small>
-        </span>
-      </a>
+      <Button variant="primary" block icon="search" href={fightHash({ kind: 'duel', format, opponent: 'search' })} onClick={clack}>
+        {text.duel.search}
+      </Button>
+      <p class="voice ar-note">{online ? text.duel.searchHint : text.duel.botOnlyHint}</p>
 
       <p class={`ar-status${online ? ' on' : ''}`} role="status">
         <i aria-hidden="true" />
-        <span>
-          {!hasAccount ? text.duel.needAccount : !nickname ? text.duel.needName : unreachable ? text.duel.offline : online ? text.duel.ready : text.duel.botOnlyHint}
-        </span>
+        <span>{!hasAccount ? text.duel.needAccount : !nickname ? text.duel.needName : unreachable ? text.duel.offline : online ? text.duel.ready : text.duel.botOnlyHint}</span>
         {!hasAccount && (
           <button type="button" onClick={() => setSheet(true)}>
             {text.duel.toAccount}
@@ -122,28 +99,26 @@ function Opponents({ format }: { format: MatchFormat }) {
       </p>
 
       <div class="grid-2">
-        <a class="ar-alt" href={href('arena', { view: 'gegner', format })} onClick={(e) => strike(e, 8)}>
-          <Icon name="target" />
+        <Button variant="ghost" icon="target" href={href('arena', { view: 'gegner', format })} onClick={clack}>
           {text.duel.pickBot}
-        </a>
-        <button
-          type="button"
-          class="ar-alt"
-          onClick={(e) => {
-            strike(e, 14);
+        </Button>
+        <Button
+          variant="ghost"
+          icon="swap"
+          onClick={() => {
+            clack();
             openHash(fightHash({ kind: 'duel', format, opponent: 'bot', botId: findBotOpponent().id }));
           }}
         >
-          <Icon name="swap" />
           {text.duel.randomBot}
-        </button>
+        </Button>
       </div>
 
-      <button type="button" class="ar-friend" disabled>
+      <p class="ar-friend">
         <Icon name="lock" size={20} />
         <span>{text.duel.friend}</span>
         <em>{text.duel.later}</em>
-      </button>
+      </p>
       <p class="ar-fine">
         <Icon name="shield" size={18} />
         {text.duel.fair}
@@ -159,16 +134,18 @@ export function DuelView() {
   return (
     <>
       <ArenaTop title={text.nav.duel} />
-      <FaceOff />
-      <p class="ar-lead">{text.duel.lead}</p>
+      <section class="panel ar-duelcard">
+        <FaceOff />
+        <p class="voice ar-note">{text.duel.lead}</p>
+      </section>
       <FormatPicker value={format} onChange={setFormat} />
       <div class="ar-rule" key={format}>
         <p>{arenaStory.formats[format].rule}</p>
         <p class="ar-rule-record">
           {stats.played ? (
             <>
-              <strong>{text.duel.best(stats.bestScore)}</strong>
-              <span>{text.duel.record(stats.wins, stats.played)}</span>
+              <strong class="num">{text.duel.best(stats.bestScore)}</strong>
+              <span class="num">{text.duel.record(stats.wins, stats.played)}</span>
             </>
           ) : (
             <span>{text.duel.noRecord}</span>

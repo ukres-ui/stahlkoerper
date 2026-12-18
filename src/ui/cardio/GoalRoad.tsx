@@ -1,8 +1,8 @@
-/** The week as a road at dusk: the runner gets closer to the flag with every kilometre. */
+/** The week as one thin line: the ring on it moves towards the flag with every kilometre. */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { fixed } from '../../i18n/format';
 import { cardioUi as text } from '../../i18n/cardio.de';
-import { Art } from '../design/icons';
+import { Icon } from '../design/icons';
 import { calm } from './leaflet';
 
 export function GoalRoad({ km, goal, from = 0 }: { km: number; goal: number; from?: number }) {
@@ -11,7 +11,7 @@ export function GoalRoad({ km, goal, from = 0 }: { km: number; goal: number; fro
   const target = Math.min(1, km / goal);
   const [reached, setReached] = useState(false);
 
-  // The bar fills up and takes the runner along.
+  // The line fills up and takes the ring along.
   useEffect(() => {
     const begin = shown.current;
     const duration = calm() ? 0 : 1400;
@@ -33,18 +33,24 @@ export function GoalRoad({ km, goal, from = 0 }: { km: number; goal: number; fro
     return () => cancelAnimationFrame(frame);
   }, [target]);
 
-  const art = `url(${import.meta.env.BASE_URL}art/scene/weekgoal.webp)`;
   return (
-    <div ref={root} class={`goal-road${reached ? ' reached' : ''}`} style={{ '--art': art, '--p': shown.current }} role="progressbar" aria-label={text.goalLabel(fixed(km, 1), goal)} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(goal, Math.round(km * 10) / 10)}>
-      <div class="gr-lane" aria-hidden="true">
+    <div
+      ref={root}
+      class={`goal-road${reached ? ' reached' : ''}`}
+      style={{ '--p': shown.current }}
+      role="progressbar"
+      aria-label={text.goalLabel(fixed(km, 1), goal)}
+      aria-valuemin={0}
+      aria-valuemax={goal}
+      aria-valuenow={Math.min(goal, Math.round(km * 10) / 10)}
+    >
+      <span class="gr-lane" aria-hidden="true">
         <span class="gr-track">
           <i />
         </span>
-        <Art name="flag" size={40} class="gr-flag" />
-        <span class="goal-runner">
-          <Art name="run" size={34} />
-        </span>
-      </div>
+        <span class="gr-ring" />
+      </span>
+      <Icon name="flag" size={20} class="gr-flag" />
     </div>
   );
 }

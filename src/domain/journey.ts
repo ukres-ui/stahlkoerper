@@ -89,6 +89,8 @@ export interface DoneTrip {
   metres: number;
   startedAt: number;
   arrivedAt: number;
+  /** A coarse copy of the way, kept for the year map. Trips finished before this existed have none. */
+  line?: LatLonPair[];
 }
 
 export interface Trips {
@@ -229,22 +231,46 @@ export interface Milestone {
   lon: number;
 }
 
+/** Wished distance between two stations of a long trip. */
+export const STATION_GAP_M = 40_000;
+/** A trip shorter than this gets no town, only the "Halbzeit" station. */
+export const SHORT_TRIP_M = 40_000;
+const FEWEST_STATIONS = 8;
+const MOST_STATIONS = 60;
+
+/** How many stations a way may have: about one every 40 km, from 8 (as before) up to 60. */
+export const stationCount = (metres: number): number => Math.min(MOST_STATIONS, Math.max(FEWEST_STATIONS, Math.round(metres / STATION_GAP_M)));
+
 /**
  * Towns the way passes, picked from a built-in list (no extra requests). The list is ordered by
- * importance; picks keep a distance so they spread along the whole trip.
+ * importance; picks keep a distance so they spread along the whole trip. Towns close to the way come first;
+ * if that leaves too few stops, towns up to twice as far away fill the holes. The stations are worked out
+ * again every time and never stored, so a longer list or a new maximum only changes what is shown.
  */
-export function milestones(trip: Pick<Trip, 'line' | 'metres' | 'from' | 'to'>, towns: readonly Town[], max = 8): Milestone[] {
+export function milestones(trip: Pick<Trip, 'line' | 'metres' | 'from' | 'to'>, towns: readonly Town[], max?: number): Milestone[] {
   const { line, metres } = trip;
   if (line.length < 2) return [];
+  const limit = max ?? stationCount(metres);
   const along = lengths(line);
   const scale = metres / (along[along.length - 1]! || 1);
   const reach = Math.min(9000, Math.max(3000, metres * 0.015));
-  const gap = metres / (max + 1);
+  const farReach = reach * 2;
+  const gap = metres / (limit + 1);
   const margin = Math.max(3000, gap * 0.5);
-  const picked: Milestone[] = [];
+  // A town outside the box of the way (plus its reach) can never be on it: skipped without measuring.
+  const lats = line.map((p) => p[0]);
+  const lons = line.map((p) => p[1]);
+  const padLat = farReach / 110_574;
+  const minLat = Math.min(...lats) - padLat;
+  const maxLat = Math.max(...lats) + padLat;
+  const padLon = farReach / (Math.cos((Math.max(Math.abs(minLat), Math.abs(maxLat)) * Math.PI) / 180) * 111_320 || 1);
+  const minLon = Math.min(...lons) - padLon;
+  const maxLon = Math.max(...lons) + padLon;
+
+  const near: { name: string; lat: number; lon: number; at: number; off: number }[] = [];
   for (const [name, lat, lon] of towns) {
-    if (picked.length === max) break;
     if (name === trip.from.name || name === trip.to.name) continue;
+    if (lat < minLat || lat > maxLat || lon < minLon || lon > maxLon) continue;
     const kx = Math.cos((lat * Math.PI) / 180) * 111_320;
     let best = Infinity;
     let at = 0;
@@ -260,9 +286,65 @@ export function milestones(trip: Pick<Trip, 'line' | 'metres' | 'from' | 'to'>, 
         at = (along[i - 1]! + u * (along[i]! - along[i - 1]!)) * scale;
       }
     }
-    if (best > reach || at < margin || at > metres - margin) continue;
-    if (picked.some((p) => Math.abs(p.at - at) < gap * 0.7)) continue;
-    picked.push({ name, at: Math.round(at), lat, lon });
+    if (best <= farReach && at >= margin && at <= metres - margin) near.push({ name, lat, lon, at, off: best });
+  }
+
+  const picked: Milestone[] = [];
+  for (const distance of [reach, farReach]) {
+    for (const t of near) {
+      if (picked.length === limit) break;
+      if (t.off > distance || picked.some((p) => p.name === t.name || Math.abs(p.at - t.at) < gap * 0.7)) continue;
+      picked.push({ name: t.name, at: Math.round(t.at), lat: t.lat, lon: t.lon });
+    }
   }
   return picked.sort((a, b) => a.at - b.at);
+}
+
+/*
+ * The year map: how far a trip got within one calendar year. Counting is the same as `tripProgress`,
+ * only cut off at the edges of the year, so nothing new is stored.
+ */
+
+/** Metres of a trip covered by a moment: this group's distances that ended after the start and by then. */
+export function coveredAt(logs: readonly Outing[], trip: Pick<Trip, 'startedAt' | 'metres'>, group: TripGroup, at: number): number {
+  let done = 0;
+  for (const l of outings(logs, group, trip.startedAt)) if (l.endedAt <= at) done += l.distanceM!;
+  return Math.min(done, trip.metres);
+}
+
+export interface YearLeg {
+  group: TripGroup;
+  from: Place;
+  to: Place;
+  metres: number;
+  /** Without a line (trips finished before it was kept) the leg counts in the total but cannot be drawn. */
+  line?: LatLonPair[];
+  /** Metres covered before the year began, and by the end of it (or by now in the current year). */
+  before: number;
+  upto: number;
+  /** Still on the way at the end of the year (or today): the goal is not reached yet. */
+  open: boolean;
+}
+
+/** Every trip that moved on during the year, the ones he still travels and the ones he finished. */
+export function yearLegs(data: Trips, logs: readonly Outing[], year: number, now: number): YearLeg[] {
+  const begin = new Date(year, 0, 1).getTime();
+  const end = Math.min(new Date(year + 1, 0, 1).getTime() - 1, now);
+  const legs: YearLeg[] = [];
+  const add = (group: TripGroup, trip: Pick<Trip, 'startedAt' | 'metres'>, from: Place, to: Place, line: LatLonPair[] | undefined) => {
+    const before = coveredAt(logs, trip, group, begin - 1);
+    const upto = coveredAt(logs, trip, group, end);
+    if (upto - before >= 1) legs.push({ group, from, to, metres: trip.metres, line, before, upto, open: upto < trip.metres });
+  };
+  for (const d of data.done) {
+    const first = d.line?.[0];
+    const last = d.line?.at(-1);
+    const place = (name: string, at?: LatLonPair): Place => ({ name, lat: at?.[0] ?? 0, lon: at?.[1] ?? 0 });
+    add(d.group, d, place(d.from, first), place(d.to, last), d.line && d.line.length > 1 ? d.line : undefined);
+  }
+  for (const group of ['foot', 'bike'] as const) {
+    const trip = data[group];
+    if (trip) add(group, trip, trip.from, trip.to, trip.line);
+  }
+  return legs;
 }

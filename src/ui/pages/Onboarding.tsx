@@ -1,4 +1,4 @@
-/** First start: a few short steps, everything can be skipped (chapter 8.1). */
+/** First start (Version 2, "Tinte"): a few short steps, one idea per screen, everything can be skipped (chapter 8.1). */
 import { useState } from 'preact/hooks';
 import { saveBody, savePlan, saveProfile } from '../../data/repo';
 import { profile } from '../../data/store';
@@ -6,6 +6,7 @@ import { phaseFor } from '../../domain/plan';
 import { toDayKey } from '../../domain/dates';
 import { EQUIPMENT, type Equipment, type Sex, type Weekday } from '../../domain/types';
 import { account as accountText, common, equipment as equipmentText, onboarding as text, phaseName } from '../../i18n/de';
+import { appV2 } from '../../i18n/app.v2.de';
 import { WEEKDAYS_LONG, WEEKDAYS_SHORT } from '../../i18n/format';
 import { navigate, href } from '../../app/router';
 import { unlockAudio, sounds } from '../../services/audio';
@@ -13,9 +14,10 @@ import { Button, Field, NumberInput, Segmented, Stepper, TextInput } from '../co
 import { AccountSheet } from '../components/AccountSheet';
 import { Logo } from '../components/Logo';
 import { Icon } from '../design/icons';
-import { Embers } from '../fx/Embers';
+import '../design/onboarding.css';
 
 const STEPS = ['welcome', 'max', 'body', 'days', 'equipment', 'summary'] as const;
+const v2 = appV2.onboarding;
 
 export function OnboardingPage() {
   const initial = profile.value;
@@ -60,9 +62,8 @@ export function OnboardingPage() {
   }
 
   return (
-    <main class="onboarding">
-      {current === 'welcome' && <Embers count={34} />}
-      <header class="onboarding-head">
+    <main class="ob">
+      <header class="ob-head">
         {step > 0 ? (
           <button type="button" class="icon-btn" aria-label={common.back} onClick={() => setStep(step - 1)}>
             <Icon name="left" />
@@ -70,7 +71,7 @@ export function OnboardingPage() {
         ) : (
           <span />
         )}
-        <ol class="dots" aria-label={`${step + 1} / ${STEPS.length}`}>
+        <ol class="ob-steps" role="img" aria-label={v2.step(step + 1, STEPS.length)}>
           {STEPS.map((s, i) => (
             <li key={s} class={i === step ? 'on' : i < step ? 'past' : ''} />
           ))}
@@ -78,19 +79,24 @@ export function OnboardingPage() {
         <span />
       </header>
 
-      <div class="onboarding-body enter" key={current}>
+      <div class="ob-body enter" key={current}>
         {current === 'welcome' && (
           <>
-            <div class="center">
-              <Logo size={108} animated />
+            <div class="ob-brand">
+              <Logo size={40} />
+              <h1 class="grow">{text.title}</h1>
+              <p class="voice ob-kicker">{v2.kicker}</p>
             </div>
-            <h1 class="onboarding-title">{text.title}</h1>
-            <p class="center lead">{text.goal}</p>
-            <p class="center muted">{text.welcome}</p>
-            <ul class="promises">
+            <div class="ob-hero">
+              <span class="display ob-big">{v2.bigGoal}</span>
+              <h2 class="ob-goal">{v2.bigGoalLine}</h2>
+              <p class="muted">{v2.goalSub}</p>
+            </div>
+            <p class="voice ob-welcome">{text.welcome}</p>
+            <ul class="ob-promises">
               {text.promise.map((p) => (
                 <li key={p}>
-                  <Icon name="check" size={20} class="good" />
+                  <Icon name="check" size={18} />
                   {p}
                 </li>
               ))}
@@ -103,9 +109,10 @@ export function OnboardingPage() {
 
         {current === 'max' && (
           <>
-            <h2>{text.maxTitle}</h2>
+            <p class="voice ob-kicker">{v2.step(step + 1, STEPS.length)}</p>
+            <h2 class="ob-h">{text.maxTitle}</h2>
             <p class="muted">{text.maxHint}</p>
-            <div class={unknown ? 'dimmed' : ''}>
+            <div class={`ob-stepper${unknown ? ' dimmed' : ''}`}>
               <Stepper
                 value={max}
                 onChange={(v) => {
@@ -126,7 +133,8 @@ export function OnboardingPage() {
 
         {current === 'body' && (
           <>
-            <h2>{text.bodyTitle}</h2>
+            <p class="voice ob-kicker">{v2.step(step + 1, STEPS.length)}</p>
+            <h2 class="ob-h">{text.bodyTitle}</h2>
             <p class="muted">{text.bodyHint}</p>
             <div class="grid-2">
               <Field label={text.weight}>
@@ -154,9 +162,10 @@ export function OnboardingPage() {
 
         {current === 'days' && (
           <>
-            <h2>{text.daysTitle}</h2>
+            <p class="voice ob-kicker">{v2.step(step + 1, STEPS.length)}</p>
+            <h2 class="ob-h">{text.daysTitle}</h2>
             <p class="muted">{text.daysHint}</p>
-            <div class="weekdays" role="group" aria-label={text.daysTitle}>
+            <div class="ob-days" role="group" aria-label={text.daysTitle}>
               {WEEKDAYS_SHORT.map((d, i) => {
                 const on = days.includes(i as Weekday);
                 return (
@@ -175,7 +184,7 @@ export function OnboardingPage() {
                 );
               })}
             </div>
-            <p class="warn small" role="alert">
+            <p class="small ob-warn" role="alert">
               {daysError}
             </p>
           </>
@@ -183,23 +192,23 @@ export function OnboardingPage() {
 
         {current === 'equipment' && (
           <>
-            <h2>{text.equipTitle}</h2>
+            <p class="voice ob-kicker">{v2.step(step + 1, STEPS.length)}</p>
+            <h2 class="ob-h">{text.equipTitle}</h2>
             <p class="muted">{text.equipHint}</p>
-            <div class="gear-grid" role="group" aria-label={text.equipTitle}>
+            <div class="ob-gear" role="group" aria-label={text.equipTitle}>
               {EQUIPMENT.map((id) => {
                 const on = gear.includes(id);
                 return (
                   <button
                     key={id}
                     type="button"
-                    class="gear"
                     aria-pressed={on}
                     onClick={() => {
                       sounds.tap();
                       setGear(on ? gear.filter((g) => g !== id) : [...gear, id]);
                     }}
                   >
-                    <Icon name={on ? 'check' : 'plus'} size={18} />
+                    <Icon name={on ? 'check' : 'plus'} size={16} />
                     <span>{equipmentText[id]}</span>
                   </button>
                 );
@@ -210,22 +219,23 @@ export function OnboardingPage() {
 
         {current === 'summary' && (
           <>
-            <div class="center">
-              <Icon name="trophy" size={72} class="accent impact" />
+            <div class="ob-done" aria-hidden="true">
+              <Icon name="check" size={44} />
             </div>
-            <h2 class="center">{text.summaryTitle}</h2>
-            <p class="center lead">{unknown ? text.summaryTest : text.summaryPhase(phaseName[phaseFor(max)]!)}</p>
+            <p class="voice ob-kicker ob-center">{v2.doneKicker}</p>
+            <h2 class="ob-h ob-center">{text.summaryTitle}</h2>
+            <p class="ob-center muted ob-lead">{unknown ? text.summaryTest : text.summaryPhase(phaseName[phaseFor(max)]!)}</p>
           </>
         )}
       </div>
 
-      <footer class="onboarding-actions">
+      <footer class="ob-actions">
         {current === 'summary' ? (
-          <Button variant="primary" big block onClick={() => void finish()}>
+          <Button variant="primary" block onClick={() => void finish()}>
             {unknown ? text.startTest : text.startPlan}
           </Button>
         ) : (
-          <Button variant="primary" big block onClick={next} disabled={current === 'days' && !!daysError}>
+          <Button variant="primary" block onClick={next} disabled={current === 'days' && !!daysError}>
             {current === 'welcome' ? text.go : common.next}
           </Button>
         )}
@@ -234,14 +244,14 @@ export function OnboardingPage() {
             <Button variant="quiet" block onClick={() => void finish(true)}>
               {text.skipAll}
             </Button>
-            <p class="center small muted">
+            <p class="ob-note">
               {accountText.haveAccount}{' '}
-              <button type="button" class="link-btn" onClick={() => setLogin(true)}>
+              <button type="button" class="ob-link" onClick={() => setLogin(true)}>
                 {accountText.login}
               </button>
             </p>
-            <p class="center small muted">
-              {text.imported} <a href={href('einstellungen', { import: 1 })}>{text.importLink}</a>
+            <p class="ob-note">
+              {text.imported} <a class="ob-link" href={href('einstellungen', { import: 1 })}>{text.importLink}</a>
             </p>
           </>
         )}

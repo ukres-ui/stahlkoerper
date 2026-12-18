@@ -2,13 +2,13 @@
 import { useState } from 'preact/hooks';
 import { href } from '../../app/router';
 import { arenaProfile, arenaRank, arenaStanding, arenaTitles } from '../../data/arena';
-import { DIVISION_LABEL, TIERS } from '../../domain/arena/ranks';
+import { TIERS } from '../../domain/arena/ranks';
 import { arenaStory } from '../../i18n/arena-story.de';
 import { arenaUi as text } from '../../i18n/arena.de';
 import { clock, date, num } from '../../i18n/format';
-import { Icon } from '../design/icons';
-import { RankCrest, tierColor } from './Crest';
-import { ArenaTop, css, useRoll } from './parts';
+import { arenaV2 as v2 } from '../../i18n/arena.v2.de';
+import { RankCrest } from './Crest';
+import { ArenaRow, ArenaTop, css, useRoll } from './parts';
 
 const W = 340;
 const H = 168;
@@ -43,12 +43,6 @@ function EloChart({ history }: { history: readonly Point[] }) {
   return (
     <div class="ar-chart">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${text.rank.chart}: ${values.map((v) => num(v)).join(', ')}`} onPointerDown={move} onPointerMove={move} onPointerLeave={() => setPick(undefined)}>
-        <defs>
-          <linearGradient id="ar-area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="var(--accent)" stop-opacity="0.3" />
-            <stop offset="1" stop-color="var(--accent)" stop-opacity="0" />
-          </linearGradient>
-        </defs>
         {borders.map((t) => (
           <g key={t.key}>
             <line class="border" x1={PAD.left} x2={W - PAD.right} y1={y(t.from)} y2={y(t.from)} />
@@ -57,10 +51,9 @@ function EloChart({ history }: { history: readonly Point[] }) {
             </text>
           </g>
         ))}
-        <path class="area" d={`${line} L${x(last)} ${H - PAD.bottom} L${x(0)} ${H - PAD.bottom}Z`} />
         <path class="line" d={line} pathLength={1} />
         {pick !== undefined && <line class="cross" x1={x(pick)} x2={x(pick)} y1={PAD.top - 6} y2={H - PAD.bottom} />}
-        <circle class="dot" cx={x(pick ?? last)} cy={y(values[pick ?? last]!)} r="5.5" />
+        <circle class="dot" cx={x(pick ?? last)} cy={y(values[pick ?? last]!)} r="4.5" />
         {pick === undefined && (
           <text class="now" x={x(last)} y={y(values[last]!) - 11} text-anchor="end">
             {num(values[last]!)}
@@ -112,24 +105,13 @@ function Ladder() {
       {[...TIERS].reverse().map((t, i) => {
         const here = t.key === step.tier.key;
         return (
-          <li key={t.key} class={here ? 'here' : t.from > peak.from ? 'ahead' : ''} style={css({ '--metal': tierColor(t.key), '--i': i })}>
-            <RankCrest tier={t.key} size={here ? 64 : 48} dim={t.from > peak.from} shine={here} />
+          <li key={t.key} class={here ? 'here' : t.from > peak.from ? 'ahead' : ''} style={css({ '--i': i })} aria-current={here ? 'true' : undefined}>
+            <RankCrest tier={t.key} size={here ? 48 : 40} dim={t.from > peak.from} />
             <span class="grow">
               <strong>{t.name}</strong>
               <span class="num">{t.from <= 500 ? text.rank.below(t.to!) : text.rank.from(t.from)}</span>
             </span>
-            {here && (
-              <span class="ar-here-tag">
-                {step.division !== 0 && (
-                  <span class="ar-pips" aria-label={`Stufe ${DIVISION_LABEL[step.division]}`}>
-                    {[3, 2, 1].map((d) => (
-                      <i key={d} class={step.division <= d ? 'on' : ''} />
-                    ))}
-                  </span>
-                )}
-                {text.rank.you}
-              </span>
-            )}
+            {here && <span class="ar-here">{text.rank.you}</span>}
           </li>
         );
       })}
@@ -144,41 +126,29 @@ export function RankView() {
   const elo = useRoll(standing.elo, Math.max(0, standing.elo - 150), 900, 250);
   const title = profile.title && arenaTitles.value.includes(profile.title) ? arenaStory.titles[profile.title] : undefined;
   const next = progress.next;
-  const fraction = Math.max(0.035, progress.fraction);
+  const fraction = Math.max(0.03, progress.fraction);
 
   return (
-    <div class="ar-profile" style={css({ '--metal': tierColor(step.tier.key) })}>
+    <>
       <ArenaTop title={text.nav.rank} />
       <section class="ar-throne">
-        <RankCrest tier={step.tier.key} division={step.division} size={168} shine />
+        <RankCrest tier={step.tier.key} division={step.division} size={120} />
         <h2>{step.label}</h2>
         <p class="ar-throne-elo">
-          <b class="num">{num(elo)}</b> {text.hub.elo}
+          <b class="display num">{num(elo)}</b>
+          <span>{text.hub.elo}</span>
         </p>
-        <div class="ar-heat" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.fraction * 100)}>
+        <span class="ar-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.fraction * 100)}>
           <i style={css({ '--f': fraction })} />
-          <span class="ar-heat-tip" style={css({ '--f': fraction })} />
-        </div>
-        <p class="small">{next ? text.hub.toNext(progress.toNext, next.label) : text.hub.top}</p>
-        {peak.index > step.index && <p class="small muted">{text.rank.peak(peak.label)}</p>}
+        </span>
+        <p class="voice">{next ? v2.hub.toNext(progress.toNext, next.label) : text.hub.top}</p>
+        {peak.index > step.index && <p class="muted small">{text.rank.peak(peak.label)}</p>}
       </section>
 
-      <div class="ar-identity">
-        <a href={href('arena', { view: 'name' })}>
-          <span>
-            <strong>{profile.nickname || text.rank.noName}</strong>
-            <span>{profile.nickname ? text.rank.editName : text.rank.setName}</span>
-          </span>
-          <Icon name="right" size={20} />
-        </a>
-        <a href={href('arena', { view: 'titel' })}>
-          <span>
-            <strong>{title ?? text.titles.none}</strong>
-            <span>{text.rank.wearTitle}</span>
-          </span>
-          <Icon name="right" size={20} />
-        </a>
-      </div>
+      <ul class="ar-list">
+        <ArenaRow to={href('arena', { view: 'name' })} icon="person" title={profile.nickname || text.rank.noName} sub={profile.nickname ? text.rank.editName : text.rank.setName} />
+        <ArenaRow to={href('arena', { view: 'titel' })} icon="medal" title={title ?? text.titles.none} sub={text.rank.wearTitle} />
+      </ul>
 
       <section>
         <h2 class="ar-h">{text.rank.chart}</h2>
@@ -194,6 +164,6 @@ export function RankView() {
         <h2 class="ar-h">{text.rank.ladder}</h2>
         <Ladder />
       </section>
-    </div>
+    </>
   );
 }

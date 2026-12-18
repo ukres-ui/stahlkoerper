@@ -1,11 +1,12 @@
-/** Own drawing of a route, from green at the start to orange at the end. Needs no network. */
+/** Own drawing of a route in one ink that grows stronger from the start to the end. Needs no network. */
 import { distanceM } from '../../domain/geo';
 import { cardio as text } from '../../i18n/de';
 import { km } from '../../i18n/format';
 
 type Point = [number, number];
 
-const mix = (t: number) => `rgb(${Math.round(79 + (255 - 79) * t)},${Math.round(207 + (107 - 207) * t)},${Math.round(154 + (61 - 154) * t)})`;
+/** From a faint line at the start to the full text colour at the end. */
+const ink = (t: number) => ({ stroke: 'var(--text)', strokeOpacity: 0.3 + 0.7 * t });
 
 export function RouteView({ points, height = 220, live }: { points: Point[]; height?: number; live?: boolean }) {
   if (points.length < 2) return <div class="route-empty" style={{ height: `${height}px` }} />;
@@ -24,13 +25,13 @@ export function RouteView({ points, height = 220, live }: { points: Point[]; hei
   const at = (i: number): Point => [(xy[i]![0] - minX) * scale + offX, (xy[i]![1] - minY) * scale + offY];
 
   // At most 90 colored pieces keep the drawing light.
-  const pieces: { d: string; color: string }[] = [];
+  const pieces: { d: string; t: number }[] = [];
   const step = Math.max(1, Math.ceil((points.length - 1) / 90));
   for (let i = 0; i < points.length - 1; i += step) {
     const end = Math.min(points.length - 1, i + step);
     let d = `M${at(i).join(' ')}`;
     for (let j = i + 1; j <= end; j++) d += `L${at(j).join(' ')}`;
-    pieces.push({ d, color: mix(i / (points.length - 1)) });
+    pieces.push({ d, t: i / (points.length - 1) });
   }
 
   // A marker for every full kilometre.
@@ -46,7 +47,7 @@ export function RouteView({ points, height = 220, live }: { points: Point[]; hei
   return (
     <svg class={`route${live ? ' live' : ''}`} viewBox="0 0 320 220" style={{ height: `${height}px` }} role="img" aria-label={text.routeLabel(km(covered))}>
       {pieces.map((p, i) => (
-        <path key={i} d={p.d} stroke={p.color} style={live ? undefined : { animationDelay: `${(i / pieces.length) * 900}ms` }} />
+        <path key={i} d={p.d} style={live ? ink(p.t) : { ...ink(p.t), animationDelay: `${(i / pieces.length) * 900}ms` }} />
       ))}
       {marks.slice(0, 40).map((m) => (
         <g key={m.n} class="route-mark">

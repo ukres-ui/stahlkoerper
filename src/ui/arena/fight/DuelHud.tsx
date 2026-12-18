@@ -67,7 +67,7 @@ export function DuelHud(props: DuelHudProps) {
               <span class="ellipsis">{opp.name}</span>
               <i>{opp.kind === 'bot' ? botBadge : stepAt(stepForElo(opp.elo)).label}</i>
             </span>
-            <Face src={opp.image} name={opp.name} color={opp.color} initials={opp.initials} side="opp" />
+            <Face src={opp.image} name={opp.name} initials={opp.initials} side="opp" />
           </div>
         </div>
 
@@ -180,14 +180,11 @@ function status(session: DuelSession, name: string, diff: number): string {
   return diff > 0 ? text.hud.ahead(diff) : diff < 0 ? text.hud.behind(-diff) : text.hud.even;
 }
 
-/** Praise for a very clean repetition: gold rays, the word, the extra repetition. */
+/** Praise for a very clean repetition: a ring, the word, the extra repetition. */
 export function Bravo() {
   return (
     <div class="af-bravo" role="status">
-      <i class="af-rays" aria-hidden="true" />
-      {Array.from({ length: 12 }, (_, i) => (
-        <i key={i} class="af-mote" style={{ '--a': `${i * 30 + 8}deg`, '--d': `${120 + (i % 3) * 36}px` }} aria-hidden="true" />
-      ))}
+      <i class="af-ring" aria-hidden="true" />
       <b>{text.hud.bravo}</b>
       <span>{text.hud.bravoExtra}</span>
     </div>

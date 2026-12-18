@@ -1,6 +1,7 @@
 /** Checks "Meine Reise": input, answers of the two services, counting, the marker and the milestones. Run: npm run simulate:journey */
 import { distanceM } from '../src/domain/geo';
 import {
+  coveredAt,
   DETOUR,
   lineUpTo,
   milestones,
@@ -8,12 +9,17 @@ import {
   parseRoute,
   placeQuery,
   roundCoord,
+  SHORT_TRIP_M,
+  stationCount,
   straightRoute,
   tripPercent,
   tripProgress,
   weeklyMetres,
+  yearLegs,
   type Place,
+  type Trips,
 } from '../src/domain/journey';
+import { tripStops } from '../src/ui/cardio/trip-stops';
 import { TOWNS } from '../src/ui/cardio/towns';
 
 let failed = 0;
@@ -105,9 +111,44 @@ const stops = milestones(road, TOWNS);
 const names = stops.map((s) => s.name);
 check('towns on the way become milestones', names.includes('Nürnberg') && names.includes('Kassel') && names.includes('Hannover'), names.join(', '));
 check('start and goal are no milestones', !names.includes('München') && !names.includes('Hamburg'));
-check('milestones are in order and at most eight', stops.length <= 8 && stops.every((s, i) => i === 0 || s.at > stops[i - 1]!.at));
+check('milestones are in order and within the maximum', stops.length <= stationCount(road.metres) && stops.every((s, i) => i === 0 || s.at > stops[i - 1]!.at));
 check('no town far from the way', !names.includes('Berlin') && !names.includes('Köln'));
 check('a short walk passes no listed town', milestones({ ...straightRoute(munich, { ...munich, name: 'x', lat: 48.2 }), from: munich, to: { ...munich, name: 'x' } }, TOWNS).length === 0);
+
+// About one stop every 40 km: the number of stations follows the length.
+check('stations: 8 for anything short', stationCount(5_000) === 8 && stationCount(150_000) === 8 && stationCount(320_000) === 8);
+check('stations: one about every 40 km', stationCount(780_000) === 20 && stationCount(1_200_000) === 30);
+check('stations: at most 60', stationCount(5_000_000) === 60);
+const gaps = [0, ...stops.map((s) => s.at), road.metres].map((at, i, all) => (i ? at - all[i - 1]! : 0)).slice(1);
+check('a long way has a stop every 30 to 60 km or so', stops.length >= 14 && Math.max(...gaps) <= 90_000 && Math.min(...gaps.slice(0, -1)) >= 25_000, `${stops.length} stops, longest stretch ${Math.round(Math.max(...gaps) / 1000)} km`);
+// The first hundred or so towns come first in the list, so the stops he saw before are still there.
+const before = milestones(road, TOWNS.slice(0, TOWNS.findIndex((t) => t[0] === 'Malmö') + 1), 8).map((s) => s.name);
+check('the stops of the old list are kept', before.every((n) => names.includes(n)), before.join(', '));
+
+// Nothing is stored: a trip saved by an older version (no later fields) gets its stops from the line alone.
+const stored = JSON.parse(JSON.stringify({ from: munich, to: hamburg, startedAt: 1, metres: road.metres, line: road.line, estimated: false }));
+check('an old stored trip gets the longer list', tripStops(stored).length === stops.length);
+check('a short trip (under 40 km) keeps only half way', SHORT_TRIP_M === 40_000 && tripStops({ ...stored, metres: 30_000 }).map((s) => s.name).join() === 'Halbzeit');
+check('a long way without a listed town falls back to half way', tripStops({ ...stored, metres: 60_000, line: [[0, 0], [0, 0.5]] }).map((s) => s.name).join() === 'Halbzeit');
+check('a trip without a line has no stops and does not fail', tripStops({ ...stored, line: [] }).length === 0);
+
+// The year map: how far a trip got within one calendar year.
+const at = (y: number, m: number, d: number) => new Date(y, m, d, 12).getTime();
+const ride = (km: number, when: number) => ({ kind: 'run', distanceM: km * 1000, endedAt: when });
+const yearLogs = [ride(40, at(2025, 11, 20)), ride(30, at(2026, 0, 5)), ride(50, at(2026, 5, 1)), ride(20, at(2026, 11, 28)), ride(900, at(2027, 0, 2))];
+const yearTrip = { from: munich, to: hamburg, startedAt: at(2025, 11, 1), metres: 780_000, line: road.line, estimated: false };
+check('covered by a moment counts only what ended by then', coveredAt(yearLogs, yearTrip, 'foot', at(2025, 11, 31)) === 40_000 && coveredAt(yearLogs, yearTrip, 'foot', at(2026, 5, 30)) === 120_000);
+const tripsNow: Trips = { foot: yearTrip, done: [] };
+const legs = yearLegs(tripsNow, yearLogs, 2026, at(2026, 11, 31));
+check('the year takes the distance of that year only', legs.length === 1 && legs[0]!.before === 40_000 && legs[0]!.upto === 140_000 && legs[0]!.open, legs.map((l) => `${l.before}-${l.upto}`).join());
+check('the present year stops at today', yearLegs(tripsNow, yearLogs, 2026, at(2026, 2, 1))[0]!.upto === 70_000);
+check('a year without progress has no leg', yearLegs(tripsNow, yearLogs, 2024, at(2026, 11, 31)).length === 0 && yearLegs({ done: [] }, yearLogs, 2026, at(2026, 11, 31)).length === 0);
+check('the next year picks up from where it was', yearLegs(tripsNow, yearLogs, 2027, at(2027, 5, 1))[0]!.before === 140_000);
+const finished: Trips = { done: [{ group: 'foot', from: 'München', to: 'Salzburg', metres: 100_000, startedAt: at(2026, 0, 1), arrivedAt: at(2026, 5, 1) }] };
+const doneLegs = yearLegs(finished, yearLogs, 2026, at(2026, 11, 31));
+check('a finished trip from before the line was kept still counts, without a line', doneLegs.length === 1 && doneLegs[0]!.line === undefined && !doneLegs[0]!.open && doneLegs[0]!.upto - doneLegs[0]!.before === 100_000, `${doneLegs[0]?.upto}`);
+const withLine: Trips = { done: [{ ...finished.done[0]!, line: [[48.14, 11.58], [47.8, 13.04]] }] };
+check('a finished trip with a line can be drawn', yearLegs(withLine, yearLogs, 2026, at(2026, 11, 31))[0]!.line?.length === 2);
 
 if (failed) process.exitCode = 1;
 console.log(failed ? `\n${failed} checks failed` : '\nall journey checks passed');

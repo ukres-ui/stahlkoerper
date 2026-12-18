@@ -18,8 +18,8 @@ import { alarms, mornings, saveAlarms } from './store';
 
 export const draftAlarm = (): Alarm => ({ id: newId(), time: '06:45', days: [0, 1, 2, 3, 4], enabled: true, challenge: 'pushups', reps: 10, snoozes: 1, since: Date.now() });
 
-/** Dawn picture with a painted gradient underneath, in case it is missing. */
-const scene = `linear-gradient(180deg, rgb(6 8 22 / 0.15) 30%, rgb(6 8 22 / 0.86)), url(${import.meta.env.BASE_URL}art/scene/alarm.webp), linear-gradient(180deg, #151b45 0%, #5b3a70 45%, #d9655a 72%, #ffb066 100%)`;
+/** Dawn picture under a veil in the page colour, with a plain grey step underneath in case it is missing. */
+const scene = `linear-gradient(180deg, color-mix(in srgb, var(--bg) 15%, transparent) 30%, color-mix(in srgb, var(--bg) 86%, transparent)), url(${import.meta.env.BASE_URL}art/scene/alarm.webp), linear-gradient(var(--raised), var(--raised))`;
 
 export function Hub({ notice, onDismiss, onArm, onTest }: { notice?: string; onDismiss: () => void; onArm: () => void; onTest: () => void }) {
   const now = useNow(10_000);

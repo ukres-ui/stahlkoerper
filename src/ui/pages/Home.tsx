@@ -751,7 +751,7 @@ function TripLine() {
   const arrived = pick.at.arrivedAt !== undefined;
   const line = arrived ? heute.tripArrived(pick.trip.to.name) : heute.tripTo(pick.trip.to.name, far(pick.at.left));
   return (
-    <a class="hd-trip" href={href('ausdauer')}>
+    <a class="hd-trip" href={href('ausdauer', { reise: 1 })}>
       <Icon name="route" size={24} />
       <span class="hd-trip-main">
         <span class="hd-trip-text">

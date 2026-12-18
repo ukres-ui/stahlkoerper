@@ -1,45 +1,113 @@
 /**
- * Rank crests, painted with Dunkelkammer. Each tier adds something (laurel, wings, crown, flames), so a higher
- * rank is recognisable by silhouette alone, not only by colour.
+ * Rank crests as line drawings (Version 2 "Tinte"). One hexagon shield for every rank; what is added around it tells
+ * the tier apart by silhouette: chevrons for strength, a second line, a ring, wings, a star. The brightness of the
+ * line grows with the tier (white steps), the division shows as up to three dots at the bottom.
  */
 import type { JSX } from 'preact';
-import { TIERS, type Division, type TierKey } from '../../domain/arena/ranks';
+import type { Division, TierKey } from '../../domain/arena/ranks';
 
-const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
-export function mix(a: string, b: string, t: number): string {
-  const x = hex(a);
-  const y = hex(b);
-  return `#${x.map((v, i) => Math.round(v + (y[i]! - v) * t).toString(16).padStart(2, '0')).join('')}`;
+interface Look {
+  /** Share of the text colour the line is drawn in. */
+  level: number;
+  chevrons: number;
+  inner?: boolean;
+  ring?: boolean;
+  wings?: boolean;
+  star?: boolean;
+  worn?: boolean;
 }
 
-export const tierColor = (key: TierKey) => TIERS.find((t) => t.key === key)?.color ?? '#9aa4b0';
+const LOOK: Record<TierKey, Look> = {
+  rost: { level: 40, chevrons: 1, worn: true },
+  eisen: { level: 52, chevrons: 1 },
+  bronze: { level: 62, chevrons: 2 },
+  silber: { level: 72, chevrons: 2, inner: true },
+  gold: { level: 82, chevrons: 3, inner: true },
+  platin: { level: 90, chevrons: 3, inner: true, ring: true },
+  titan: { level: 96, chevrons: 3, ring: true, wings: true },
+  legende: { level: 100, chevrons: 0, ring: true, wings: true, star: true },
+};
 
-export const rankArt = (key: TierKey) => `${import.meta.env.BASE_URL}art/rank/${key}.webp`;
+const HEX = 'M32 4L57 18V48L32 64L7 48V18Z';
+const INNER = 'M32 10L52 21.2V45.2L32 58L12 45.2V21.2Z';
+const RING = 'M32 1.9L58.7 16.9V49L32 66.1L5.3 49V16.9Z';
+const WINGS = 'M7 18L1.5 8M57 18L62.5 8M7 26L2 19M57 26L62 19';
+const STAR = 'M32 20L35.4 30.6L46 34L35.4 37.4L32 48L28.6 37.4L18 34L28.6 30.6Z';
+
+/** Chevrons stacked in the middle of the shield, centred above the division dots. */
+function chevrons(count: number): string {
+  const top = 32 - ((count - 1) * 8 + 7) / 2;
+  return Array.from({ length: count }, (_, i) => {
+    const y = top + i * 8;
+    return `M21 ${y + 7}L32 ${y}L43 ${y + 7}`;
+  }).join('');
+}
+
+/** Brightness of a tier as a share of the text colour (also used to colour rows of the ladder). */
+export const tierLevel = (key: TierKey) => LOOK[key].level;
 
 interface CrestProps {
   tier: TierKey;
   division?: Division;
   size?: number;
-  /** Not reached yet: grey and quiet. */
+  /** Not reached yet: dashed and quiet. */
   dim?: boolean;
-  /** Moving shine over the metal. Only for the large ones. */
+  /** Kept for older callers (the recap): the line crests do not shine. */
   shine?: boolean;
   label?: string;
   class?: string;
 }
 
-export function RankCrest({ tier, division = 0, size = 96, dim, shine, label, class: extra }: CrestProps) {
-  const style = { width: `${size}px`, height: `${Math.round(size * 1.07)}px`, fontSize: `${Math.max(8, Math.round(size * 0.13))}px`, '--art': `url(${rankArt(tier)})`, '--tier': tierColor(tier) } as JSX.CSSProperties;
+export function RankCrest({ tier, division = 0, size = 96, dim, label, class: extra }: CrestProps) {
+  const look = LOOK[tier];
+  const small = size < 34;
+  const stroke = Math.max(1.4, Math.min(2.6, size / 46));
+  const chev = small ? Math.min(2, look.chevrons) : look.chevrons;
+  const filled = division > 0 ? 4 - division : 0;
+  // Inline styles on purpose: the sign is used by the recap and the fight screens, which do not load arena.css.
+  const style = {
+    display: 'inline-block',
+    flex: 'none',
+    lineHeight: 0,
+    width: `${size}px`,
+    height: `${Math.round(size * 1.07)}px`,
+    color: `color-mix(in srgb, var(--text) ${look.level}%, var(--bg))`,
+    opacity: dim ? 0.45 : undefined,
+  } as JSX.CSSProperties;
   return (
     <span
-      class={`crest crest-${tier}${dim ? ' dim' : ''}${shine && !dim ? ' shine' : ''}${extra ? ` ${extra}` : ''}`}
+      class={`crest crest-${tier}${dim ? ' dim' : ''}${extra ? ` ${extra}` : ''}`}
       style={style}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      <img src={rankArt(tier)} alt="" draggable={false} />
-      {division > 0 && <b class="crest-div">{'I'.repeat(division)}</b>}
+      <svg
+        viewBox="0 0 64 69"
+        width="100%"
+        height="100%"
+        overflow="visible"
+        fill="none"
+        stroke="currentColor"
+        stroke-width={stroke}
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-dasharray={dim ? '3 3' : undefined}
+      >
+        {look.ring && !small && <path d={RING} stroke-opacity="0.55" vector-effect="non-scaling-stroke" />}
+        <path d={HEX} vector-effect="non-scaling-stroke" stroke-dasharray={look.worn ? '6 4' : undefined} />
+        {look.inner && !small && <path d={INNER} stroke-opacity="0.55" vector-effect="non-scaling-stroke" />}
+        {look.wings && !small && <path d={WINGS} stroke-opacity="0.55" vector-effect="non-scaling-stroke" />}
+        {chev > 0 && <path d={chevrons(chev)} vector-effect="non-scaling-stroke" />}
+        {look.star && <path d={STAR} vector-effect="non-scaling-stroke" />}
+        {division > 0 && !small && (
+          <g class="pips" stroke-width={stroke * 0.8}>
+            {[26, 32, 38].map((x, i) => (
+              <circle key={x} cx={x} cy={look.star ? 54 : 54.5} r="1.7" vector-effect="non-scaling-stroke" fill={i < filled ? 'currentColor' : 'none'} />
+            ))}
+          </g>
+        )}
+      </svg>
     </span>
   );
 }

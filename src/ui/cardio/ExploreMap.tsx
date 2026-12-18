@@ -5,7 +5,7 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'preact/hooks';
 import { forwardRef } from 'preact/compat';
 import type * as Leaflet from 'leaflet';
-import { loadLeaflet, osmTiles, calm } from './leaflet';
+import { calm, ink, loadLeaflet, osmTiles } from './leaflet';
 import type { RecentRoute } from './routes';
 
 export type Locate = 'wait' | 'ok' | 'denied' | 'none';
@@ -88,8 +88,9 @@ export const ExploreMap = forwardRef<ExploreHandle, Props>(function ExploreMap(
         k.here = L.latLng(p.coords.latitude, p.coords.longitude);
         if (first) map.setView(k.here, p.coords.accuracy > 800 ? 13 : 15, { animate: false });
         if (!halo) {
-          halo = L.circle(k.here, { radius: p.coords.accuracy, weight: 1, color: '#1f7ae0', fillOpacity: 0.1, interactive: false }).addTo(map);
-          dot = L.circleMarker(k.here, { radius: 8, weight: 3, color: '#fff', fillColor: '#1f7ae0', fillOpacity: 1, interactive: false }).addTo(map);
+          // Ink on the map: the text colour for the dot, the background colour for its edge.
+          halo = L.circle(k.here, { radius: p.coords.accuracy, weight: 1, color: ink('--text'), fillOpacity: 0.08, interactive: false }).addTo(map);
+          dot = L.circleMarker(k.here, { radius: 8, weight: 3, color: ink('--bg'), fillColor: ink('--text'), fillOpacity: 1, interactive: false }).addTo(map);
         } else {
           halo.setLatLng(k.here).setRadius(p.coords.accuracy);
           dot!.setLatLng(k.here);
@@ -130,7 +131,7 @@ export const ExploreMap = forwardRef<ExploreHandle, Props>(function ExploreMap(
       const casing = L.polyline(r.points, { className: 'xmap-casing', weight: on ? 10 : 7 }).addTo(lines);
       const line = L.polyline(r.points, { className: `xmap-line${on ? ' on' : ''}`, weight: on ? 5 : 3.5 }).addTo(lines);
       for (const layer of [casing, line]) layer.on('click', () => callbacks.current.onSelect?.(r.log.id));
-      if (on) L.circleMarker(r.points[0]!, { radius: 6, weight: 3, color: '#fff', fillColor: '#23b37d', fillOpacity: 1, interactive: false }).addTo(lines);
+      if (on) L.circleMarker(r.points[0]!, { radius: 6, weight: 3, color: ink('--bg'), fillColor: ink('--text'), fillOpacity: 1, interactive: false }).addTo(lines);
     }
     // Without a position the latest route is the best guess for "your area".
     if (!k.here && !selected && routes[0]) k.map.fitBounds(L.latLngBounds(routes[0].points), { ...FIT, animate: false });

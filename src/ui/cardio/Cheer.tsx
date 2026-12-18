@@ -1,5 +1,5 @@
-/** The big shout during a recording: a full kilometre, a place on the journey or the weekly goal. */
-import { Art } from '../design/icons';
+/** The big shout during a recording: a full kilometre, a place on the journey or the weekly goal. Ink only. */
+import { Icon } from '../design/icons';
 
 export interface CheerData {
   id: number;
@@ -12,10 +12,10 @@ export function Cheer({ data, kind }: { data: CheerData; kind: 'run' | 'walk' | 
   return (
     <div class="cheer" role="status" key={data.id}>
       <span class="cheer-ring" aria-hidden="true" />
-      <Art name={kind === 'bike' ? 'flag' : 'run'} size={72} class="cheer-art" />
+      <Icon name={kind === 'bike' ? 'flag' : 'run'} size={56} class="cheer-icon" />
       <b>{data.title}</b>
       {data.sub && <span class="num">{data.sub}</span>}
-      <em>{data.word}</em>
+      <em class="voice">{data.word}</em>
     </div>
   );
 }

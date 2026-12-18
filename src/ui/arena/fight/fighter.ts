@@ -13,7 +13,6 @@ export interface Fighter {
   /** Own rank step (it keeps a demotion buffer); others are derived from their Elo. */
   step?: number;
   image?: string;
-  color?: string;
   initials?: string;
   /** Home town of a bot. */
   place?: string;
@@ -25,7 +24,6 @@ export const botFighter = (bot: Bot): Fighter => ({
   name: bot.name,
   elo: bot.elo,
   image: `${import.meta.env.BASE_URL}${bot.avatar}`,
-  color: bot.color,
   initials: bot.initials,
   place: arenaBots[bot.id]?.place,
 });

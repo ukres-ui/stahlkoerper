@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { appData } from '../../data/store';
 import { distanceM } from '../../domain/geo';
 import { DETOUR, MIN_TRIP_M, placeQuery, roundCoord, weeklyMetres, type Place, type TripGroup } from '../../domain/journey';
+import { reiseV2 } from '../../i18n/ausdauer.v2.de';
 import { tripIdeas, tripText as text } from '../../i18n/cardio.de';
 import { num } from '../../i18n/format';
 import { haptics } from '../../services/haptics';
@@ -11,7 +12,7 @@ import { Sheet } from '../components/overlay';
 import { LeavingSign } from './Signs';
 import { findWay, searchPlaces, type Way } from './trip-api';
 import { GUESS_KM, saveTrips, trips } from './trip-store';
-import { TripMap } from './TripMap';
+import { TripLine } from './TripMap';
 
 const GROUPS: TripGroup[] = ['foot', 'bike'];
 
@@ -98,22 +99,22 @@ function Search({ purpose, label, placeholder, onPick }: { purpose: 'start' | 'g
   );
 }
 
-/** Signpost arrows, coloured like German road signs: white nearby, yellow further, blue far away. */
+/** Ideas for a goal, from near to far, each with its distance in thin figures. */
 function Ideas({ from, onPick }: { from: Place; onPick: (p: Place) => void }) {
   const ideas = tripIdeas
     .map((idea) => ({ idea, km: Math.round((distanceM(from, idea) * DETOUR) / 1000) }))
     .filter((x) => x.km >= 5)
     .sort((a, b) => a.km - b.km);
   return (
-    <ul class="waymarks">
-      {ideas.map(({ idea, km }, i) => (
-        <li key={idea.name} style={{ animationDelay: `${i * 35}ms` }}>
-          <button type="button" class={km < 150 ? 'near' : km < 500 ? 'far' : 'very-far'} onClick={() => onPick(idea)}>
+    <ul class="list panel waymarks">
+      {ideas.map(({ idea, km }) => (
+        <li key={idea.name}>
+          <button type="button" class="item" onClick={() => onPick(idea)}>
             <span class="grow">
-              <b>{idea.name}</b>
-              <small>{idea.info}</small>
+              <span class="item-title">{idea.name}</span>
+              <span class="item-sub">{idea.info}</span>
             </span>
-            <span class="num">{text.about(km)}</span>
+            <span class="num way-km">{text.about(km)}</span>
           </button>
         </li>
       ))}
@@ -213,7 +214,7 @@ export function TripSetup({ group: first, arrivedIn, onClose, onStarted }: Props
             </div>
             <h3>{text.goalQuestion}</h3>
             <Ideas from={from} onPick={pickGoal} />
-            <p class="small muted">{text.ideasHint}</p>
+            <p class="small muted">{reiseV2.ideasHint}</p>
             <h3>{text.ownGoal}</h3>
             <Search purpose="goal" label={text.ownGoal} placeholder={text.goalPlaceholder} onPick={pickGoal} />
           </>
@@ -228,7 +229,7 @@ export function TripSetup({ group: first, arrivedIn, onClose, onStarted }: Props
             ) : (
               <>
                 <LeavingSign to={to.name} left={`${num(Math.round(way.metres / 1000))} km`} from={from.name} />
-                <TripMap trip={{ from, to, startedAt: 0, ...way }} group={group} share={0} stops={[]} height={250} />
+                <TripLine trip={{ from, to, startedAt: 0, ...way }} share={0} stops={[]} height={230} />
                 {way.estimated && <p class="small muted">{text.estimated}</p>}
                 <p>{perWeek >= 500 ? text.etaOwn(perWeek / 1000, Math.ceil(way.metres / perWeek)) : text.etaGuess(GUESS_KM[group], Math.ceil(way.metres / 1000 / GUESS_KM[group]))}</p>
                 <p class="small muted">{text.counts[group]}</p>

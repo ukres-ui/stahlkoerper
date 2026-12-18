@@ -1,76 +1,181 @@
-/* Scanned products: quick amount tiles, water with one tap, the short "new product" form. */
+/* Scanned products (Version 2 "Tinte"): the scanner screen in the look of the camera counter (black, white lines),
+   quick amount tiles, water with one tap, the short "new product" form. Colours: tokens only. */
 
+/* ---------- The scanner screen: the picture is dark in both themes, so the overlay keeps white on black ---------- */
+:root {
+  /* Captured at the root, so the scanner can swap them in the light theme (like the camera counter). */
+  --scan-paper: var(--bg);
+  --scan-ink: var(--text);
+  --scan-red: var(--red);
+}
+:root[data-theme='light'] .fullscreen.scanner {
+  --bg: var(--scan-ink);
+  --bg-deep: var(--scan-ink);
+  --surface: color-mix(in srgb, var(--scan-paper) 7%, var(--scan-ink));
+  --raised: color-mix(in srgb, var(--scan-paper) 12%, var(--scan-ink));
+  --line: color-mix(in srgb, var(--scan-paper) 18%, transparent);
+  --line-strong: color-mix(in srgb, var(--scan-paper) 34%, transparent);
+  --text: var(--scan-paper);
+  --muted: color-mix(in srgb, var(--scan-paper) 62%, transparent);
+  --accent: var(--scan-paper);
+  --accent-hot: var(--scan-paper);
+  --accent-deep: color-mix(in srgb, var(--scan-paper) 74%, transparent);
+  --on-accent: var(--scan-ink);
+  --steel: var(--scan-paper);
+  --green: color-mix(in srgb, var(--scan-paper) 88%, transparent);
+  --yellow: color-mix(in srgb, var(--scan-paper) 70%, transparent);
+  --red: color-mix(in srgb, var(--scan-red) 55%, var(--scan-paper));
+  --scrim: color-mix(in srgb, var(--scan-ink) 80%, transparent);
+}
+.fullscreen.scanner {
+  color-scheme: dark;
+  color: var(--text);
+  background: var(--bg);
+}
+.scanner .fs-body > * {
+  flex-shrink: 0;
+}
+/* The camera sits at the top, the way of typing a number below it. */
+.fullscreen.scanner .fs-body.stack {
+  justify-content: flex-start;
+  padding-top: var(--sp-3);
+}
+.scanner .fs-body > .center-body {
+  margin: auto 0;
+}
+.scanner .page-head h1 {
+  font-size: var(--fs-xl);
+}
+.scan-view {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--bg);
+}
+.scan-view video {
+  display: block;
+  width: 100%;
+  height: min(50dvh, 420px);
+  object-fit: cover;
+  opacity: 0.8;
+}
+/* Four hairline corners, one thin line that sweeps slowly. */
+.scan-frame {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 28%;
+  bottom: 28%;
+  --corner: linear-gradient(var(--text), var(--text));
+  background:
+    var(--corner) 0 0 / 28px 2px,
+    var(--corner) 0 0 / 2px 28px,
+    var(--corner) 100% 0 / 28px 2px,
+    var(--corner) 100% 0 / 2px 28px,
+    var(--corner) 0 100% / 28px 2px,
+    var(--corner) 0 100% / 2px 28px,
+    var(--corner) 100% 100% / 28px 2px,
+    var(--corner) 100% 100% / 2px 28px;
+  background-repeat: no-repeat;
+  box-shadow: 0 0 0 999px color-mix(in srgb, var(--bg) 45%, transparent);
+}
+.scan-frame i {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 1px;
+  background: var(--text);
+  animation: scan-line 2.6s ease-in-out infinite;
+}
+@keyframes scan-line {
+  0%,
+  100% {
+    top: 8%;
+  }
+  50% {
+    top: 90%;
+  }
+}
+.scan-aim {
+  position: absolute;
+  left: 50%;
+  bottom: var(--sp-3);
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--sp-3));
+  padding: 6px var(--sp-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+.scanner form.row {
+  align-items: flex-end;
+}
+.scanner .fs-body > .grid-2 {
+  grid-template-columns: 1fr;
+}
+.scanner .spinner {
+  width: 32px;
+  height: 32px;
+  border-width: 2px;
+  border-color: var(--line-strong);
+  border-top-color: var(--text);
+}
+.scanner .impact {
+  color: var(--text);
+}
+
+/* ---------- Quick amount tiles ---------- */
 .qty-tiles {
   display: grid;
   grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
   gap: var(--sp-2);
 }
 .qty-tile {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  min-height: 96px;
+  min-height: 92px;
   padding: var(--sp-3);
-  overflow: hidden;
   text-align: left;
   color: var(--muted);
-  background: linear-gradient(160deg, var(--plate-hi), var(--plate-lo));
+  background: transparent;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-control);
-  /* The cut corner of a stamped steel tag. */
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
   transition:
-    transform var(--t-quick) var(--ease),
-    border-color var(--t-quick) var(--ease),
-    color var(--t-quick) var(--ease);
+    background var(--t-quick) var(--ease),
+    border-color var(--t-quick) var(--ease);
 }
 .qty-tile strong {
   margin-top: auto;
-  font-family: var(--font-display);
   font-size: var(--fs-s);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1.1;
+  line-height: 1.15;
+  color: var(--text);
 }
 .qty-tile .num {
-  font-family: var(--font-display);
   font-size: var(--fs-l);
-  font-weight: 700;
+  font-weight: 300;
+  letter-spacing: -0.02em;
   line-height: 1.1;
   color: var(--text);
   white-space: nowrap;
 }
-.qty-tile::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 4px;
-  background: linear-gradient(90deg, var(--accent-deep), var(--accent), var(--accent-hot));
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform var(--t-base) var(--ease-out);
-}
 .qty-tile:active {
-  transform: scale(0.96);
+  background: var(--raised);
 }
 .qty-tile:focus-visible {
   outline: 3px solid var(--steel);
   outline-offset: -3px;
 }
 .qty-tile[aria-pressed='true'] {
-  color: var(--accent-hot);
-  border-color: var(--accent);
-  background:
-    linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-    linear-gradient(160deg, var(--plate-hi), var(--plate-lo));
-}
-.qty-tile[aria-pressed='true']::after {
-  transform: scaleX(1);
+  border-color: var(--text);
+  background: var(--raised);
 }
 /* The hint inside the "own amount" tile is a sentence, not a number. */
 .qty-tile .qty-hint {
@@ -85,28 +190,6 @@
   min-height: 52px;
 }
 
-/* Water: the tiles themselves are the action, so they look like buttons that fill up. */
-.water-quick .qty-tile {
-  color: var(--steel);
-  border-color: var(--steel-dim);
-  background:
-    linear-gradient(180deg, transparent 45%, color-mix(in srgb, var(--steel) 20%, transparent)),
-    linear-gradient(160deg, var(--plate-hi), var(--plate-lo));
-}
-.water-quick .qty-tile::after {
-  background: var(--steel);
-  transform: scaleX(1);
-  opacity: 0.7;
-}
-.water-quick .qty-tile:active {
-  background:
-    linear-gradient(180deg, transparent 5%, color-mix(in srgb, var(--steel) 34%, transparent)),
-    linear-gradient(160deg, var(--plate-hi), var(--plate-lo));
-}
-.water-quick .qty-tile[aria-pressed='true'] {
-  color: var(--steel);
-  border-color: var(--steel);
-}
 .water-note,
 .quick-lead {
   display: flex;
@@ -114,25 +197,13 @@
   gap: var(--sp-2);
   max-width: none;
   padding: var(--sp-3);
+  border: 1px solid var(--line);
   border-radius: var(--r-control);
   font-size: var(--fs-s);
 }
-.water-note {
-  color: var(--text);
-  background: color-mix(in srgb, var(--steel) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--steel) 40%, transparent);
-}
-.water-note svg {
-  flex: none;
-  color: var(--steel);
-}
-.quick-lead {
-  background: var(--bg-deep);
-  border: 1px dashed var(--line-strong);
-}
+.water-note svg,
 .quick-lead svg {
   flex: none;
-  color: var(--accent);
 }
 
 @media (max-width: 360px) {
@@ -144,13 +215,19 @@
   }
 }
 
-:root[data-motion='reduced'] .qty-tile,
-:root[data-motion='reduced'] .qty-tile::after {
+:root[data-motion='reduced'] .qty-tile {
   transition: none;
 }
+:root[data-motion='reduced'] .scan-frame i {
+  animation: none;
+  top: 50%;
+}
 @media (prefers-reduced-motion: reduce) {
-  .qty-tile,
-  .qty-tile::after {
+  .qty-tile {
     transition: none;
+  }
+  .scan-frame i {
+    animation: none;
+    top: 50%;
   }
 }

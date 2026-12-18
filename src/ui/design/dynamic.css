@@ -222,32 +222,6 @@
 }
 
 /* ---------- Feedback after training ---------- */
-.dy-feel {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-2);
-}
-.dy-feel button {
-  min-height: 64px;
-  border-radius: var(--r-control);
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--fs-l);
-  --f: var(--steel);
-}
-.dy-feel button.easy {
-  --f: var(--green);
-}
-.dy-feel button.hard {
-  --f: var(--yellow);
-}
-.dy-feel button[aria-pressed='true'] {
-  border-color: var(--f);
-  border-width: 2px;
-  background: color-mix(in srgb, var(--f) 22%, transparent);
-}
 
 /* ---------- Focus and suggested week ---------- */
 .dy-week-row {
@@ -370,42 +344,3 @@
 }
 
 /* ---------- Weak spots ---------- */
-.dy-weak li {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-2) 0;
-}
-.dy-weak li + li {
-  border-top: 1px solid var(--line);
-}
-.dy-weak-name {
-  flex: 1;
-  min-height: 44px;
-  text-align: left;
-  color: inherit;
-}
-.dy-weak-name b {
-  display: block;
-  font-family: var(--font-display);
-  font-size: var(--fs-l);
-}
-.dy-weak-name small {
-  display: block;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-.dy-legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-}
-.dy-legend::before {
-  content: '';
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  background: var(--stripe);
-  border: 1px solid var(--line-strong);
-}

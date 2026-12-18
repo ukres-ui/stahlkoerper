@@ -463,8 +463,10 @@ export function RunPage() {
     const goal = weekGoalKm.value;
     return (
       <main class="page enter run-summary">
-        <div class="done-hero" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}art/hero-run.webp)` }}>
-          <h1>{text.summary}</h1>
+        {/* The painting of the kind stands free above; the kilometres stand below it as the big thin figure. */}
+        <div class="done-art" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}art/scene/kind-${kind}.webp)` }} aria-hidden="true" />
+        <div class="done-hero">
+          <h1 class="voice">{text.summary}</h1>
           <p>
             <b>
               <CountUp value={doneKm} digits={2} duration={1400} />
@@ -507,9 +509,9 @@ export function RunPage() {
           <section class="section">
             <div class="section-head">
               <h3>{cardioUi.progress}</h3>
-              <span class="gain num">{cardioUi.plusKm(doneKm)}</span>
+              <span class="run-gain num">{cardioUi.plusKm(doneKm)}</span>
             </div>
-            <div class="goal-card">
+            <div class="panel goal-card">
               <p class="goal-figure">
                 <b class="num">{fixed(weekBefore + doneKm, 1)}</b>
                 <span>{cardioUi.goalOf(goal)}</span>

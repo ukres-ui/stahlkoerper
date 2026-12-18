@@ -1,21 +1,25 @@
-/** The arena explained in short pieces, each with a small picture. */
+/** The arena explained in short pieces, each with one line symbol (Version 2 "Tinte"). */
 import type { ComponentChildren } from 'preact';
 import { TIERS } from '../../domain/arena/ranks';
 import { arenaStory } from '../../i18n/arena-story.de';
 import { arenaUi as text } from '../../i18n/arena.de';
-import { Art, Icon } from '../design/icons';
+import { Icon, type IconName } from '../design/icons';
 import { RankCrest } from './Crest';
-import { FORMAT_ART } from './DuelView';
-import { MinionArt } from './Minions';
+import { FORMAT_ICON } from './DuelView';
 import { ArenaTop, css } from './parts';
 
-function Topic({ title, art, children }: { title: string; art: ComponentChildren; children: ComponentChildren }) {
+function Topic({ icon, title, art, children }: { icon: IconName; title: string; art?: ComponentChildren; children: ComponentChildren }) {
   return (
     <section class="ar-topic">
-      <div class="ar-topic-art" aria-hidden="true">
-        {art}
+      <div class="ar-topic-head">
+        <Icon name={icon} size={26} />
+        <h2>{title}</h2>
       </div>
-      <h2>{title}</h2>
+      {art && (
+        <div class="ar-topic-art" aria-hidden="true">
+          {art}
+        </div>
+      )}
       {children}
     </section>
   );
@@ -26,12 +30,13 @@ export function HelpView() {
     <>
       <ArenaTop title={text.nav.help} />
       <Topic
+        icon="chart"
         title={text.help.eloTitle}
         art={
-          <div class="ar-scale">
-            <span class="up">+16</span>
+          <div class="ar-scale num">
+            <span>+16</span>
             <b>1.000</b>
-            <span class="down">−16</span>
+            <span>−16</span>
           </div>
         }
       >
@@ -39,12 +44,13 @@ export function HelpView() {
       </Topic>
 
       <Topic
+        icon="medal"
         title={text.help.rankTitle}
         art={
           <div class="ar-crest-row">
             {TIERS.map((t, i) => (
               <span key={t.key} style={css({ '--i': i })}>
-                <RankCrest tier={t.key} size={38} />
+                <RankCrest tier={t.key} size={34} />
               </span>
             ))}
           </div>
@@ -54,11 +60,12 @@ export function HelpView() {
       </Topic>
 
       <Topic
+        icon="timer"
         title={text.help.formatTitle}
         art={
           <div class="ar-format-row">
             {(['sprint', 'marathon', 'race'] as const).map((f) => (
-              <Art key={f} name={FORMAT_ART[f]} size={52} />
+              <Icon key={f} name={FORMAT_ICON[f]} size={34} />
             ))}
           </div>
         }
@@ -78,9 +85,10 @@ export function HelpView() {
       </Topic>
 
       <Topic
+        icon="podium"
         title={text.help.leagueTitle}
         art={
-          <div class="ar-steps">
+          <div class="ar-steps num" aria-hidden="true">
             <i>2</i>
             <i>1</i>
             <i>3</i>
@@ -90,15 +98,15 @@ export function HelpView() {
         <p>{text.help.league}</p>
       </Topic>
 
-      <Topic title={text.help.bossTitle} art={<MinionArt kind="golem" size={92} />}>
+      <Topic icon="flame" title={text.help.bossTitle}>
         <p>{text.help.boss}</p>
       </Topic>
 
-      <Topic title={text.help.botTitle} art={<img class="ar-bot-art" src={`${import.meta.env.BASE_URL}art/smith/bot.webp`} width="92" height="92" alt="" />}>
+      <Topic icon="ghost" title={text.help.botTitle}>
         <p>{text.help.bot}</p>
       </Topic>
 
-      <Topic title={text.help.fairTitle} art={<Icon name="shield" size={54} />}>
+      <Topic icon="shield" title={text.help.fairTitle}>
         <p>{arenaStory.fairness}</p>
       </Topic>
     </>

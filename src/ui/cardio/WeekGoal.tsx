@@ -1,4 +1,4 @@
-/** This week: distance goal with the road, minutes per day and the load hint. */
+/** This week: distance goal with its line, minutes per day and the load hint. */
 import { derived } from '../../data/store';
 import { addDays, weekStart } from '../../domain/dates';
 import { sum } from '../../domain/util';
@@ -42,13 +42,13 @@ export function WeekGoal() {
           </button>
         </div>
       </div>
-      <div class="goal-card">
+      <div class="panel goal-card">
         <p class="goal-figure">
           <b class="num">{fixed(current.km, 1)}</b>
           <span>{text.goalOf(goal)}</span>
         </p>
         <GoalRoad km={current.km} goal={goal} />
-        <p class="goal-note small">{current.km >= goal ? text.goalDone : text.goalLeft(goal - current.km)}</p>
+        <p class="week-note small muted">{current.km >= goal ? text.goalDone : text.goalLeft(goal - current.km)}</p>
         <div class="goal-days">
           <div class="day-bars" aria-hidden="true">
             {days.map((m, i) => (

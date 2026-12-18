@@ -19,8 +19,8 @@ import { fetchLeague, setLeagueParticipation, type LeagueBoard } from '../../ser
 import { arenaUi as text } from '../../i18n/arena.de';
 import { dayMonth, num } from '../../i18n/format';
 import { Switch } from '../components/base';
-import { GlutCoin } from '../components/Funken';
-import { RankCrest, tierColor } from './Crest';
+import { Icon } from '../design/icons';
+import { RankCrest } from './Crest';
 import { ArenaTop, Avatar, BotChip, css, Hollow } from './parts';
 
 /** The server's table of this week, and once a week the final result of the last one. */
@@ -65,15 +65,15 @@ function Rows({ table }: { table: LeagueTable }) {
         const bot = e.isBot ? botById(e.id) : undefined;
         const name = e.me ? e.name || text.league.you : e.name;
         return (
-          <li key={e.id} class={`${e.me ? 'me ' : ''}${e.place <= 3 && e.reps > 0 ? `m${e.place}` : ''}`} style={css({ '--i': Math.min(i, 12), '--f': e.reps / leader })}>
+          <li key={e.id} class={`${e.me ? 'me ' : ''}${e.place <= 3 && e.reps > 0 ? 'top' : ''}`} style={css({ '--i': Math.min(i, 12), '--f': e.reps / leader })} aria-current={e.me ? 'true' : undefined}>
             <b class="ar-place num">{e.place}</b>
-            <Avatar src={bot?.avatar} name={name} seed={e.id} size={38} />
+            <Avatar src={bot?.avatar} name={name} seed={e.id} size={36} />
             <span class="grow">
               <span class="ar-table-name">
                 <span class="ellipsis">{name}</span>
                 {e.isBot && <BotChip />}
               </span>
-              <span class="ar-table-bar" aria-hidden="true">
+              <span class="ar-line thin" aria-hidden="true">
                 <i />
               </span>
             </span>
@@ -89,9 +89,9 @@ function Rewards() {
   // The amounts come from the same rule that pays them.
   const size = 12;
   const rows: [string, number, string][] = [
-    [text.league.first, leagueReward(1, size, 1), 'm1'],
-    [text.league.second, leagueReward(2, size, 1), 'm2'],
-    [text.league.third, leagueReward(3, size, 1), 'm3'],
+    [text.league.first, leagueReward(1, size, 1), 'top'],
+    [text.league.second, leagueReward(2, size, 1), 'top'],
+    [text.league.third, leagueReward(3, size, 1), 'top'],
     [text.league.upperHalf, leagueReward(4, size, 1), ''],
     [text.league.takePart, leagueReward(size, size, 1), ''],
   ];
@@ -101,9 +101,9 @@ function Rewards() {
       <ul class="ar-rewards">
         {rows.map(([label, funken, medal]) => (
           <li key={label} class={medal}>
-            <GlutCoin size={medal ? 34 : 26} />
+            <Icon name="spark" size={20} />
+            <span class="grow">{label}</span>
             <strong class="num">{num(funken)}</strong>
-            <span>{label}</span>
           </li>
         ))}
       </ul>
@@ -122,7 +122,7 @@ function Past() {
           const days = weekDays(r.weekKey);
           return (
             <li key={r.weekKey}>
-              <RankCrest tier={r.tier} size={34} />
+              <RankCrest tier={r.tier} size={32} />
               <span class="grow">
                 <strong class="num">
                   {dayMonth(days.start)} bis {dayMonth(days.end)}
@@ -130,7 +130,7 @@ function Past() {
                 <span class="num">{text.league.pastLine(r.place, r.size, r.reps)}</span>
               </span>
               <span class="ar-past-pay num">
-                <GlutCoin size={18} />
+                <Icon name="spark" size={16} />
                 {num(r.funken)}
               </span>
             </li>
@@ -163,29 +163,30 @@ export function LeagueView() {
   };
 
   return (
-    <div class="ar-profile" style={css({ '--metal': tierColor(tierKey) })}>
+    <>
       <ArenaTop title={text.nav.league} />
       <section class="ar-banner">
-        <RankCrest tier={tierKey} size={104} shine={optIn} dim={!optIn} />
+        <RankCrest tier={tierKey} size={88} dim={!optIn} />
         <div>
           <h2>{text.league.leagueOf(tier.name)}</h2>
-          <p class="num">{ends > 0 ? text.league.endsIn(text.league.left(days, hours)) : text.league.over}</p>
+          <p class="num muted">{ends > 0 ? text.league.endsIn(text.league.left(days, hours)) : text.league.over}</p>
         </div>
       </section>
 
-      <div class="ar-optin">
+      <div class="panel ar-optin">
         <Switch label={text.league.join} hint={text.league.joinHint} checked={optIn} onChange={(on) => void toggle(on)} />
       </div>
 
       {!optIn ? (
-        <Hollow art={<RankCrest tier={tierKey} size={96} dim />} title={text.league.offTitle}>
+        <Hollow art={<RankCrest tier={tierKey} size={80} dim />} title={text.league.offTitle}>
           {text.league.off}
         </Hollow>
       ) : !table ? null : (
         <section>
-          <p class="ar-source small muted">{table.source === 'server' ? text.league.online : text.league.local}</p>
+          <p class="voice ar-source">{table.source === 'server' ? text.league.online : text.league.local}</p>
           {!named && account.value && (
             <a class="ar-hint" href={href('arena', { view: 'name' })}>
+              <Icon name="edit" size={18} />
               {text.league.needName}
             </a>
           )}
@@ -195,6 +196,6 @@ export function LeagueView() {
 
       <Rewards />
       <Past />
-    </div>
+    </>
   );
 }

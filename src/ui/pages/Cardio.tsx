@@ -1,4 +1,4 @@
-/** Endurance: start cards, the map, weekly goal, journey, learn to run, timers, manual entries (chapter 7). */
+/** Endurance (Version 2 "Tinte"): start cards, "Meine Reise", weekly goal, learn to run, the map, timers and manual entries (chapter 7). */
 import { TrainingSwitch } from '../components/TrainingSwitch';
 import { FEATURES } from '../../features';
 import { useEffect, useState, useRef } from 'preact/hooks';
@@ -12,10 +12,12 @@ import { LEARN_RUN_SESSIONS, LEARN_RUN_WEEKS } from '../../domain/intervals';
 import type { CardioKind, CardioLog, Route } from '../../domain/types';
 import { cardio as text, cardioKind, common } from '../../i18n/de';
 import { cardioUi } from '../../i18n/cardio.de';
-import { clock, date, duration, kcal, km, longDay, num, pace, time } from '../../i18n/format';
+import { ausdauerV2 as v2 } from '../../i18n/ausdauer.v2.de';
+import { clock, date, duration, fixed, kcal, km, longDay, num, pace, time } from '../../i18n/format';
 import { href, navigate, route } from '../../app/router';
 import { textFile } from '../../services/share';
 import { Banner, Button, Chips, Empty, Field, NumberInput, Page, Section, Stat } from '../components/base';
+import { Row } from '../components/Row';
 import { Sheet, toast, undoToast } from '../components/overlay';
 import { Icon, type IconName } from '../design/icons';
 import { MapView } from '../components/MapView';
@@ -24,7 +26,7 @@ import { saveFiles } from '../share/save';
 import { Journey } from '../cardio/Journey';
 import { StartCards } from '../cardio/KindCards';
 import { MiniRoute } from '../cardio/MiniRoute';
-import { MyTrip } from '../cardio/MyTrip';
+import { MyTrip, TripEntry } from '../cardio/MyTrip';
 import { useRecentRoutes } from '../cardio/routes';
 import { RunPath } from '../cardio/RunPath';
 import { Splits } from '../cardio/Splits';
@@ -32,8 +34,8 @@ import { WeekGoal } from '../cardio/WeekGoal';
 
 export const KIND_ICON: Record<CardioKind, IconName> = {
   run: 'run',
-  walk: 'mountain',
-  bike: 'repeat',
+  walk: 'walk',
+  bike: 'bike',
   rope: 'bolt',
   swim: 'water',
   other: 'heart',
@@ -50,25 +52,39 @@ function LearnRun() {
   const session = Math.min(LEARN_RUN_SESSIONS, plan.runSessionsDone + 1);
   return (
     <section class="section">
-      <div class="section-head">
-        <h3>{text.learn}</h3>
-        <span class="small muted">{done ? text.learnDone : text.learnSub(week, session)}</span>
-      </div>
-      <div class="learn-card">
-        <RunPath week={plan.runWeek} sessionsDone={plan.runSessionsDone} />
-        <p class="small muted">{cardioUi.pathLongest}</p>
-        <p class="small">{text.learnAbout}</p>
-        <Button variant="primary" block icon="play" href={href('timer', { learn: 1 })}>
-          {text.learnStart}
-        </Button>
-        <div class="row between">
-          <Button small variant="quiet" icon="repeat" onClick={() => void savePlan({ runSessionsDone: 0, runWeek: week })}>
-            {text.repeatWeek}
-          </Button>
-          <Button small variant="quiet" onClick={() => setChoose(true)}>
-            {text.chooseWeek}
+      <div class="panel learn-card">
+        <div class="learn-head">
+          <span class="item-icon">
+            <Icon name="run" />
+          </span>
+          <span class="grow">
+            <span class="item-title">{text.learn}</span>
+            <span class="item-sub">{done ? text.learnDone : v2.learnWhere(week, session)}</span>
+          </span>
+          <Button small variant="primary" icon="play" href={href('timer', { learn: 1 })}>
+            {v2.learnGo}
           </Button>
         </div>
+        {/* The nine weeks stay one tap away, so the card itself stays small. */}
+        <details class="ad-fold">
+          <summary>
+            {v2.learnPath}
+            <Icon name="down" size={18} />
+          </summary>
+          <div class="learn-body">
+            <RunPath week={plan.runWeek} sessionsDone={plan.runSessionsDone} />
+            <p class="small muted">{cardioUi.pathLongest}</p>
+            <p class="small">{text.learnAbout}</p>
+            <div class="row between">
+              <Button small variant="quiet" icon="repeat" onClick={() => void savePlan({ runSessionsDone: 0, runWeek: week })}>
+                {text.repeatWeek}
+              </Button>
+              <Button small variant="quiet" onClick={() => setChoose(true)}>
+                {text.chooseWeek}
+              </Button>
+            </div>
+          </div>
+        </details>
       </div>
       {choose && (
         <Sheet title={text.chooseWeek} onClose={() => setChoose(false)}>
@@ -212,12 +228,22 @@ function Detail({ log }: { log: CardioLog }) {
       <p class="muted">
         {longDay(log.day)}, {time(log.startedAt)}
       </p>
-      {track && track.simplified.length > 1 && <MapView points={track.simplified} track={track.points} height={360} replay />}
-      <div class="grid-2 run-stats enter">
-        {log.distanceM ? <Stat value={km(log.distanceM)} label={text.distance} /> : null}
+      {track && track.simplified.length > 1 && <MapView points={track.simplified} track={track.points} height={340} replay />}
+      <div class="ad-stats enter">
+        {log.distanceM ? (
+          <Stat
+            value={
+              <>
+                {fixed(log.distanceM / 1000, 2)}
+                <small>km</small>
+              </>
+            }
+            label={text.distance}
+          />
+        ) : null}
         <Stat value={clock(log.movingSeconds)} label={text.moving} />
-        {p && log.kind !== 'bike' ? <Stat value={pace(p).replace(' min/km', '')} label={`${text.pace} (min/km)`} /> : null}
-        {speed && log.kind === 'bike' ? <Stat value={num(speed, 1)} label={`${text.speed} (km/h)`} /> : null}
+        {p && log.kind !== 'bike' ? <Stat value={pace(p).replace(' min/km', '')} label={v2.stats.pace} /> : null}
+        {speed && log.kind === 'bike' ? <Stat value={num(speed, 1)} label={v2.stats.speed} /> : null}
         <Stat value={num(log.kcal)} label={text.kcalEstimated} />
         {log.elevationGainM ? <Stat value={`${num(log.elevationGainM)} m`} label={text.elevation} /> : null}
         {log.avgHr ? <Stat value={num(log.avgHr)} label={text.heart} /> : null}
@@ -267,6 +293,8 @@ export function CardioPage() {
   const [limit, setLimit] = useState(8);
   const log = id ? appData.value.cardio.find((c) => c.id === id) : undefined;
   if (log) return <Detail log={log} />;
+  // "Meine Reise" has a page of its own, reached with ?reise=1 so the router needs no new path.
+  if (route.value.params.get('reise')) return <MyTrip />;
   return <Overview manual={manual} setManual={setManual} limit={limit} setLimit={setLimit} />;
 }
 
@@ -278,22 +306,17 @@ function Overview({ manual, setManual, limit, setLimit }: { manual: boolean; set
     <Page title={text.title}>
       <TrainingSwitch />
       <StartCards />
-      {FEATURES.nearbyMap && <NearbyMap height={380} />}
+      <TripEntry />
       <WeekGoal />
-      <MyTrip />
-      <Journey />
       <LearnRun />
-      <div class="tool-tiles">
-        <a class="tool-tile timers" href={href('timer')} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}art/hero-hiit.webp)` }}>
-          <b>{text.timers}</b>
-          <span>{cardioUi.timersSub}</span>
-        </a>
-        <button type="button" class="tool-tile manual" onClick={() => setManual(true)}>
-          <Icon name="plus" size={28} />
-          <b>{text.manual}</b>
-          <span>{cardioUi.manualSub}</span>
-        </button>
-      </div>
+      <Journey />
+      {FEATURES.nearbyMap && <NearbyMap height={320} />}
+      <Section title={v2.tools}>
+        <div class="list panel">
+          <Row icon="timer" title={text.timers} sub={cardioUi.timersSub} to={href('timer')} />
+          <Row icon="plus" title={text.manual} sub={cardioUi.manualSub} onClick={() => setManual(true)} />
+        </div>
+      </Section>
       <Section title={text.recent}>
         {recent.length === 0 ? (
           <Empty icon="run" title={text.empty}>
@@ -308,11 +331,9 @@ function Overview({ manual, setManual, limit, setLimit }: { manual: boolean; set
                   <span class="item-icon">{drawn ? <MiniRoute points={drawn.points} /> : <Icon name={KIND_ICON[c.kind]} />}</span>
                   <span class="grow">
                     <span class="item-title">{c.title ?? cardioKind[c.kind]}</span>
-                    <span class="item-sub">
-                      {date(c.day)}, {duration(c.movingSeconds)}
-                    </span>
+                    <span class="item-sub">{v2.recentSub(date(c.day), duration(c.movingSeconds))}</span>
                   </span>
-                  <span class="item-value">{c.distanceM ? km(c.distanceM) : kcal(c.kcal)}</span>
+                  <span class="item-value ad-value num">{c.distanceM ? km(c.distanceM) : kcal(c.kcal)}</span>
                 </a>
               );
             })}

@@ -1,4 +1,4 @@
-/** Time of every full kilometre as bars; the fastest one glows. */
+/** Time of every full kilometre as thin bars; the fastest one is drawn in the full text colour. */
 import { clock } from '../../i18n/format';
 
 export function Splits({ splits }: { splits: number[] }) {
@@ -8,7 +8,7 @@ export function Splits({ splits }: { splits: number[] }) {
     <ol class="splits">
       {splits.map((s, i) => (
         <li key={i}>
-          <span>{i + 1} km</span>
+          <span class="num">{i + 1} km</span>
           <span class="split-bar">
             <i
               class={s === fastest ? 'best' : ''}

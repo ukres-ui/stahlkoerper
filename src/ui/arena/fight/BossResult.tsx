@@ -8,6 +8,7 @@ import { clock } from '../../../i18n/format';
 import { sounds } from '../../../services/audio';
 import { haptics } from '../../../services/haptics';
 import { Button } from '../../components/base';
+import { Icon } from '../../design/icons';
 import { confetti } from '../../fx/confetti';
 import { enemyName, Enemy } from './BossViews';
 
@@ -67,13 +68,7 @@ export function BossResult({ stage, summary, lostBy, hpLeft, funken, title, note
           {won && (
             <div class="af-stars" role="img" aria-label={text.boss.stars(summary.stars)}>
               {[1, 2, 3].map((n) => (
-                <img
-                  key={n}
-                  src={`${import.meta.env.BASE_URL}art/ic/star.webp`}
-                  alt=""
-                  class={n <= summary.stars ? 'on' : ''}
-                  style={{ animationDelay: `${300 + n * 260}ms` }}
-                />
+                <Icon key={n} name="star" size={34} filled={n <= summary.stars} class={n <= summary.stars ? 'on' : ''} />
               ))}
             </div>
           )}
@@ -82,11 +77,16 @@ export function BossResult({ stage, summary, lostBy, hpLeft, funken, title, note
           <ul class="af-rewards">
             {funken > 0 && (
               <li class="af-reward-funken">
-                <i aria-hidden="true" />
+                <Icon name="spark" size={18} />
                 {text.result.funken(funken)}
               </li>
             )}
-            {title && <li class="af-reward-title">{text.result.title(title)}</li>}
+            {title && (
+              <li class="af-reward-title">
+                <Icon name="medal" size={18} />
+                {text.result.title(title)}
+              </li>
+            )}
           </ul>
           <dl class="af-facts">
             <div>
@@ -100,7 +100,7 @@ export function BossResult({ stage, summary, lostBy, hpLeft, funken, title, note
             </div>
           </dl>
           {note && <p class="small muted">{note}</p>}
-          {finished && <p class="accent">{text.boss.finished}</p>}
+          {finished && <p class="voice">{text.boss.finished}</p>}
         </div>
       </div>
       <div class="af-actions">
@@ -111,7 +111,7 @@ export function BossResult({ stage, summary, lostBy, hpLeft, funken, title, note
                 {text.boss.breathe(breathe)}
               </p>
             )}
-            <Button variant="primary" big block icon="right" onClick={onNext}>
+            <Button variant="primary" block icon="right" onClick={onNext}>
               {text.boss.next}
             </Button>
             <div class="grid-2">
@@ -125,7 +125,7 @@ export function BossResult({ stage, summary, lostBy, hpLeft, funken, title, note
           </>
         ) : (
           <>
-            <Button variant="primary" big block icon="repeat" onClick={onAgain}>
+            <Button variant="primary" block icon="repeat" onClick={onAgain}>
               {won ? text.again : text.boss.again}
             </Button>
             <Button variant="ghost" block onClick={onArena}>

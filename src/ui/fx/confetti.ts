@@ -1,14 +1,19 @@
-/** Metal flakes and sparks for records and level ups, drawn on a temporary canvas. */
-const COLORS = ['#ff6b3d', '#ffb066', '#f4c257', '#74b4ec', '#eef2f7', '#4fcf9a'];
+/**
+ * Confetti for records and level ups, drawn on a temporary canvas: thin strokes and small squares in grey steps
+ * (white and grey on black, black and grey on white), fewer and smaller than before. The looks from the Schmiede
+ * keep their shapes (dots, stars, hearts) but share the same greys.
+ */
+import { greys } from './ink';
 
-/** Looks from the Schmiede. `steel` is the standard flakes. */
+/** Looks from the Schmiede. `steel` is the standard strokes and squares. */
 export type ConfettiStyle = 'steel' | 'sparks' | 'stars' | 'hearts' | 'gold';
-const STYLES: Record<ConfettiStyle, { colors: string[]; shape: 'flake' | 'dot' | 'star' | 'heart' }> = {
-  steel: { colors: COLORS, shape: 'flake' },
-  sparks: { colors: ['#ff6b3d', '#ffa15c', '#ffd27a', '#fff1c9'], shape: 'dot' },
-  stars: { colors: ['#ffd447', '#fff2a8', '#ffb347', '#ffffff'], shape: 'star' },
-  hearts: { colors: ['#ff6fa5', '#ff9cc2', '#ff4d8d', '#ffd1e3'], shape: 'heart' },
-  gold: { colors: ['#f2c14e', '#ffd981', '#c99a1f', '#fff4cf'], shape: 'flake' },
+type Shape = 'stroke' | 'square' | 'dot' | 'star' | 'heart';
+const SHAPES: Record<ConfettiStyle, Shape[]> = {
+  steel: ['stroke', 'stroke', 'square'],
+  sparks: ['dot'],
+  stars: ['star'],
+  hearts: ['heart'],
+  gold: ['stroke'],
 };
 
 const HEART = typeof Path2D === 'undefined' ? undefined : new Path2D('M0 0.9 C-1.6 -0.2 -1.3 -1.1 -0.5 -1.1 C-0.1 -1.1 0 -0.8 0 -0.6 C0 -0.8 0.1 -1.1 0.5 -1.1 C1.3 -1.1 1.6 -0.2 0 0.9 Z');
@@ -29,11 +34,12 @@ interface Flake {
   y: number;
   vx: number;
   vy: number;
-  w: number;
-  h: number;
+  /** Size of the piece: a stroke is `size` long and 1.5 thick, a square is `size` wide. */
+  size: number;
   angle: number;
   spin: number;
   color: string;
+  shape: Shape;
 }
 
 const reduced = () =>
@@ -41,9 +47,12 @@ const reduced = () =>
 
 export function confetti(options: { count?: number; durationMs?: number; origin?: 'bottom' | 'center'; style?: ConfettiStyle } = {}) {
   if (reduced()) return;
-  const { count = 140, durationMs = 2600, origin = 'bottom' } = options;
+  const { count: asked = 140, durationMs = 2600, origin = 'bottom' } = options;
   const chosen = options.style ?? ((document.documentElement.dataset.confetti as ConfettiStyle | undefined) || 'steel');
-  const look = STYLES[chosen] ?? STYLES.steel;
+  const shapes = SHAPES[chosen] ?? SHAPES.steel;
+  const colors = greys();
+  // Callers still ask for 60 to 180; calm means about a third of that.
+  const count = Math.max(10, Math.round(asked * 0.35));
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:80';
@@ -64,17 +73,17 @@ export function confetti(options: { count?: number; durationMs?: number; origin?
     const fromCenter = origin === 'center';
     const side = i % 2 === 0 ? 0.12 : 0.88;
     const angle = fromCenter ? Math.random() * Math.PI * 2 : -Math.PI / 2 + (side < 0.5 ? 0.35 : -0.35) + (Math.random() - 0.5) * 0.7;
-    const speed = fromCenter ? 3 + Math.random() * 8 : 9 + Math.random() * 10;
+    const speed = fromCenter ? 2.5 + Math.random() * 6.5 : 10 + Math.random() * 9;
     return {
       x: width * (fromCenter ? 0.5 : side),
       y: height * (fromCenter ? 0.38 : 1.02),
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
-      w: 4 + Math.random() * 6,
-      h: 7 + Math.random() * 9,
+      size: 6 + Math.random() * 8,
       angle: Math.random() * Math.PI,
-      spin: (Math.random() - 0.5) * 0.35,
-      color: look.colors[i % look.colors.length]!,
+      spin: (Math.random() - 0.5) * 0.3,
+      color: colors[i % colors.length]!,
+      shape: shapes[i % shapes.length]!,
     };
   });
 
@@ -87,7 +96,7 @@ export function confetti(options: { count?: number; durationMs?: number; origin?
     ctx.clearRect(0, 0, width, height);
     ctx.globalAlpha = Math.max(0, Math.min(1, (durationMs - age) / 600));
     for (const f of flakes) {
-      f.vy += 0.28 * dt;
+      f.vy += 0.26 * dt;
       f.vx *= 0.985 ** dt;
       f.vy *= 0.99 ** dt;
       f.x += f.vx * dt;
@@ -97,17 +106,20 @@ export function confetti(options: { count?: number; durationMs?: number; origin?
       ctx.translate(f.x, f.y);
       ctx.rotate(f.angle);
       ctx.fillStyle = f.color;
-      if (look.shape === 'dot') {
-        ctx.shadowColor = f.color;
-        ctx.shadowBlur = 8;
+      if (f.shape === 'dot') {
         ctx.beginPath();
-        ctx.arc(0, 0, f.w * 0.5, 0, Math.PI * 2);
+        ctx.arc(0, 0, f.size * 0.22, 0, Math.PI * 2);
         ctx.fill();
-      } else if (look.shape === 'star') star(ctx, f.h * 0.9);
-      else if (look.shape === 'heart' && HEART) {
-        ctx.scale(f.h * 0.9, f.h * 0.9);
+      } else if (f.shape === 'star') star(ctx, f.size * 0.6);
+      else if (f.shape === 'heart' && HEART) {
+        ctx.scale(f.size * 0.6, f.size * 0.6);
         ctx.fill(HEART);
-      } else ctx.fillRect(-f.w / 2, -f.h / 2, f.w, f.h * Math.abs(Math.cos(f.angle * 2)) + 1);
+      } else if (f.shape === 'square') {
+        // Turns over while it falls.
+        const side = f.size * 0.4;
+        const flat = Math.abs(Math.cos(f.angle * 2)) * 0.8 + 0.2;
+        ctx.fillRect(-side / 2, (-side * flat) / 2, side, side * flat);
+      } else ctx.fillRect(-f.size / 2, -0.75, f.size, 1.5);
       ctx.restore();
     }
     if (age < durationMs) requestAnimationFrame(frame);

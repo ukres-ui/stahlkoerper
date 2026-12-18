@@ -6,6 +6,9 @@ const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 export const calm = () => document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** A colour of the design (e.g. '--text') as the browser sees it now; Leaflet wants real colour values, not variables. */
+export const ink = (variable: string): string => getComputedStyle(document.documentElement).getPropertyValue(variable).trim() || 'currentColor';
+
 export async function loadLeaflet(): Promise<typeof Leaflet> {
   const [{ default: L }] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]);
   return L;

@@ -1,6 +1,6 @@
 /** All duels, newest first, grouped by day. */
 import { href } from '../../app/router';
-import { arenaMatches, arenaRank, arenaStanding } from '../../data/arena';
+import { arenaMatches, arenaStanding } from '../../data/arena';
 import { today } from '../../data/store';
 import { botById } from '../../domain/arena/bots';
 import type { MatchRecord } from '../../domain/arena/types';
@@ -8,16 +8,15 @@ import { arenaStory } from '../../i18n/arena-story.de';
 import { arenaUi as text } from '../../i18n/arena.de';
 import { num, relativeDay, time } from '../../i18n/format';
 import { Button } from '../components/base';
-import { RankCrest } from './Crest';
-import { VsBolt } from './HubView';
-import { ArenaTop, Avatar, BotChip, css, Hollow } from './parts';
+import { Icon } from '../design/icons';
+import { ArenaTop, Avatar, BotChip, clack, css, Hollow } from './parts';
 
 function Row({ match, delta, index }: { match: MatchRecord; delta?: number; index: number }) {
   const bot = match.opponent.kind === 'bot' ? botById(match.opponent.id) : undefined;
   const { outcome, format, me, opponent } = match.result;
   return (
     <li class={`ar-duel ${outcome}`} style={css({ '--i': Math.min(index, 10) })}>
-      <Avatar src={bot?.avatar} name={match.opponent.name} seed={match.opponent.id} size={46} />
+      <Avatar src={bot?.avatar} name={match.opponent.name} seed={match.opponent.id} size={44} />
       <span class="grow">
         <span class="ar-duel-name">
           <strong class="ellipsis">{match.opponent.name}</strong>
@@ -58,16 +57,10 @@ export function HistoryView() {
       <ArenaTop title={text.nav.history} />
       {!matches.length ? (
         <Hollow
-          art={
-            <span class="ar-empty-duel">
-              <RankCrest tier={arenaRank.value.step.tier.key} size={84} />
-              <VsBolt />
-              <b>?</b>
-            </span>
-          }
+          art={<Icon name="arena" size={44} />}
           title={text.history.emptyTitle}
           action={
-            <Button variant="primary" icon="bolt" href={href('arena', { view: 'kampf' })}>
+            <Button variant="primary" icon="bolt" href={href('arena', { view: 'kampf' })} onClick={clack}>
               {text.history.toDuel}
             </Button>
           }
@@ -76,19 +69,19 @@ export function HistoryView() {
         </Hollow>
       ) : (
         <>
-          <section class="ar-balance">
-            <dl class="ar-stakes">
-              <div class="up">
+          <section class="panel ar-balance">
+            <dl class="ar-stakes num">
+              <div>
                 <dt>{text.rank.wins}</dt>
-                <dd class="num">{num(stats.wins)}</dd>
+                <dd class="display">{num(stats.wins)}</dd>
               </div>
               <div>
                 <dt>{text.bots.draw}</dt>
-                <dd class="num">{num(stats.draws)}</dd>
+                <dd class="display">{num(stats.draws)}</dd>
               </div>
-              <div class="down">
+              <div>
                 <dt>{text.history.losses}</dt>
-                <dd class="num">{num(stats.losses)}</dd>
+                <dd class="display">{num(stats.losses)}</dd>
               </div>
             </dl>
           </section>

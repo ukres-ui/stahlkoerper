@@ -230,27 +230,27 @@ details summary {
 
 /* ---------- Badges ---------- */
 .badge-art {
-  --badge-light: #aab6c6;
-  --badge-mid: #6e7b8d;
-  --badge-dark: #3f4a5a;
+  --badge-light: color-mix(in srgb, var(--text) 50%, var(--bg));
+  --badge-mid: color-mix(in srgb, var(--text) 32%, var(--bg));
+  --badge-dark: color-mix(in srgb, var(--text) 16%, var(--bg));
   max-width: 100%;
   height: auto;
   aspect-ratio: 1;
 }
 .badge-art.bronze {
-  --badge-light: #f0b886;
-  --badge-mid: #c17a43;
-  --badge-dark: #74401f;
+  --badge-light: color-mix(in srgb, var(--text) 66%, var(--bg));
+  --badge-mid: color-mix(in srgb, var(--text) 42%, var(--bg));
+  --badge-dark: color-mix(in srgb, var(--text) 22%, var(--bg));
 }
 .badge-art.silver {
-  --badge-light: #f1f5fa;
-  --badge-mid: #aab8ca;
-  --badge-dark: #596678;
+  --badge-light: color-mix(in srgb, var(--text) 88%, var(--bg));
+  --badge-mid: color-mix(in srgb, var(--text) 58%, var(--bg));
+  --badge-dark: color-mix(in srgb, var(--text) 30%, var(--bg));
 }
 .badge-art.gold {
-  --badge-light: #ffe39a;
-  --badge-mid: #e0aa33;
-  --badge-dark: #8a5f0a;
+  --badge-light: var(--text);
+  --badge-mid: color-mix(in srgb, var(--text) 70%, var(--bg));
+  --badge-dark: color-mix(in srgb, var(--text) 40%, var(--bg));
 }
 .badge-art.locked {
   --badge-light: var(--line-strong);
@@ -272,9 +272,9 @@ details summary {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.7) 50%, transparent 65%);
+  background: linear-gradient(115deg, transparent 35%, color-mix(in srgb, var(--bg) 60%, transparent) 50%, transparent 65%);
   transform: translateX(-100%);
-  animation: shimmer 2.6s var(--ease) 700ms infinite;
+  animation: shimmer 1.6s var(--ease) 700ms 1;
 }
 
 /* ---------- Celebrations ---------- */
@@ -296,8 +296,8 @@ details summary {
   height: 220vmax;
   margin: -110vmax 0 0 -110vmax;
   background: repeating-conic-gradient(color-mix(in srgb, var(--accent) 14%, transparent) 0 7deg, transparent 7deg 20deg);
-  -webkit-mask-image: radial-gradient(circle, #000 0, transparent 38%);
-  mask-image: radial-gradient(circle, #000 0, transparent 38%);
+  -webkit-mask-image: radial-gradient(circle, black 0, transparent 38%);
+  mask-image: radial-gradient(circle, black 0, transparent 38%);
   animation: spin 40s linear infinite;
   pointer-events: none;
 }
@@ -354,8 +354,8 @@ details summary {
   inset: 0;
   border-radius: 50%;
   background: conic-gradient(var(--accent), var(--accent-hot), var(--accent-deep), var(--accent));
-  -webkit-mask: radial-gradient(circle, transparent 84px, #000 85px);
-  mask: radial-gradient(circle, transparent 84px, #000 85px);
+  -webkit-mask: radial-gradient(circle, transparent 84px, black 85px);
+  mask: radial-gradient(circle, transparent 84px, black 85px);
   animation: spin 3s linear infinite;
 }
 .level-ring span {

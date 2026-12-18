@@ -1,81 +1,61 @@
-/** "Meine Reise": his own way from home to a place he picked, one on foot and one by bike. */
+/**
+ * "Meine Reise": his own way from home to a place he picked, one on foot and one by bike.
+ * A page of its own: a painting for the stage he is on, one big number of kilometres left, the way as a thin line,
+ * and the stages as a calm timeline. `TripEntry` is the one line on the overview that leads here.
+ */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { back, href } from '../../app/router';
 import { appData } from '../../data/store';
-import { tripPercent, tripProgress, weeklyMetres, type Milestone, type Place, type Trip, type TripGroup, type Trips } from '../../domain/journey';
+import { simplify } from '../../domain/geo';
+import { tripPercent, tripProgress, weeklyMetres, type DoneTrip, type Milestone, type Place, type Trip, type TripGroup, type Trips } from '../../domain/journey';
+import { ausdauerV2 as ad, reiseV2 as v2 } from '../../i18n/ausdauer.v2.de';
 import { tripText as text } from '../../i18n/cardio.de';
-import { num } from '../../i18n/format';
+import { common } from '../../i18n/de';
+import { fixed, num } from '../../i18n/format';
 import { haptics } from '../../services/haptics';
-import { Button } from '../components/base';
+import { Button, IconButton } from '../components/base';
 import { confirmDialog, Sheet, toast } from '../components/overlay';
+import { Row } from '../components/Row';
 import { Icon } from '../design/icons';
 import { confetti } from '../fx/confetti';
-import { ArrivalSign, LeavingSign } from './Signs';
+import { ArrivalSign } from './Signs';
 import { findWay } from './trip-api';
 import { far, tripStops } from './trip-stops';
 import { GUESS_KM, saveTrips, trips } from './trip-store';
-import { TripMap } from './TripMap';
+import { TripLine, TripMap } from './TripMap';
 import { TripSetup } from './TripSetup';
+import { YearMap, yearSummary } from './YearMap';
 
-/** The road at dusk while he is on the way; on arrival the painting with the finish gate. */
-const road = { backgroundImage: `linear-gradient(transparent 62%, rgb(8 12 22 / 0.72)), url(${import.meta.env.BASE_URL}art/story-road.webp)` };
-const painting = (name: string) => ({ backgroundImage: `url(${import.meta.env.BASE_URL}art/scene/${name}.webp), linear-gradient(170deg, #23336b, #e0622a)` });
-// The gradient stands in if a painting is missing.
-const finish: Record<TripGroup, { backgroundImage: string }> = { foot: painting('weekgoal'), bike: painting('kind-bike') };
+/** The five stage paintings, one after the other and then again; a stage always gets the same one. */
+const CHAPTERS = ['wald', 'berge', 'kueste', 'stadt', 'felder'] as const;
+const art = (name: string) => `${import.meta.env.BASE_URL}art/scene/${name}.webp`;
+export const chapterArt = (stage: number) => art(`reise-${CHAPTERS[(Math.max(1, stage) - 1) % CHAPTERS.length]}`);
+const finishArt: Record<TripGroup, string> = { foot: art('reise-stadt'), bike: art('reise-kueste') };
 
 const useStops = (trip: Trip): Milestone[] => useMemo(() => tripStops(trip), [trip.startedAt, trip.metres, trip.line]);
 
-interface StagesProps {
-  trip: Trip;
-  group: TripGroup;
-  stops: Milestone[];
-  covered: number;
-  onClose: () => void;
-  onEnd: () => void;
+/** The kilometres left as the figure of the page: whole above 100 km, one decimal below. */
+const bigFar = (metres: number) => (metres >= 100_000 ? num(Math.round(metres / 1000)) : fixed(Math.max(0, metres) / 1000, 1));
+
+/** Where he is: the stage (0 before the first stop), the stops behind him and the places of the stage. */
+function stageOf(trip: Trip, stops: readonly Milestone[], covered: number) {
+  const behind = stops.filter((s) => s.at <= covered).length;
+  return {
+    number: behind + 1,
+    total: stops.length + 1,
+    from: behind === 0 ? trip.from.name : stops[behind - 1]!.name,
+    to: behind < stops.length ? stops[behind]!.name : trip.to.name,
+  };
 }
 
-function Stages({ trip, group, stops, covered, onClose, onEnd }: StagesProps) {
-  const [busy, setBusy] = useState(false);
-  const rows = [{ name: trip.from.name, at: 0 }, ...stops, { name: trip.to.name, at: trip.metres }];
-  const next = rows.findIndex((r) => r.at > covered);
-  const reload = async () => {
-    setBusy(true);
-    const way = await findWay(trip.from, trip.to, group);
-    setBusy(false);
-    if (way.estimated) return toast(text.reloadFailed);
-    await saveTrips({ ...trips.value!, [group]: { ...trip, ...way } });
-  };
+/** A copy of the way with few points, kept with a finished trip so the year map can draw it. */
+const coarse = (trip: Trip) => simplify(trip.line.map(([lat, lon]) => ({ lat, lon })), Math.max(500, trip.metres / 250));
+
+function MapSheet({ trip, stops, covered, onClose }: { trip: Trip; stops: Milestone[]; covered: number; onClose: () => void }) {
   return (
     <Sheet title={text.stagesTitle(trip.from.name, trip.to.name)} onClose={onClose}>
       <div class="trip-setup">
-        <TripMap trip={trip} group={group} share={covered / trip.metres} stops={stops} height={340} free />
-        {trip.estimated && (
-          <>
-            <p class="small muted">{text.estimated}</p>
-            <Button block icon="repeat" disabled={busy} onClick={() => void reload()}>
-              {text.reload}
-            </Button>
-          </>
-        )}
-        {/* The goal on top, as in the other journey. */}
-        <ol class="tour">
-          {rows
-            .map((r, i) => (
-              <li key={i} class={r.at <= covered ? 'reached' : i === next ? 'next' : ''}>
-                <span class="tour-dot" aria-hidden="true">
-                  {r.at <= covered && <Icon name="check" size={16} />}
-                </span>
-                <div>
-                  <b>{r.name}</b>
-                  <span class="tour-km num">{i === 0 ? text.start : i === rows.length - 1 ? `${text.goal}, ${far(r.at)}` : far(r.at)}</span>
-                  {i === next && <p class="small muted">{text.nextStop(far(r.at - covered), r.name)}</p>}
-                </div>
-              </li>
-            ))
-            .reverse()}
-        </ol>
-        <Button variant="danger" block onClick={onEnd}>
-          {text.endTrip}
-        </Button>
+        <TripMap trip={trip} share={covered / trip.metres} stops={stops} height={380} free />
         <p class="trip-credit">{text.credit}</p>
       </div>
     </Sheet>
@@ -106,69 +86,182 @@ function Arrived({ trip, group, arrivedAt, count, onNext }: { trip: Trip; group:
   const days = Math.max(1, Math.ceil((arrivedAt - trip.startedAt) / 86_400_000));
   return (
     <>
-      {/* The painting stays free; the word and the sign stand below it. */}
-      <div class="trip-finish" style={finish[group]} />
-      <div ref={box} class={`trip-arrival${moment}`}>
-        <p class="trip-shout">{text.arrived}</p>
+      {/* The painting stays free; the word and the name stand below it. */}
+      <div class="tp-art" style={{ backgroundImage: `url(${finishArt[group]})` }} role="img" aria-label={trip.to.name} />
+      <div ref={box} class={`tp-arrival${moment}`}>
+        <p class="voice tp-kicker">{v2.arrivedKicker}</p>
+        <h2 class="tp-shout">{text.arrived}</h2>
         <ArrivalSign name={trip.to.name} sub={trip.to.info} />
+        <p class="muted">{text.arrivedStats(far(trip.metres), days, count)}</p>
       </div>
-      <div class="trip-body">
-        <p>{text.arrivedStats(far(trip.metres), days, count)}</p>
-        <Button variant="primary" big block icon="flag" onClick={onNext}>
-          {text.next}
-        </Button>
-      </div>
+      <Button variant="primary" big block icon="flag" onClick={onNext}>
+        {text.next}
+      </Button>
     </>
   );
 }
 
-function Active({ trip, group, onSetup, onNext }: { trip: Trip; group: TripGroup; onSetup: () => void; onNext: () => void }) {
+interface TimelineRow {
+  name: string;
+  at: number;
+  kind: 'start' | 'stop' | 'goal';
+}
+
+/** The stages as a timeline, start on top. A long way shows the stretch around him and folds the rest. */
+function Timeline({ trip, stops, covered }: { trip: Trip; stops: Milestone[]; covered: number }) {
+  const [all, setAll] = useState(false);
+  const rows: TimelineRow[] = [
+    { name: trip.from.name, at: 0, kind: 'start' },
+    ...stops.map((s) => ({ name: s.name, at: s.at, kind: 'stop' as const })),
+    { name: trip.to.name, at: trip.metres, kind: 'goal' },
+  ];
+  const next = Math.max(1, rows.findIndex((r, i) => i > 0 && r.at > covered));
+  const folded = rows.length > 10 && !all;
+  const from = folded ? Math.max(1, next - 2) : 1;
+  const to = folded ? Math.min(rows.length - 2, next + 4) : rows.length - 2;
+  const before = from - 1;
+  const after = rows.length - 2 - to;
+  const shown = [0, ...Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i), rows.length - 1];
+
+  const item = (index: number) => {
+    const r = rows[index]!;
+    const state = r.at <= covered ? 'reached' : index === next ? 'next' : 'far';
+    const label = r.kind === 'start' ? v2.start : state === 'next' ? v2.inKm(far(r.at - covered)) : far(r.at);
+    return (
+      <li key={`${r.name}${r.at}`} class={`${state}${r.kind === 'goal' ? ' goal' : ''}`}>
+        <span class="tp-dot" aria-hidden="true">
+          {state === 'reached' && <Icon name="check" size={12} />}
+        </span>
+        <span class="tp-stop-name">
+          {r.name}
+          {r.kind === 'goal' && <small>{v2.goal}</small>}
+        </span>
+        <span class="tp-stop-km num">{label}</span>
+      </li>
+    );
+  };
+  const gap = (n: number, label: string, key: string) => (
+    <li key={key} class="gap">
+      <span class="tp-dot" aria-hidden="true" />
+      <button type="button" class="tp-more voice" onClick={() => setAll(true)}>
+        {label}
+      </button>
+      <span class="sr-only">{num(n)}</span>
+    </li>
+  );
+
+  return (
+    <section class="tp-section">
+      <h2>{v2.stops}</h2>
+      <ol class="tp-stops">
+        {item(shown[0]!)}
+        {folded && before > 0 && gap(before, v2.earlier(before), 'earlier')}
+        {shown.slice(1, -1).map(item)}
+        {folded && after > 0 && gap(after, v2.later(after), 'later')}
+        {item(shown.at(-1)!)}
+      </ol>
+      {all && rows.length > 10 && (
+        <Button small variant="quiet" onClick={() => setAll(false)}>
+          {v2.fewer}
+        </Button>
+      )}
+    </section>
+  );
+}
+
+interface ActiveProps {
+  trip: Trip;
+  group: TripGroup;
+  onSetup: () => void;
+  onNext: () => void;
+}
+
+function Active({ trip, group, onSetup, onNext }: ActiveProps) {
   const logs = appData.value.cardio;
   const at = tripProgress(logs, trip, group);
   const stops = useStops(trip);
-  const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState<'map' | 'year'>();
+  const [busy, setBusy] = useState(false);
+  const year = new Date().getFullYear();
+  const summary = useMemo(() => yearSummary(trips.value, logs, year), [trips.value, logs, year]);
 
   if (at.arrivedAt !== undefined) return <Arrived trip={trip} group={group} arrivedAt={at.arrivedAt} count={at.count} onNext={onNext} />;
 
   const next = stops.find((s) => s.at > at.covered);
+  const stage = stageOf(trip, stops, at.covered);
   const perWeek = weeklyMetres(logs, group, Date.now());
+  const toNext = next ? next.at - at.covered : at.left;
+  const halfway = next?.name === text.halfwayName;
 
   const end = async () => {
-    // The stage sheet closes first, so the question is not hidden behind it.
-    setOpen(false);
     const ok = await confirmDialog({ title: text.endTitle(trip.to.name), text: text.endText, confirm: text.endTrip, cancel: text.keep, danger: true });
     if (ok) await saveTrips({ ...trips.value!, [group]: undefined });
+  };
+  const reload = async () => {
+    setBusy(true);
+    const way = await findWay(trip.from, trip.to, group);
+    setBusy(false);
+    if (way.estimated) return toast(text.reloadFailed);
+    await saveTrips({ ...trips.value!, [group]: { ...trip, ...way } });
   };
 
   return (
     <>
-      <div class="trip-art" style={road}>
-        <LeavingSign to={trip.to.name} left={far(at.left)} from={trip.from.name} />
-      </div>
-      <TripMap trip={trip} group={group} share={at.share} stops={stops} height={260} />
-      <div class="trip-body">
-        <p class="journey-next">
-          {next ? text.nextStop(far(next.at - at.covered), next.name === text.halfwayName ? text.halfway : next.name) : text.nextStop(far(at.left), trip.to.name)}
+      <div class="tp-art" style={{ backgroundImage: `url(${chapterArt(stage.number)})` }} role="img" aria-label={v2.stageName(stage.from, stage.to)} />
+      <section class="tp-leg">
+        <p class="voice tp-kicker">{v2.stage(stage.number, stage.total)}</p>
+        <h2>{v2.stageName(stage.from, stage.to)}</h2>
+      </section>
+
+      <section class="tp-figure">
+        <p class="tp-big">
+          <b class="num">{bigFar(at.left)}</b>
         </p>
-        <div class="trip-figures">
-          <b class="num">{num(tripPercent(at.share), 1)} %</b>
-          <span class="small num">{text.progress(far(at.covered), far(trip.metres))}</span>
-        </div>
-        <div class="trip-meter" aria-hidden="true">
+        <p class="tp-unit">{v2.leftTo(trip.to.name)}</p>
+        <div class="tp-meter" role="progressbar" aria-label={text.tripTitle(trip.to.name)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(at.share * 100)}>
           <i style={{ width: `${at.share * 100}%` }} />
         </div>
+        <p class="tp-sub num">
+          <span>{v2.of(far(at.covered), far(trip.metres))}</span>
+          <span>{num(tripPercent(at.share), 1)} %</span>
+        </p>
+      </section>
+
+      <section class="tp-lines">
+        <p class="voice tp-next">{halfway ? text.nextStop(far(toNext), text.halfway) : next ? v2.nextPlace(next.name, far(toNext)) : v2.nextGoal(trip.to.name, far(toNext))}</p>
         <p class="small muted">
           {perWeek >= 500 ? text.etaOwn(perWeek / 1000, Math.ceil(at.left / perWeek)) : text.etaGuess(GUESS_KM[group], Math.ceil(at.left / 1000 / GUESS_KM[group]))}
         </p>
         {at.count === 0 && <p class="small muted">{text.counts[group]}</p>}
-        <Button block icon="map" onClick={() => setOpen(true)}>
-          {text.open}
-        </Button>
-        <Button block variant="quiet" onClick={onSetup}>
-          {text.newGoal}
-        </Button>
+      </section>
+
+      <section class="tp-map">
+        <TripLine trip={trip} share={at.share} stops={stops} height={230} />
+        {trip.estimated && (
+          <div class="tp-estimated">
+            <p class="small muted">{text.estimated}</p>
+            <Button small variant="quiet" icon="repeat" disabled={busy} onClick={() => void reload()}>
+              {text.reload}
+            </Button>
+          </div>
+        )}
+      </section>
+
+      <Timeline trip={trip} stops={stops} covered={at.covered} />
+
+      <div class="list panel">
+        <Row icon="map" title={v2.mapRow} sub={v2.mapRowSub} onClick={() => setSheet('map')} />
+        {summary.drawn.length > 0 && <Row icon="route" title={v2.yearRow(year)} sub={v2.yearRowSub(Math.round(summary.km))} onClick={() => setSheet('year')} />}
+        <Row icon="flag" title={v2.newRow} sub={v2.newRowSub} onClick={onSetup} />
+        <Row icon="close" title={v2.endRow} sub={v2.endRowSub} onClick={() => void end()} />
       </div>
-      {open && <Stages trip={trip} group={group} stops={stops} covered={at.covered} onClose={() => setOpen(false)} onEnd={() => void end()} />}
+
+      {sheet === 'map' && <MapSheet trip={trip} stops={stops} covered={at.covered} onClose={() => setSheet(undefined)} />}
+      {sheet === 'year' && (
+        <Sheet title={v2.yearSheet(year)} onClose={() => setSheet(undefined)}>
+          <YearMap year={year} />
+        </Sheet>
+      )}
     </>
   );
 }
@@ -182,75 +275,142 @@ function firstGroup(data: Trips): TripGroup {
   return arrived ?? (!data.foot && data.bike ? 'bike' : 'foot');
 }
 
+/** Nothing planned for this kind yet. */
+function Empty({ group, year, onPlan, onYear }: { group: TripGroup; year: number; onPlan: () => void; onYear?: () => void }) {
+  return (
+    <>
+      <div class="tp-art" style={{ backgroundImage: `url(${art('reise-berge')})` }} aria-hidden="true" />
+      <section class="tp-leg">
+        <p class="voice tp-kicker">{v2.emptyKicker}</p>
+        <h2>{v2.empty}</h2>
+        <p class="muted">{text.emptySub[group]}</p>
+      </section>
+      <Button variant="primary" big block icon="map" onClick={onPlan}>
+        {text.plan}
+      </Button>
+      {onYear && (
+        <div class="list panel">
+          <Row icon="route" title={v2.yearRow(year)} onClick={onYear} />
+        </div>
+      )}
+    </>
+  );
+}
+
 export function MyTrip() {
   const data = trips.value;
   const [picked, setPicked] = useState<TripGroup>();
   const [setup, setSetup] = useState<{ arrivedIn?: Place }>();
-  // Decided once, so the card does not jump over while something changes.
+  const [yearOpen, setYearOpen] = useState(false);
+  // Decided once, so the page does not jump over while something changes.
   const first = useRef<TripGroup>();
-  if (!data) return null;
-  first.current ??= firstGroup(data);
-  const group = picked ?? first.current;
-  const trip = data[group];
-  const done = data.done.filter((d) => d.group === group);
+  const year = new Date().getFullYear();
+  const logs = appData.value.cardio;
+  const summary = useMemo(() => yearSummary(data, logs, year), [data, logs, year]);
+
+  const group = picked ?? (data ? (first.current ??= firstGroup(data)) : 'foot');
+  const trip = data?.[group];
+  const done = data?.done.filter((d) => d.group === group) ?? [];
 
   const next = async () => {
-    if (!trip) return;
-    const arrivedAt = tripProgress(appData.value.cardio, trip, group).arrivedAt ?? Date.now();
-    const finished = { group, from: trip.from.name, to: trip.to.name, metres: trip.metres, startedAt: trip.startedAt, arrivedAt };
+    if (!data || !trip) return;
+    const arrivedAt = tripProgress(logs, trip, group).arrivedAt ?? Date.now();
+    const finished: DoneTrip = { group, from: trip.from.name, to: trip.to.name, metres: trip.metres, startedAt: trip.startedAt, arrivedAt, line: coarse(trip) };
     setPicked(group);
     setSetup({ arrivedIn: trip.to });
     await saveTrips({ ...data, done: [...data.done, finished], [group]: undefined });
   };
 
   return (
-    <section class="section">
-      <div class="section-head">
-        <h3>{text.title}</h3>
-        <div class="trip-switch" role="group" aria-label={text.groupLabel}>
-          {(['foot', 'bike'] as const).map((g) => (
-            <button
-              key={g}
-              type="button"
-              aria-pressed={g === group}
-              onClick={() => {
-                haptics.tap();
-                setPicked(g);
-              }}
-            >
-              {text.group[g]}
-            </button>
-          ))}
+    <main class="page tp enter">
+      <header class="page-head">
+        <IconButton icon="left" label={common.back} onClick={() => back('ausdauer')} />
+        <h1>{v2.title}</h1>
+      </header>
+      <div class="tp-switch" role="group" aria-label={text.groupLabel}>
+        {(['foot', 'bike'] as const).map((g) => (
+          <button
+            key={g}
+            type="button"
+            aria-pressed={g === group}
+            onClick={() => {
+              haptics.tap();
+              setPicked(g);
+            }}
+          >
+            {text.group[g]}
+          </button>
+        ))}
+      </div>
+
+      {data && (
+        <div class="tp-body" key={group}>
+          {trip ? (
+            <Active trip={trip} group={group} onSetup={() => setSetup({})} onNext={() => void next()} />
+          ) : (
+            <Empty group={group} year={year} onPlan={() => setSetup({})} onYear={summary.drawn.length ? () => setYearOpen(true) : undefined} />
+          )}
+          {done.length > 0 && (
+            <section class="tp-done">
+              <p class="small muted">{v2.doneTitle}</p>
+              <ul>
+                {done.map((d) => (
+                  <li key={d.startedAt}>{d.to}</li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
-      </div>
-      <div class="trip-card" key={group}>
-        {trip ? (
-          <Active trip={trip} group={group} onSetup={() => setSetup({})} onNext={() => void next()} />
-        ) : (
-          <>
-            <div class="trip-art" style={road}>
-              <LeavingSign to={text.emptyTitle} from={text.emptyFrom} />
-            </div>
-            <div class="trip-body">
-              <p>{text.emptySub[group]}</p>
-              <Button variant="primary" big block icon="map" onClick={() => setSetup({})}>
-                {text.plan}
-              </Button>
-            </div>
-          </>
-        )}
-        {done.length > 0 && (
-          <div class="trip-done">
-            <p class="small muted">{text.done}</p>
-            <ul>
-              {done.map((d) => (
-                <li key={d.startedAt}>{d.to}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      )}
+
       {setup && <TripSetup group={group} arrivedIn={setup.arrivedIn} onClose={() => setSetup(undefined)} onStarted={setPicked} />}
-    </section>
+      {yearOpen && (
+        <Sheet title={v2.yearSheet(year)} onClose={() => setYearOpen(false)}>
+          <YearMap year={year} />
+        </Sheet>
+      )}
+    </main>
+  );
+}
+
+/** The one line on the overview: the way that is left and a hairline of progress, or an invitation to plan a trip. */
+export function TripEntry() {
+  const data = trips.value;
+  const logs = appData.value.cardio;
+  const found = (['foot', 'bike'] as TripGroup[]).flatMap((group) => {
+    const trip = data?.[group];
+    return trip ? [{ group, trip, at: tripProgress(logs, trip, group) }] : [];
+  });
+  // A trip still on the way first, an arrival the second choice.
+  const pick = found.find((f) => f.at.arrivedAt === undefined) ?? found[0];
+  const stops = useMemo(() => (pick ? tripStops(pick.trip) : []), [pick?.trip]);
+  if (!data) return null;
+
+  const arrived = pick?.at.arrivedAt !== undefined;
+  const stage = pick ? stageOf(pick.trip, stops, pick.at.covered).number : 1;
+  return (
+    <a class="ad-trip" href={href('ausdauer', { reise: 1 })}>
+      {pick ? (
+        <span class="ad-trip-thumb" style={{ backgroundImage: `url(${arrived ? finishArt[pick.group] : chapterArt(stage)})` }} aria-hidden="true" />
+      ) : (
+        <span class="ad-trip-thumb empty" aria-hidden="true">
+          <Icon name="route" size={24} />
+        </span>
+      )}
+      <span class="ad-trip-main">
+        <span class="ad-trip-label voice">{ad.tripRow.label}</span>
+        <span class="ad-trip-text">
+          {pick ? (arrived ? ad.tripRow.arrived(pick.trip.to.name) : ad.tripRow.to(pick.trip.to.name, far(pick.at.left))) : ad.tripRow.none}
+        </span>
+        {pick ? (
+          <span class="ad-line" role="progressbar" aria-label={ad.tripRow.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pick.at.share * 100)}>
+            <i style={{ width: `${pick.at.share * 100}%` }} />
+          </span>
+        ) : (
+          <span class="small muted">{ad.tripRow.noneSub}</span>
+        )}
+      </span>
+      <Icon name="right" size={20} class="muted" />
+    </a>
   );
 }

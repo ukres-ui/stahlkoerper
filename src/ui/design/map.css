@@ -1,4 +1,5 @@
-/* Street map under a route (MapView). Tiles come from OpenStreetMap; without them the grid stays. */
+/* Street map under a route (MapView), "Tinte": the map tiles are turned grey, the route is drawn in the text colour.
+   Tiles come from OpenStreetMap; without them the drawing-board grid stays. Colours: tokens only. */
 
 .rmap {
   position: relative;
@@ -6,6 +7,7 @@
   isolation: isolate;
   width: 100%;
   overflow: hidden;
+  border: 1px solid var(--line);
   border-radius: var(--r-panel);
   /* Quiet drawing-board grid: this is what shows offline or while tiles load. */
   background-color: var(--bg-deep);
@@ -29,18 +31,20 @@
   cursor: default;
 }
 
-/* Dark theme: turn the bright map into a night map. Inverting and turning the hue back keeps forests green and water blue. */
-:root[data-theme='dark'] .rmap .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(1.5) contrast(0.8) saturate(0.8);
+/* Grey tiles: a black map at night, a white one by day. */
+:root[data-theme='dark'] .rmap .leaflet-tile-pane,
+:root[data-theme='dark'] .xmap .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) brightness(1.15) contrast(0.8);
 }
-:root[data-theme='light'] .rmap .leaflet-tile-pane {
-  filter: saturate(0.92) contrast(0.98);
+:root[data-theme='light'] .rmap .leaflet-tile-pane,
+:root[data-theme='light'] .xmap .leaflet-tile-pane {
+  filter: grayscale(1) contrast(0.95) brightness(1.05);
 }
 
 /* ---------- The run ---------- */
 .rmap .rmap-casing {
-  stroke: #0b0f15;
-  stroke-opacity: 0.82;
+  stroke: var(--bg);
+  stroke-opacity: 0.85;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -50,10 +54,17 @@
   stroke-opacity: 1;
 }
 .rmap .rmap-line.solid {
-  stroke: var(--accent);
+  stroke: var(--text);
 }
-:root[data-theme='light'] .rmap .rmap-line.solid {
-  stroke: #e8501c;
+/* Pace in three grey steps: the faster, the stronger. */
+.rmap .rmap-line.heat-2 {
+  stroke: var(--heat-2);
+}
+.rmap .rmap-line.heat-3 {
+  stroke: var(--heat-3);
+}
+.rmap .rmap-line.heat-4 {
+  stroke: var(--heat-4);
 }
 .rmap:not(.live) .leaflet-overlay-pane,
 .rmap:not(.live) .leaflet-marker-pane {
@@ -63,27 +74,28 @@
 .rmap-pin {
   box-sizing: border-box;
   border-radius: 50%;
-  border: 3px solid #fff;
-  box-shadow: 0 1px 5px rgb(0 0 0 / 0.55);
+  border: 2px solid var(--bg);
+  background: var(--text);
 }
 .rmap-pin.start {
-  background: #23b37d;
+  border-color: var(--text);
+  background: var(--bg);
 }
-/* Finish: a small chequered flag disc. */
+/* Finish: a solid disc with a ring around it. */
 .rmap-pin.finish {
-  background: repeating-conic-gradient(#11161d 0 25%, #f4f6f9 0 50%) 50% / 8px 8px;
-  border-color: var(--accent);
+  border: 3px solid var(--bg);
+  background: var(--text);
+  outline: 1.5px solid var(--text);
+  outline-offset: 0;
 }
 .rmap-pin.km {
   display: grid;
   place-items: center;
-  border-width: 2px;
-  border-color: #11161d;
-  background: #f4f6f9;
-  color: #11161d;
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 700;
+  border: 1.5px solid var(--text);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -92,7 +104,7 @@
   position: absolute;
   inset: 13px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--text);
   animation: shockwave 1.8s var(--ease-out) infinite;
 }
 .rmap-pos b {
@@ -109,8 +121,7 @@
   margin-left: -8px;
   border: 8px solid transparent;
   border-top-width: 0;
-  border-bottom: 13px solid var(--accent);
-  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6));
+  border-bottom: 13px solid var(--text);
 }
 .rmap-pos.still b {
   display: none;
@@ -121,13 +132,13 @@
   inset: 13px;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 3px solid #fff;
-  background: var(--accent);
-  box-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
+  border: 3px solid var(--bg);
+  background: var(--text);
 }
 
 /* ---------- Things on top of the map ---------- */
-.rmap .leaflet-container .leaflet-control-attribution {
+.rmap .leaflet-container .leaflet-control-attribution,
+.xmap .leaflet-container .leaflet-control-attribution {
   margin: 0;
   padding: 2px 8px;
   border-radius: 8px 0 0 0;
@@ -136,7 +147,8 @@
   font-size: 11px;
   line-height: 1.5;
 }
-.rmap .leaflet-container .leaflet-control-attribution a {
+.rmap .leaflet-container .leaflet-control-attribution a,
+.xmap .leaflet-container .leaflet-control-attribution a {
   color: var(--text);
   text-decoration: none;
 }
@@ -146,8 +158,9 @@
   z-index: 1000;
   left: 8px;
   padding: 3px 10px;
+  border: 1px solid var(--line);
   border-radius: var(--r-chip);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
   color: var(--text);
   font-size: var(--fs-xs);
   font-weight: 600;
@@ -163,11 +176,12 @@
   align-items: center;
   gap: 6px;
 }
+/* Three steps, like the line on the map. */
 .rmap-legend i {
   width: 44px;
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, rgb(47 127 214), rgb(246 190 58), rgb(255 77 46));
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--heat-2) 0 33%, var(--heat-3) 33% 66%, var(--heat-4) 66%);
 }
 .rmap-lock {
   position: absolute;
@@ -178,21 +192,23 @@
   place-items: center;
   width: 44px;
   height: 44px;
+  border: 1px solid var(--line-strong);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   color: var(--text);
-  box-shadow: 0 1px 6px rgb(0 0 0 / 0.35);
   transition: transform var(--t-quick) var(--ease);
 }
 .rmap-lock:active {
   transform: scale(0.92);
 }
 .rmap-lock[aria-pressed='true'] {
+  border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
 }
 .rmap.free {
-  box-shadow: 0 0 0 2px var(--accent);
+  outline: 1.5px solid var(--text);
+  outline-offset: -1.5px;
 }
 
 /* ---------- Replay of a finished route ---------- */
@@ -202,53 +218,99 @@
   top: 8px;
   left: 8px;
   padding: 4px 14px;
+  border: 1px solid var(--line);
   border-radius: var(--r-chip);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  font-weight: 700;
+  font-size: var(--fs-l);
+  font-weight: 300;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 .rmap-lock.rmap-again {
   top: 60px;
 }
 .rmap-pin.runner {
-  background: var(--accent);
-  box-shadow:
-    0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent),
-    0 1px 6px rgb(0 0 0 / 0.6);
+  border-color: var(--bg);
+  background: var(--text);
+  outline: 1.5px solid var(--text);
 }
-/* Only light and shadow: a transform would move the marker away from its place. */
+/* Only light and a ring: a transform would move the marker away from its place. */
 .rmap-pin.km.pop {
   animation: pin-pop 700ms var(--ease-out);
 }
 @keyframes pin-pop {
   from {
-    background: var(--accent);
-    box-shadow: 0 0 0 0 var(--accent);
+    background: var(--text);
+    outline: 1.5px solid var(--text);
+    outline-offset: 0;
   }
   60% {
-    box-shadow: 0 0 0 12px transparent;
+    outline-color: transparent;
+    outline-offset: 10px;
   }
 }
 
-/* ---------- "Deine Gegend": the draggable map with your routes, in daylight colours ---------- */
+/* ---------- "Meine Reise" on street tiles ---------- */
+.rmap.trip-map {
+  flex: none;
+  border-radius: var(--r-control);
+}
+.rmap .trip-ahead {
+  stroke: var(--text);
+  stroke-dasharray: 1 7;
+  stroke-linecap: round;
+}
+.trip-you {
+  box-sizing: border-box;
+  border: 2.5px solid var(--text);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.trip-you::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.trip-stop {
+  box-sizing: border-box;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.trip-stop.passed {
+  background: var(--text);
+}
+.rmap .leaflet-tooltip.trip-label {
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: none;
+  font: 600 12px/1.6 var(--font-body);
+}
+.rmap .leaflet-tooltip.trip-label::before {
+  display: none;
+}
+/* Leaflet sets the opacity of a tooltip itself, so a hidden name is hidden by visibility. */
+.rmap .leaflet-tooltip.trip-label.hidden {
+  visibility: hidden;
+}
+
+/* ---------- "Deine Gegend": the draggable map with your routes ---------- */
 .nearby-ask {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-end;
   gap: var(--sp-2);
-  min-height: 300px;
-  padding: var(--sp-4);
-  border-radius: var(--r-panel);
-  background-size: cover;
-  background-position: center 66%;
-  color: #fff;
+  min-height: 200px;
 }
 .nearby-ask b {
-  font-family: var(--font-display);
   font-size: var(--fs-xl);
+  font-weight: 600;
   line-height: 1.1;
 }
 .nearby-head {
@@ -267,6 +329,7 @@
   background: var(--raised);
 }
 .nearby-canvas {
+  border: 1px solid var(--line);
   border-radius: var(--r-panel);
 }
 .xmap-canvas {
@@ -277,9 +340,6 @@
   background: var(--raised);
   font: inherit;
 }
-:root[data-theme='dark'] .xmap .leaflet-tile-pane {
-  filter: brightness(0.9) saturate(1.15) contrast(1.05);
-}
 .xmap .xmap-casing,
 .xmap .xmap-line {
   stroke-linecap: round;
@@ -287,26 +347,14 @@
   stroke-opacity: 1;
 }
 .xmap .xmap-casing {
-  stroke: #0e141d;
+  stroke: var(--bg);
+  stroke-opacity: 0.85;
 }
 .xmap .xmap-line {
-  stroke: #3b8be8;
+  stroke: var(--muted);
 }
 .xmap .xmap-line.on {
-  stroke: #ff5a1f;
-}
-.xmap .leaflet-container .leaflet-control-attribution {
-  margin: 0;
-  padding: 2px 8px;
-  border-radius: 8px 0 0 0;
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.5;
-}
-.xmap .leaflet-container .leaflet-control-attribution a {
-  color: var(--text);
-  text-decoration: none;
+  stroke: var(--text);
 }
 .xmap-expand,
 .xmap-me,
@@ -317,13 +365,12 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 16px;
-  border: 0;
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-chip);
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   color: var(--text);
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
 }
 .xmap-expand,
 .xmap-me {
@@ -366,14 +413,14 @@
 }
 .xmap-top h2 {
   padding: 4px 16px;
+  border: 1px solid var(--line);
   border-radius: var(--r-chip);
   background: color-mix(in srgb, var(--surface) 94%, transparent);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
 }
 .xmap-top button {
+  border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
 }
 .xmap-bottom {
   bottom: calc(var(--safe-bottom) + 24px);
@@ -391,6 +438,7 @@
   gap: var(--sp-2);
 }
 .xmap-pill.strong {
+  border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -399,6 +447,7 @@
 }
 .xmap-note {
   padding: var(--sp-3);
+  border: 1px solid var(--line);
   border-radius: var(--r-control);
   background: var(--surface);
   font-size: var(--fs-s);
@@ -415,20 +464,21 @@
   display: flex;
   flex-direction: column;
   padding: var(--sp-2) var(--sp-3);
+  border: 1.5px solid var(--line);
   border-radius: var(--r-control);
   background: var(--surface);
   text-align: left;
   line-height: 1.2;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
 }
 .xmap-route b {
-  font-family: var(--font-display);
   font-size: var(--fs-l);
+  font-weight: 300;
+  letter-spacing: -0.02em;
 }
 .xmap-route span {
   color: var(--muted);
   font-size: var(--fs-xs);
 }
 .xmap-route[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 3px #ff5a1f;
+  border-color: var(--text);
 }

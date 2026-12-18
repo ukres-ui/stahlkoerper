@@ -9,8 +9,7 @@ import { poseAt, skeleton } from '../../figure/engine';
 import { FigureThumb } from '../../figure/Figure';
 import type { FigureGL } from '../../figure/FigureGL';
 import { MOTIONS } from '../../figure/poses';
-
-const calm = () => document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+import { calm } from '../seen';
 
 export function Athlete({ id, width = 300, height = 170 }: { id: string; width?: number; height?: number }) {
   const box = useRef<HTMLDivElement>(null);

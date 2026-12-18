@@ -8,7 +8,7 @@ import { num } from '../../../i18n/format';
 import type { MatchFormat } from '../../../domain/arena/types';
 import { sounds } from '../../../services/audio';
 import { haptics } from '../../../services/haptics';
-import { Bolt, Crest, Face } from './art';
+import { Crest, Face } from './art';
 import type { Fighter } from './fighter';
 
 const DURATION_MS = 3000;
@@ -43,14 +43,12 @@ export function VsIntro({ me, opp, format, note, onDone }: { me: Fighter; opp: F
       <div class="af-vs-half me">
         <Profile fighter={me} />
       </div>
-      <Bolt />
-      <div class="af-vs-flash" aria-hidden="true" />
-      <div class="af-vs-badge">
+      <div class="af-vs-badge" aria-hidden="true">
         <span class="af-vs-word">VS</span>
       </div>
       <div class="af-vs-format">
         <h1>{rules.name}</h1>
-        <p>{note ?? rules.rule}</p>
+        <p class="voice">{note ?? rules.rule}</p>
       </div>
       <button type="button" class="af-vs-skip">
         {text.skipIntro}
@@ -63,11 +61,11 @@ function Profile({ fighter }: { fighter: Fighter }) {
   const step = stepAt(fighter.step ?? stepForElo(fighter.elo));
   return (
     <div class="af-vs-profile">
-      <div class="af-vs-portrait">
-        {fighter.me ? <Crest step={step} /> : <Face src={fighter.image} name={fighter.name} color={fighter.color} initials={fighter.initials} />}
+      <div class={`af-vs-portrait${fighter.me ? ' crest-only' : ''}`}>
+        {fighter.me ? <Crest step={step} size={92} /> : <Face src={fighter.image} name={fighter.name} initials={fighter.initials} />}
         {!fighter.me && (
           <span class="af-vs-crest">
-            <Crest step={step} plain />
+            <Crest step={step} size={34} plain />
           </span>
         )}
       </div>

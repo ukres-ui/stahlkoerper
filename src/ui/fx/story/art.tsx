@@ -1,4 +1,4 @@
-/** Drawings of the Stahl-Bilanz: things to compare with, flame, track and rings. All own SVG. */
+/** Drawings of the Stahl-Bilanz: things to compare with, a ring and a running track. Pictures run in grey (see story.css), the rest is own SVG. */
 import type { ComponentChildren, JSX } from 'preact';
 
 export function MassThing({ id, width }: { id: string; width: number }) {
@@ -20,28 +20,24 @@ export const HEIGHT_ART: Record<string, { w: number; art: ComponentChildren }> =
   everest: tall('everest', 134),
 };
 
-export function Flame({ size }: { size: number }) {
-  return <img class="bz-flame" src={`${import.meta.env.BASE_URL}art/ic/flame.webp`} width={size} height={size} alt="" aria-hidden="true" draggable={false} />;
-}
-
-/** A circle that fills up to `ratio`. */
-export function Ring({ ratio, size, tone = 'var(--accent)', children }: { ratio: number; size: number; tone?: string; children?: ComponentChildren }) {
+/** A hairline circle that fills up to `ratio`, in the text colour (white on black, black on white). */
+export function Ring({ ratio, size, children }: { ratio: number; size: number; children?: ComponentChildren }) {
   const filled = Math.max(0.015, Math.min(1, ratio));
   return (
     <div class="bz-ring" style={{ width: size, height: size }}>
       <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="9" />
+        <circle cx="60" cy="60" r="56" fill="none" stroke="var(--line-strong)" stroke-width="0.8" />
         <circle
           class="bz-ring-fill"
           cx="60"
           cy="60"
-          r="52"
+          r="56"
           fill="none"
-          stroke={tone}
-          stroke-width="9"
+          stroke="var(--text)"
+          stroke-width="1.6"
           stroke-linecap="round"
           pathLength={1}
-          style={{ strokeDashoffset: 1 - filled, color: tone } as JSX.CSSProperties}
+          style={{ strokeDashoffset: 1 - filled } as JSX.CSSProperties}
           transform="rotate(-90 60 60)"
         />
       </svg>
@@ -50,7 +46,7 @@ export function Ring({ ratio, size, tone = 'var(--accent)', children }: { ratio:
   );
 }
 
-/** A running track with a runner going round. */
+/** A running track with a runner going one lap. */
 export function Track({ children }: { children: ComponentChildren }) {
   return (
     <div class="bz-track">

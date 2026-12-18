@@ -11,15 +11,16 @@ import { mealAt } from '../../domain/food-search';
 import { MEALS, type DayKey, type FoodEntry, type FoodItem, type Meal } from '../../domain/types';
 import { sum } from '../../domain/util';
 import { common, food as text, meal as mealText } from '../../i18n/de';
-import { grams, kcal, num, relativeDay, shortWeekday } from '../../i18n/format';
+import { kcal, num, relativeDay, shortWeekday } from '../../i18n/format';
 import { amountText } from '../../i18n/barcode.de';
 import { href, navigate, route } from '../../app/router';
-import { Banner, Button, CountUp, Empty, Field, IconButton, Meter, NumberInput, Page, Section, Segmented, TextInput } from '../components/base';
+import { Banner, Button, CountUp, Empty, Field, IconButton, NumberInput, Page, Segmented, TextInput } from '../components/base';
 import { Sheet, toast, undoToast } from '../components/overlay';
-import { Icon, type IconName, Art } from '../design/icons';
+import { Icon, type IconName } from '../design/icons';
 import { AmountSheet, QuickSheet, SearchSheet, CustomFoodSheet } from '../food/sheets';
 import { WaterGlass } from '../food/WaterGlass';
 import { processBarcodeQueue } from '../food/queue';
+import { NutritionRings, ringText, type Ring } from '../food/NutritionRings';
 
 type Open =
   | { kind: 'search'; meal: Meal }
@@ -65,68 +66,56 @@ function Summary({ day }: { day: DayKey }) {
   const budget = targets.kcal === undefined ? undefined : targets.kcal + bonus;
   const left = budget === undefined ? undefined : Math.round(budget - eaten.kcal);
 
+  const macros: Ring[] = [
+    { key: 'protein', label: text.protein, value: eaten.protein, goal: targets.protein, text: ringText(Math.round(eaten.protein), targets.protein ? Math.round(targets.protein) : undefined, 'g') },
+    { key: 'carbs', label: text.carbs, value: eaten.carbs, goal: targets.carbs, text: ringText(Math.round(eaten.carbs), targets.carbs ? Math.round(targets.carbs) : undefined, 'g') },
+    { key: 'fat', label: text.fat, value: eaten.fat, goal: targets.fat, text: ringText(Math.round(eaten.fat), targets.fat ? Math.round(targets.fat) : undefined, 'g') },
+  ];
+  const energy = (goal: number, over: boolean): Ring => ({ key: 'kcal', label: text.kcal, value: eaten.kcal, goal, text: ringText(Math.round(eaten.kcal), Math.round(goal), 'kcal'), over });
+
   return (
-    <div class="panel stack nutrition">
+    <div class="panel fd-sum">
       {budget !== undefined && targets.minor ? (
         <>
           {/* Minors see what they ate next to an orientation: no budget, no "over", no warning colours. */}
-          <div class="row between">
+          <div class="fd-hero">
             <div>
-              <b class="big-number">
+              <b class="display fd-number">
                 <CountUp value={Math.round(eaten.kcal)} remember={`food-eaten-${day}`} />
               </b>
               <p class="muted">{goalText.food.eaten}</p>
             </div>
-            <p class="right small muted">{goalText.food.guide(kcal(budget))}</p>
+            <p class="fd-side muted">{goalText.food.guide(kcal(budget))}</p>
           </div>
-          <Meter value={eaten.kcal} max={budget} tone="accent" label={goalText.food.guide(kcal(budget))} />
+          <NutritionRings rings={[energy(budget, false), ...macros]} />
         </>
       ) : budget !== undefined ? (
         <>
-          <div class="row between">
+          <div class="fd-hero">
             <div>
-              <b class={`big-number ${left! < 0 ? 'warn' : ''}`}>
+              <b class="display fd-number">
                 <CountUp value={Math.abs(left!)} remember={`food-left-${day}`} />
               </b>
-              <p class="muted">
-                kcal {left! < 0 ? text.over : text.left}
-              </p>
+              <p class="muted">kcal {left! < 0 ? text.over : text.left}</p>
             </div>
-            <div class="right small muted">
+            <div class="fd-side muted">
               <p>
                 {num(eaten.kcal)} {text.eaten}
               </p>
               <p>
                 {text.goal} {num(budget)}
               </p>
-              {bonus > 0 && <p class="good">{text.training(bonus)}</p>}
+              {bonus > 0 && <p class="fd-bonus">{text.training(bonus)}</p>}
             </div>
           </div>
-          <Meter value={eaten.kcal} max={budget} tone={left! < -150 ? 'warn' : 'accent'} shine label={`${num(eaten.kcal)} / ${num(budget)} kcal`} />
+          <NutritionRings rings={[energy(budget, left! < -150), ...macros]} />
         </>
       ) : (
-        <p class="small">{text.noTargets}</p>
+        <>
+          <p class="small">{text.noTargets}</p>
+          <NutritionRings rings={macros} />
+        </>
       )}
-      <div class="macros">
-        {(
-          [
-            [text.protein, eaten.protein, targets.protein, 'accent'],
-            [text.carbs, eaten.carbs, targets.carbs, 'steel'],
-            [text.fat, eaten.fat, targets.fat, 'good'],
-          ] as const
-        ).map(([label, value, goal, tone]) => (
-          <div key={label}>
-            <p class="small row between">
-              <span>{label}</span>
-              <span class="num muted">
-                {num(value)}
-                {goal ? ` / ${num(goal)}` : ''} g
-              </span>
-            </p>
-            <Meter value={value} max={goal ?? Math.max(value, 1)} tone={tone} label={`${label}: ${grams(value)}`} />
-          </div>
-        ))}
-      </div>
       {targets.floored && <Banner tone="warn">{text.floored}</Banner>}
       {targets.belowFloor && <Banner tone="warn">{text.belowFloor}</Banner>}
       {!targets.belowFloor && targets.belowBmr && <Banner tone="warn">{text.belowBmr}</Banner>}
@@ -138,6 +127,9 @@ function Summary({ day }: { day: DayKey }) {
     </div>
   );
 }
+
+/** One line symbol per meal. */
+const MEAL_ICON: Record<Meal, IconName> = { breakfast: 'sun', lunch: 'food', dinner: 'moon', snack: 'bolt' };
 
 function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (open: Open) => void }) {
   const entries = appData.value.food.filter((e) => e.day === day && e.meal === meal);
@@ -158,32 +150,28 @@ function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (op
   };
 
   return (
-    <section class="meal panel">
-      <header class="row">
-        <Art name={meal} size={38} />
+    <section class="fd-meal">
+      <header class="fd-meal-head">
+        <Icon name={MEAL_ICON[meal]} size={24} />
         <h3 class="grow">{mealText[meal]}</h3>
         {entries.length > 0 && (
-          <span class="num muted">
+          <span class="num muted fd-meal-sum">
             <CountUp value={Math.round(total.kcal)} remember={`meal-${day}-${meal}`} /> kcal
           </span>
         )}
-        <IconButton icon="plus" label={text.addTo(mealText[meal])} filled onClick={() => onOpen({ kind: 'search', meal })} />
+        <IconButton icon="plus" label={text.addTo(mealText[meal])} onClick={() => onOpen({ kind: 'search', meal })} />
       </header>
       {entries.length > 0 && (
-        <ul class="list">
+        <ul class="fd-entries">
           {entries.map((e) => (
             // An entry that was added just now lights up once.
             <li key={e.id} class={Date.now() - e.createdAt < 5000 ? 'just-added' : undefined}>
-              <button
-                type="button"
-                class="item"
-                onClick={() => void openEntry(e).then((item) => onOpen({ kind: 'entry', entry: e, item }))}
-              >
+              <button type="button" class="fd-entry" onClick={() => void openEntry(e).then((item) => onOpen({ kind: 'entry', entry: e, item }))}>
                 <span class="grow">
                   <span class="item-title">{e.name}</span>
                   <span class="item-sub">{e.foodId === 'quick' ? text.quickDefault : amountText(e.grams, foods.value.find((f) => f.id === e.foodId)?.unit)}</span>
                 </span>
-                <span class="item-value">{num(portion(e.snapshot, e.grams).kcal)}</span>
+                <span class="fd-entry-val num">{num(portion(e.snapshot, e.grams).kcal)}</span>
               </button>
             </li>
           ))}
@@ -262,7 +250,7 @@ function TemplatesSheet({ day, onClose }: { day: DayKey; onClose: () => void }) 
           <Segmented label={text.templateTarget} value={meal} onChange={setMeal} options={MEALS.map((m) => ({ value: m, label: mealText[m] }))} />
         </>
       )}
-      <div class="list">
+      <div class="fd-templates">
         {templates.value.map((t) => {
           const done = there(t.items);
           return (
@@ -281,9 +269,9 @@ function TemplatesSheet({ day, onClose }: { day: DayKey; onClose: () => void }) 
                 <span class="grow">
                   <span class="item-title">{t.name}</span>
                   <span class="item-sub">{t.items.map((i) => i.name).join(', ')}</span>
-                  {done && <span class="item-sub good">{text.templateThere(mealText[done])}</span>}
+                  {done && <span class="item-sub">{text.templateThere(mealText[done])}</span>}
                 </span>
-                <span class="item-value">{kcal(sumEntries(t.items).kcal)}</span>
+                <span class="fd-entry-val num">{kcal(sumEntries(t.items).kcal)}</span>
               </button>
               <IconButton icon="trash" label={common.delete} onClick={async () => undoToast(common.deleted, await remove('templates', t.id))} />
             </div>
@@ -363,7 +351,8 @@ function Week({ today, selected, onSelect }: { today: DayKey; selected: DayKey; 
   const days = lastDays(today, 7).map((day) => ({ day, value: sumEntries(appData.value.food.filter((e) => e.day === day)).kcal }));
   const max = Math.max(goal ?? 0, ...days.map((d) => d.value), 1) * 1.1;
   return (
-    <Section title={text.weekTitle}>
+    <section class="fd-week">
+      <h3 class="fd-sub">{text.weekTitle}</h3>
       <div class="panel week-bars">
         {goal && <i class="goal-line" style={{ bottom: `calc(${(goal / max).toFixed(3)} * 110px + 33px)` }} />}
         {days.map((d, i) => (
@@ -381,7 +370,7 @@ function Week({ today, selected, onSelect }: { today: DayKey; selected: DayKey; 
           </button>
         ))}
       </div>
-    </Section>
+    </section>
   );
 }
 
@@ -422,7 +411,7 @@ export function FoodPage() {
   // Water and weight stay reachable: daily quests ask for them even with the food part switched off.
   if (!profile.value.foodEnabled) {
     return (
-      <Page title={text.title}>
+      <Page title={<span class="pg-title">{text.title}</span>}>
         <Empty
           icon="food"
           title={text.disabled}
@@ -442,7 +431,7 @@ export function FoodPage() {
   ];
 
   return (
-    <Page title={text.title}>
+    <Page title={<span class="pg-title">{text.title}</span>}>
       <div class="day-switch row between">
         <IconButton icon="left" label={text.prevDay} onClick={() => setDay(addDays(day, -1))} />
         <label class="day-label">
@@ -462,29 +451,28 @@ export function FoodPage() {
 
       <Summary day={day} />
 
-      <a class="hero forged slim scan-hero" href={href('scanner', { meal: mealAt(new Date()), day })}>
-        <span class="scan-art" aria-hidden="true">
-          <Icon name="barcode" size={34} />
-          <i />
-        </span>
+      <a class="fd-scan" href={href('scanner', { meal: mealAt(new Date()), day })}>
+        <Icon name="barcode" size={28} />
         <span class="grow">
-          <span class="hero-title small-title">{text.scan}</span>
-          <span class="muted small">{text.scanSub}</span>
+          <span class="item-title">{text.scan}</span>
+          <span class="item-sub">{text.scanSub}</span>
         </span>
-        <Icon name="right" class="accent" />
+        <Icon name="right" size={20} class="muted" />
       </a>
-      <div class="grid-4">
+      <div class="fd-tiles">
         {actions.map(([icon, label, run]) => (
-          <button key={icon} type="button" class="tile" onClick={run}>
+          <button key={icon} type="button" class="fd-tile" onClick={run}>
             <Icon name={icon} />
             <span>{label}</span>
           </button>
         ))}
       </div>
 
-      {MEALS.map((meal) => (
-        <MealBlock key={meal} meal={meal} day={day} onOpen={setOpen} />
-      ))}
+      <div class="panel fd-meals">
+        {MEALS.map((meal) => (
+          <MealBlock key={meal} meal={meal} day={day} onOpen={setOpen} />
+        ))}
+      </div>
 
       {waterAndBody}
       <Week today={today} selected={day} onSelect={setDay} />
