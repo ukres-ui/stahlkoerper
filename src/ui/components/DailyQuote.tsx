@@ -11,7 +11,7 @@ export function DailyQuote() {
   return (
     <figure class="dq" aria-label={heute.quote}>
       <blockquote class={`dq-text voice${size}`}>
-        <p>{`„${quote.text}“`}</p>
+        <p lang={quote.lang}>{`„${quote.text}“`}</p>
       </blockquote>
       <figcaption class="dq-by">
         <span class="dq-who">
