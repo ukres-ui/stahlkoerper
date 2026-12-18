@@ -1,0 +1,51 @@
+/* Saying of the day: narrator voice, the author small and calm below. */
+.dq {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--line);
+}
+.dq-text {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+  color: var(--text);
+  text-wrap: pretty;
+}
+.dq-text.mid {
+  font-size: 19px;
+}
+.dq-text.long {
+  font-size: 18px;
+}
+.dq-text p {
+  max-width: none;
+}
+.dq-by {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.dq-by::before {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 1px;
+  background: var(--line-strong);
+  transform: translateY(-4px);
+}
+.dq-who {
+  display: flex;
+  flex-direction: column;
+}
+.dq-author {
+  font-weight: 500;
+}
+.dq-source {
+  font-style: italic;
+}

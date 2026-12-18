@@ -1,0 +1,247 @@
+/* Version 2 "Tinte": training overview, exercise school and week plan.
+   Prefixes: tr- training overview, sc- school (Übungsschule), wk- plan. Only variables from tokens.css. */
+
+/* ---------- Small shared pieces ---------- */
+.tr-kicker {
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.tr-rules {
+  margin-top: var(--sp-2);
+  padding-inline: var(--sp-1);
+}
+.chip.static {
+  font-weight: 400;
+}
+.tr-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 var(--sp-1);
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+.tr-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.tr-fold > summary svg {
+  color: var(--muted);
+  transition: rotate var(--t-base) var(--ease);
+}
+.tr-fold[open] > summary svg {
+  rotate: 180deg;
+}
+.tr-fold > .list {
+  margin-top: var(--sp-1);
+}
+
+/* ---------- Training: the card of the day ---------- */
+.tr-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-4) var(--sp-4);
+}
+.tr-hero-top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+.tr-hero-title {
+  font-size: 2.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  margin-bottom: var(--sp-1);
+}
+.tr-hero-icon {
+  flex: none;
+  color: var(--muted);
+}
+.tr-hero .figure-thumb {
+  flex: none;
+}
+
+/* ---------- Exercise school ---------- */
+.sc-hint {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.sc-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sc-list {
+  padding: 0;
+}
+.sc-row {
+  position: relative;
+  min-height: 72px;
+  padding-block: var(--sp-2);
+  padding-right: var(--sp-1);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
+}
+.sc-row:active {
+  background: var(--raised);
+}
+/* The whole row starts the exercise; the info sign on the right opens the technique page. */
+.sc-go {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.sc-info {
+  position: relative;
+  z-index: 2;
+  color: var(--muted);
+}
+.sc-cam {
+  flex: none;
+  color: var(--muted);
+}
+
+/* ---------- Exercise page ---------- */
+.sc-kicker {
+  margin-bottom: calc(-1 * var(--sp-3));
+}
+.sc-stage {
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  padding: var(--sp-2);
+}
+.sc-stage > p {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  max-width: none;
+}
+.sc-desc {
+  font-size: var(--fs-m);
+  line-height: 1.5;
+}
+.sc-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+}
+.sc-steps li + li {
+  border-top: 1px solid var(--line);
+}
+.sc-step-no {
+  flex: none;
+  width: 28px;
+  font-size: var(--fs-xl);
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--muted);
+}
+.sc-step-icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--muted);
+}
+.sc-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ---------- Week plan ---------- */
+.wk-days {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  overflow: hidden;
+}
+.wk-day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-right: var(--sp-1);
+  transition: background var(--t-quick) var(--ease);
+}
+.wk-day + .wk-day {
+  border-top: 1px solid var(--line);
+}
+.wk-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 64px;
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  text-align: left;
+}
+.wk-main:active {
+  background: var(--raised);
+}
+.wk-date {
+  flex: none;
+  width: 64px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.wk-date b,
+.wk-date small {
+  display: block;
+}
+.wk-date b {
+  font-weight: 600;
+}
+.wk-date small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.wk-day.today {
+  background: var(--raised);
+}
+.wk-day.today::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  background: var(--text);
+}
+.wk-day.done .item-icon {
+  border-color: var(--text);
+}
+.wk-day.rest .item-icon,
+.wk-day.before .item-icon {
+  color: var(--muted);
+}
+.wk-day.missed .item-title,
+.wk-day.before .item-title {
+  color: var(--muted);
+}
+.wk-day.selected {
+  background: var(--raised);
+  outline: 1px solid var(--text);
+  outline-offset: -1px;
+}
+.wk-day.swapped {
+  animation: wk-swap 420ms var(--ease-impact);
+}
+@keyframes wk-swap {
+  40% {
+    transform: scale(1.02);
+  }
+}

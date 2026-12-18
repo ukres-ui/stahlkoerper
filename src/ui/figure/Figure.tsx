@@ -42,16 +42,30 @@ interface Palette {
   floor: string;
 }
 
+/** Mixes two "#rrggbb" token colours (t = 0 gives a, t = 1 gives b); anything else stays `a`. */
+function blend(a: string, b: string, t: number): string {
+  const pa = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(a);
+  const pb = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(b);
+  if (!pa || !pb) return a;
+  const channel = (i: number) =>
+    Math.round(parseInt(pa[i]!, 16) + (parseInt(pb[i]!, 16) - parseInt(pa[i]!, 16)) * t)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${channel(1)}${channel(2)}${channel(3)}`;
+}
+
+/** Black and white: the near limbs are the full ink, the far ones step back into the page colour. */
 function palette(): Palette {
-  const light = document.documentElement.dataset.theme === 'light';
+  const text = css('--text');
+  const bg = css('--bg');
   return {
-    near: light ? '#46566c' : '#c9d5e4',
-    mid: light ? '#5b6b82' : '#a9b8cb',
-    far: light ? '#94a2b6' : '#5d6e85',
+    near: text,
+    mid: blend(text, bg, 0.3),
+    far: blend(text, bg, 0.62),
     hot: css('--accent'),
-    glow: css('--accent-hot'),
-    prop: css('--steel-dim'),
-    floor: css('--line'),
+    glow: css('--accent'),
+    prop: css('--muted'),
+    floor: css('--line-strong'),
   };
 }
 
@@ -218,20 +232,15 @@ function draw(canvas: HTMLCanvasElement, motion: Motion, hot: Set<string>, camer
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // Floor shadow under the figure.
+  // Floor under the figure: two hairline ellipses instead of a soft shadow.
   const center = to([(s.pelvis[0] + s.chest[0]) / 2, 0, (s.pelvis[2] + s.chest[2]) / 2]);
-  const gradient = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, 0.8 * unit);
-  gradient.addColorStop(0, 'rgba(0,0,0,0.35)');
-  gradient.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.save();
-  ctx.translate(center.x, center.y);
-  ctx.scale(1, 0.18);
-  ctx.translate(-center.x, -center.y);
-  ctx.fillStyle = gradient;
-  ctx.beginPath();
-  ctx.arc(center.x, center.y, 0.8 * unit, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  ctx.strokeStyle = colors.floor;
+  ctx.lineWidth = Math.max(1, 0.008 * unit);
+  for (const radius of [0.8, 0.5]) {
+    ctx.beginPath();
+    ctx.ellipse(center.x, center.y, radius * unit, radius * unit * 0.18, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   line(ctx, to([box.minX - 0.1, 0, 0]), to([box.maxX + 0.1, 0, 0]), Math.max(1, 0.012 * unit), colors.floor);
 
   for (const prop of motion.props ?? []) {

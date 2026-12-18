@@ -1,4 +1,4 @@
-/** Must be held for a moment, so a recording is not stopped by accident. */
+/** Must be held for a moment, so a recording is not stopped by accident. A white ring closes while you hold. */
 import { useRef, useState } from 'preact/hooks';
 import { haptics } from '../../services/haptics';
 import { Icon, type IconName } from '../design/icons';
@@ -37,7 +37,7 @@ export function HoldButton({ label, icon, onHold, ms = 900 }: { label: string; i
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <circle cx="50" cy="50" r="46" />
       </svg>
-      <Icon name={icon} size={30} filled />
+      <Icon name={icon} size={28} />
     </button>
   );
 }

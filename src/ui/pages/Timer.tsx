@@ -26,13 +26,14 @@ import { sounds, unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { speak, unlockSpeech } from '../../services/speech';
 import { keepScreenOn } from '../../services/wakelock';
-import { Button, IconButton, Stat, Stepper, TextInput } from '../components/base';
+import { Button, IconButton, Stepper, TextInput } from '../components/base';
 import { confirmDialog, toast, undoToast } from '../components/overlay';
 import { Countdown } from '../components/Countdown';
 import { TimerRing } from '../components/TimerRing';
 import { confetti } from '../fx/confetti';
 import { Icon } from '../design/icons';
 import { RunPath } from '../cardio/RunPath';
+import '../design/timer.css';
 
 interface Choice {
   title: string;
@@ -76,7 +77,7 @@ function learnChoice(): Choice {
 function Shape({ plan }: { plan: TimerPlan }) {
   const total = totalSeconds(plan);
   return (
-    <span class="timer-shape" aria-hidden="true">
+    <span class="tm-shape" aria-hidden="true">
       {plan.segments.map((s, i) => (
         <i key={i} class={s.kind} style={{ flexGrow: s.seconds / total }} />
       ))}
@@ -126,13 +127,13 @@ function Picker({ onStart }: { onStart: (choice: Choice) => void }) {
   const customPlan = simpleTimer('custom', custom);
 
   const card = (choice: Choice) => (
-    <button type="button" class="timer-card" onClick={() => onStart(choice)}>
-      <span class="timer-card-head">
+    <button type="button" class="tm-card" onClick={() => onStart(choice)}>
+      <span class="tm-card-head">
         <span class="grow">
           <b>{choice.title}</b>
           <span class="small muted">{choice.info}</span>
         </span>
-        <span class="timer-card-time num">{duration(totalSeconds(choice.plan))}</span>
+        <span class="tm-card-time num">{duration(totalSeconds(choice.plan))}</span>
       </span>
       <Shape plan={choice.plan} />
     </button>
@@ -144,12 +145,12 @@ function Picker({ onStart }: { onStart: (choice: Choice) => void }) {
         <IconButton icon="left" label={common.back} onClick={() => back('ausdauer')} />
         <h1>{cardio.timers}</h1>
       </header>
-      <div class="timer-hero" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}art/hero-hiit.webp)` }}>
-        <h2>{cardioUi.timerPick}</h2>
+      <p class="voice tm-lead">{cardioUi.timerPick}</p>
+      <div class="tm-list">
+        {builtIn.map((c) => (
+          <div key={c.plan.id}>{card(c)}</div>
+        ))}
       </div>
-      {builtIn.map((c) => (
-        <div key={c.plan.id}>{card(c)}</div>
-      ))}
       {own.length > 0 && <h2>{text.yourPresets}</h2>}
       {own.map((c) => (
         <div key={c.id} class="row">
@@ -158,7 +159,7 @@ function Picker({ onStart }: { onStart: (choice: Choice) => void }) {
         </div>
       ))}
       <div class="panel stack">
-        <button type="button" class="row between disclosure" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" class="row between tm-disclosure" aria-expanded={open} onClick={() => setOpen(!open)}>
           <h3>{cardio.presets.custom}</h3>
           <Icon name={open ? 'up' : 'down'} />
         </button>
@@ -166,11 +167,11 @@ function Picker({ onStart }: { onStart: (choice: Choice) => void }) {
           <>
             <Editor value={custom} onChange={setCustom} />
             <Shape plan={customPlan} />
-            <Button variant="primary" block icon="play" onClick={() => onStart({ title: name || cardio.presets.custom, plan: customPlan })}>
+            <Button variant="primary" block onClick={() => onStart({ title: name || cardio.presets.custom, plan: customPlan })}>
               {common.start} ({duration(totalSeconds(customPlan))})
             </Button>
             {samePreset ? (
-              <p class="saved-as small muted">
+              <p class="tm-saved small muted">
                 <Icon name="check" size={16} /> {text.presetSaved(samePreset.name)}
               </p>
             ) : (
@@ -180,6 +181,7 @@ function Picker({ onStart }: { onStart: (choice: Choice) => void }) {
               </div>
               <Button
                 small
+                variant="ghost"
                 onClick={async () => {
                   await savePreset({ name: name.trim() || cardio.presets.custom, ...custom });
                   setName('');
@@ -374,18 +376,17 @@ function Runner({ choice, resume, onExit }: { choice: Choice; resume?: TimerDraf
 
   if (stage === 'done') {
     return (
-      <main class="page enter center timer-done" style={{ backgroundImage: `linear-gradient(rgb(10 14 20 / 0.2), var(--bg) 78%), url(${import.meta.env.BASE_URL}art/hero-hiit.webp)` }}>
-        <span class="timer-trophy impact">
-          <Icon name="trophy" size={72} />
-        </span>
+      <main class="page enter center tm-done">
+        <Icon name="trophy" size={32} class="muted" />
         <h1>{text.done}</h1>
         <p class="muted">{choice.title}</p>
-        <div class="timer-total">
-          <Stat value={clock(spent.current)} label={text.total} />
+        <div class="tm-total">
+          <b class="zk-bignum display">{clock(spent.current)}</b>
+          <span class="zk-caption">{text.total}</span>
         </div>
-        <p>{cardioUi.timerDoneSub}</p>
+        <p class="voice">{cardioUi.timerDoneSub}</p>
         <p class="small muted">{text.savedNote}</p>
-        <Button variant="primary" big block icon="check" onClick={onExit}>
+        <Button variant="primary" block onClick={onExit}>
           {common.done}
         </Button>
       </main>
@@ -394,13 +395,14 @@ function Runner({ choice, resume, onExit }: { choice: Choice; resume?: TimerDraf
 
   const total = totalSeconds(choice.plan);
   return (
-    <main class={`fullscreen timer-run ${segment.kind}`}>
+    <main class={`fullscreen tm-run ${segment.kind}`}>
       <header class="page-head">
-        <IconButton icon="close" label={common.close} onClick={() => void quit()} />
-        <h1 class="grow">{choice.title}</h1>
+        <IconButton icon="left" label={common.close} onClick={() => void quit()} />
+        <p class="tm-title grow">{choice.title}</p>
+        <span class="tm-spacer" />
       </header>
       <div class="fs-body center-body">
-        <h2 key={position.index} class="impact">
+        <h2 key={position.index} class="tm-phase display">
           {segment.kind === 'work' || segment.kind === 'rest' ? text.activity[segment.activity] : text[segment.kind]}
         </h2>
         <TimerRing
@@ -413,14 +415,14 @@ function Runner({ choice, resume, onExit }: { choice: Choice; resume?: TimerDraf
           {segment.round && <span class="muted">{text.round(segment.round, segment.rounds!)}</span>}
         </TimerRing>
         {segment.round && (
-          <div class="round-pips" aria-hidden="true">
+          <div class="tm-pips" aria-hidden="true">
             {Array.from({ length: segment.rounds! }, (_, i) => (
               <i key={i} class={i + 1 < segment.round! || (i + 1 === segment.round && segment.kind === 'rest') ? 'done' : i + 1 === segment.round ? 'on' : ''} />
             ))}
           </div>
         )}
-        {following && <p class={`next-chip ${following.kind}`}>{text.next(`${text.activity[following.activity]} ${clock(following.seconds)}`)}</p>}
-        <div class="timer-progress">
+        {following && <p class="tm-next voice">{text.next(`${text.activity[following.activity]} ${clock(following.seconds)}`)}</p>}
+        <div class="tm-progress">
           <Shape plan={choice.plan} />
           <i style={{ transform: `scaleX(${1 - position.elapsed / total})` }} />
         </div>
@@ -429,7 +431,7 @@ function Runner({ choice, resume, onExit }: { choice: Choice; resume?: TimerDraf
         </p>
       </div>
       <footer class="fs-actions row">
-        <Button big class="grow" variant="primary" icon={paused ? 'play' : 'pause'} onClick={paused ? proceed : hold}>
+        <Button class="grow" variant="primary" icon={paused ? 'play' : 'pause'} onClick={paused ? proceed : hold}>
           {paused ? common.resume : common.pause}
         </Button>
         <IconButton
@@ -498,14 +500,13 @@ export function TimerPage() {
           <IconButton icon="left" label={common.back} onClick={() => back('ausdauer')} />
           <h1>{cardio.learn}</h1>
         </header>
-        <p class="lead">{choice.title}</p>
+        <p class="voice tm-lead">{choice.title}</p>
         {choice.program && <RunPath week={choice.program.week} sessionsDone={choice.program.session - 1} />}
         <Shape plan={choice.plan} />
         <p class="muted">{duration(totalSeconds(choice.plan))}</p>
         <p class="small">{cardio.learnAbout}</p>
         <Button
           variant="primary"
-          big
           block
           icon="play"
           onClick={() => {

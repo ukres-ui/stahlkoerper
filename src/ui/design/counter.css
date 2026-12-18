@@ -1,5 +1,301 @@
-/* Push-up counters: camera, beat and touch. */
+/* Counters, "Tinte": camera, beat and touch. One huge thin number, hairlines, white pills, grey instead of colour.
+   Also restyles the shared pieces this area owns: plate ring, countdown, timer ring, hold button. */
 
+/* ---------- Pieces this area owns ---------- */
+
+/* The ring that fills towards 100. */
+.plate {
+  position: relative;
+  margin: 0 auto;
+  aspect-ratio: 1;
+}
+.plate > svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.plate-track {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+.plate-fill {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 900ms var(--ease);
+  animation: zk-ring-in 1100ms var(--ease) both;
+}
+@keyframes zk-ring-in {
+  from {
+    stroke-dashoffset: 578;
+  }
+}
+.plate-tick {
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+.plate-tick.reached {
+  stroke: var(--text);
+}
+.plate-ghost {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 2;
+}
+.plate-center {
+  position: absolute;
+  inset: 17%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  line-height: 1;
+  animation: zk-pulse var(--t-base) var(--ease) both;
+}
+@keyframes zk-pulse {
+  from {
+    opacity: 0.4;
+  }
+}
+.plate-number {
+  font-family: var(--font-display);
+  font-weight: 200;
+  font-size: var(--fs-3xl);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.plate-caption {
+  font-size: var(--fs-s);
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+/* 3, 2, 1, Los. */
+.countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+.countdown-label {
+  font-size: var(--fs-l);
+  color: var(--muted);
+  text-align: center;
+}
+.countdown-number {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 1.4em;
+  min-height: 1.4em;
+  font-weight: 200;
+  font-size: clamp(9rem, 54vw, 14rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  animation: zk-count 520ms var(--ease-out) both;
+}
+.countdown-number.go {
+  font-size: clamp(5rem, 28vw, 8rem);
+  letter-spacing: -0.03em;
+}
+@keyframes zk-count {
+  from {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+.shockwave {
+  position: absolute;
+  inset: 8%;
+  border: 1px solid var(--text);
+  border-radius: 50%;
+  animation: shockwave 900ms var(--ease-out) forwards;
+}
+
+/* Remaining time as a thin ring. */
+.timer-ring {
+  position: relative;
+  width: min(80vw, 320px, 46dvh);
+  aspect-ratio: 1;
+  flex: none;
+}
+.timer-ring svg {
+  width: 100%;
+  height: 100%;
+}
+.ring-track {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.ring-fill {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 250ms linear;
+}
+.timer-ring.tone-steel .ring-fill {
+  stroke: color-mix(in srgb, var(--text) 70%, transparent);
+}
+.timer-ring.tone-good .ring-fill {
+  stroke: color-mix(in srgb, var(--text) 45%, transparent);
+}
+.breath-halo {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  transform-origin: 100px 100px;
+  animation: zk-breath 4.4s ease-in-out infinite;
+}
+@keyframes zk-breath {
+  0%,
+  100% {
+    transform: scale(0.78);
+    opacity: 0.2;
+  }
+  45% {
+    transform: scale(1.04);
+    opacity: 0.9;
+  }
+}
+.timer-ring-content {
+  position: absolute;
+  inset: 12%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 2px;
+}
+.timer-number {
+  font-family: var(--font-display);
+  font-weight: 200;
+  font-size: clamp(4.5rem, 24vw, 6.5rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hold to stop: a hairline circle, a white ring that closes. */
+.hold-button {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  transition: transform var(--t-base) var(--ease);
+}
+.hold-button > svg:first-child {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  rotate: -90deg;
+}
+.hold-button circle {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 290;
+  stroke-dashoffset: 290;
+  transition: stroke-dashoffset var(--t-base) var(--ease);
+}
+.hold-button.holding {
+  transform: scale(1.06);
+}
+.hold-button.holding circle {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--hold) linear;
+}
+
+/* The camera question on the home page. */
+.camera-permit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* A thin spinner, for the places that wait. */
+.fullscreen .spinner {
+  width: 32px;
+  height: 32px;
+  border-width: 2px;
+}
+
+/* ---------- Reading pieces shared by the counters ---------- */
+
+/** The huge thin number. */
+.zk-bignum {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 200;
+  font-size: clamp(8rem, 50vw, 12.5rem);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  animation: zk-pulse var(--t-base) var(--ease) both;
+}
+.zk-bignum .num {
+  font-weight: inherit;
+}
+.zk-caption {
+  font-size: var(--fs-s);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Three thin readings: label, number, 2 px line. */
+.zk-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-5);
+  width: 100%;
+  max-width: 340px;
+  text-align: left;
+}
+.zk-reading dt {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.zk-reading dd {
+  margin: 2px 0 6px;
+  font-size: 1.75rem;
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.zk-reading i {
+  display: block;
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.zk-reading i b {
+  display: block;
+  height: 100%;
+  background: var(--text);
+  transform-origin: left;
+  transition: transform var(--t-slow) var(--ease);
+}
+
+/* ---------- Choosing the way of counting ---------- */
 .fs-body.stack {
   width: 100%;
   max-width: 560px;
@@ -10,38 +306,70 @@
 .fs-body.stack > * {
   flex-shrink: 0;
 }
-
-.mode-card {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
-  width: 100%;
+.fullscreen > .page-head h1 {
+  font-size: var(--fs-xl);
+}
+.fs-body.stack > h2,
+.fs-body.stack .stack-s > p {
   text-align: left;
-  transition: transform var(--t-quick) var(--ease);
 }
-.mode-card:active {
-  transform: scale(0.97);
+.zk-record {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.zk-record .voice {
+  font-size: var(--fs-l);
+}
+.zk-modes {
+  padding: 0;
+}
+.zk-modes .item {
+  min-height: 76px;
+  gap: var(--sp-4);
+}
+.zk-modes .item .voice {
+  margin-top: 2px;
 }
 
-/* The camera picture is dark in every theme, so the overlay brings its own colors. */
+/* ---------- Camera: the picture is dark in both themes, so the overlay keeps white on black ---------- */
+:root {
+  /* Captured at the root, so the camera screens can swap them in the light theme. */
+  --cam-paper: var(--bg);
+  --cam-ink: var(--text);
+  --cam-red: var(--red);
+}
+:root[data-theme='light'] .fullscreen.camera,
+:root[data-theme='light'] .fullscreen.xcam {
+  --bg: var(--cam-ink);
+  --bg-deep: var(--cam-ink);
+  --surface: color-mix(in srgb, var(--cam-paper) 7%, var(--cam-ink));
+  --raised: color-mix(in srgb, var(--cam-paper) 12%, var(--cam-ink));
+  --line: color-mix(in srgb, var(--cam-paper) 18%, transparent);
+  --line-strong: color-mix(in srgb, var(--cam-paper) 34%, transparent);
+  --text: var(--cam-paper);
+  --muted: color-mix(in srgb, var(--cam-paper) 62%, transparent);
+  --accent: var(--cam-paper);
+  --accent-hot: var(--cam-paper);
+  --accent-deep: color-mix(in srgb, var(--cam-paper) 74%, transparent);
+  --on-accent: var(--cam-ink);
+  --steel: var(--cam-paper);
+  --green: color-mix(in srgb, var(--cam-paper) 88%, transparent);
+  --yellow: color-mix(in srgb, var(--cam-paper) 70%, transparent);
+  --red: color-mix(in srgb, var(--cam-red) 55%, var(--cam-paper));
+  --scrim: color-mix(in srgb, var(--cam-ink) 80%, transparent);
+}
 .fullscreen.camera {
   color-scheme: dark;
-  --text: #eef2f7;
-  --muted: #c3ccd9;
-  --surface: rgb(18 23 31 / 0.86);
-  --raised: rgb(34 43 55 / 0.9);
-  --bg-deep: rgb(8 11 16 / 0.78);
-  --line: rgb(255 255 255 / 0.16);
-  --line-strong: rgb(255 255 255 / 0.3);
-  --plate-hi: rgb(58 70 88 / 0.92);
-  --plate-lo: rgb(20 26 34 / 0.92);
   color: var(--text);
-  background: #05070a;
+  background: var(--bg);
   padding: 0;
 }
 .camera-view {
   position: absolute;
   inset: 0;
+  overflow: hidden;
 }
 .camera-view video,
 .camera-view canvas {
@@ -52,6 +380,13 @@
   /* The whole picture, so you see what the detection sees. */
   object-fit: contain;
 }
+/* The picture is dimmed; the skeleton on top is drawn in the text colour. */
+.camera-view video {
+  opacity: 0.6;
+}
+.camera-view canvas {
+  color: var(--text);
+}
 .camera-view.mirrored video,
 .camera-view.mirrored canvas {
   transform: scaleX(-1);
@@ -59,7 +394,6 @@
 .camera-top,
 .camera-bottom,
 .camera-center,
-.camera-count,
 .camera-hint {
   position: absolute;
   z-index: 2;
@@ -72,36 +406,29 @@
   align-items: center;
   gap: var(--sp-2);
   padding: calc(var(--safe-top) + var(--sp-2)) var(--sp-3) var(--sp-5);
-  background: linear-gradient(rgb(0 0 0 / 0.65), transparent);
+  background: linear-gradient(color-mix(in srgb, var(--bg) 75%, transparent), transparent);
+}
+.camera-title {
+  min-width: 0;
+  text-align: center;
+  font-size: var(--fs-s);
+  color: var(--muted);
 }
 .camera-bottom {
   bottom: 0;
-  padding: var(--sp-6) var(--sp-4) calc(var(--safe-bottom) + var(--sp-4));
-  background: linear-gradient(transparent, rgb(0 0 0 / 0.78) 38%);
+  padding: var(--sp-6) var(--sp-5) calc(var(--safe-bottom) + var(--sp-5));
+  background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 88%, transparent) 38%);
 }
 .camera-center {
   inset: 0;
+  z-index: 4;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--sp-4);
   text-align: center;
-  background: rgb(0 0 0 / 0.42);
-}
-.camera-center .countdown-number {
-  text-shadow: 0 4px 30px rgb(0 0 0 / 0.7);
-}
-.camera-count {
-  top: calc(var(--safe-top) + 64px);
-  pointer-events: none;
-}
-.camera-number {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 5.5rem;
-  line-height: 0.9;
-  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
 }
 .camera-hint {
   top: 54%;
@@ -109,37 +436,37 @@
   max-width: calc(100% - 32px);
   margin: 0 auto;
   padding: var(--sp-3) var(--sp-5);
-  border: 3px solid currentColor;
-  border-radius: var(--r-panel);
-  background: rgb(5 7 10 / 0.82);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--fs-2xl);
-  line-height: 1.05;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  font-weight: 500;
+  font-size: var(--fs-l);
+  line-height: 1.2;
   text-align: center;
 }
-.camera-hint.good {
-  color: #4fcf9a;
-}
 .camera-hint.warn {
-  color: #f4c257;
+  border-color: var(--text);
 }
 .camera-hint.bad {
-  color: #ff6470;
+  border-color: var(--red);
+  color: var(--red);
 }
+
+/* The checks before the first repetition: hairline rows, a ring that turns white. */
 .checklist {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  width: 100%;
+  max-width: 440px;
+  border-top: 1px solid var(--line);
 }
 .checklist li {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-control);
-  background: var(--surface);
-  transition: background var(--t-base) var(--ease);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-s);
 }
 .checklist small {
   display: block;
@@ -147,52 +474,31 @@
 }
 .check-dot {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: color-mix(in srgb, #ff6470 40%, transparent);
-}
-.checklist li.ok {
-  background: rgb(20 70 52 / 0.86);
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
 }
 .checklist li.ok .check-dot {
-  background: #4fcf9a;
-  color: #08150f;
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
   animation: impact var(--t-slow) var(--ease-impact);
 }
 .center-row {
   justify-content: center;
 }
 
-@media (orientation: landscape) and (max-height: 560px) {
-  .camera-count {
-    top: calc(var(--safe-top) + 56px);
-    left: var(--safe-left);
-    right: auto;
-    width: 180px;
-  }
-  .camera-bottom {
-    left: auto;
-    width: min(48%, 380px);
-    max-height: calc(100% - 56px);
-    overflow-y: auto;
-    padding-right: calc(var(--safe-right) + var(--sp-3));
-  }
-  .camera-hint {
-    top: 38%;
-    right: 40%;
-  }
-}
-
-/* ---------- Placement drawing ---------- */
+/* Where to put the phone: a hairline tile around the rendered picture. */
 .placement {
   margin: var(--sp-2) 0;
   overflow: hidden;
+  border: 1px solid var(--line);
   border-radius: var(--r-control);
-  /* A dark tile in both themes, like the other rendered pictures. */
-  background: radial-gradient(circle at 50% 40%, #263145, #121720 80%);
+  background: var(--raised);
   text-align: center;
 }
 .placement img {
@@ -201,9 +507,190 @@
   height: auto;
 }
 .placement figcaption {
-  padding-bottom: var(--sp-2);
-  color: #a9b4c4;
+  padding: var(--sp-1) 0 var(--sp-2);
+  color: var(--muted);
   font-size: var(--fs-s);
+}
+.zk-page .page-head h1 {
+  font-size: var(--fs-xl);
+}
+.zk-page h4 {
+  font-size: var(--fs-s);
+  font-weight: 600;
+  margin-top: var(--sp-3);
+}
+
+/* ---------- The camera counter: top line, skeleton, number, three readings, one hint, one button ---------- */
+.fullscreen.camera.zk {
+  display: flex;
+  flex-direction: column;
+}
+.zk .camera-top {
+  position: relative;
+  flex: none;
+  z-index: 3;
+  padding: calc(var(--safe-top) + var(--sp-2)) var(--sp-3) var(--sp-1);
+  background: none;
+}
+.zk .camera-title {
+  /* Keeps the title centred between the two round buttons. */
+  padding-inline: var(--sp-1);
+}
+.zk .camera-view {
+  position: relative;
+  inset: auto;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.zk-meta {
+  position: absolute;
+  z-index: 2;
+  left: var(--sp-5);
+  right: var(--sp-5);
+  bottom: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  text-align: center;
+}
+.zk .camera-bottom {
+  position: relative;
+  flex: none;
+  max-height: 68%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-5) calc(var(--safe-bottom) + var(--sp-5));
+  background: none;
+}
+.zk .camera-bottom > .btn.primary {
+  width: 100%;
+  max-width: 440px;
+  min-height: 58px;
+}
+.zk .camera-bottom > * {
+  flex-shrink: 0;
+}
+.zk .camera-bottom .chip {
+  font-size: var(--fs-xs);
+}
+.zk-panel {
+  gap: var(--sp-3);
+}
+.zk-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 380px;
+}
+.zk-number {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-weight: 200;
+  font-size: min(12.5rem, 23dvh);
+  line-height: 0.88;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  animation: zk-pulse var(--t-base) var(--ease) both;
+}
+.zk-number.d3 {
+  font-size: min(9rem, 17dvh);
+}
+.zk-step,
+.zk-step-gap {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.zk-step {
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-size: var(--fs-s);
+  font-weight: 500;
+}
+.zk-step:active:not(:disabled) {
+  background: var(--raised);
+}
+.zk-panel .zk-caption {
+  margin-top: calc(-1 * var(--sp-1));
+}
+.zk-goal {
+  width: 120px;
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.zk-goal i {
+  display: block;
+  height: 100%;
+  background: var(--text);
+  transform-origin: left;
+  transition: transform var(--t-base) var(--ease);
+}
+.zk-ghost {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+.zk-voice {
+  min-height: 2.6em;
+  max-width: 24em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: var(--fs-l);
+  line-height: 1.3;
+  color: var(--muted);
+}
+.zk-voice.fresh {
+  color: var(--text);
+}
+.zk-voice:not(:empty) {
+  animation: fade-in var(--t-slow) var(--ease) both;
+}
+
+/* Phone on its side: picture on the left, number and readings on the right. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .fullscreen.camera.zk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(46%, 380px);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .zk .camera-top {
+    grid-column: 1 / -1;
+  }
+  .zk .camera-view {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .zk .camera-bottom {
+    grid-column: 2;
+    grid-row: 2;
+    max-height: none;
+    justify-content: center;
+    padding: 0 calc(var(--safe-right) + var(--sp-4)) calc(var(--safe-bottom) + var(--sp-3)) var(--sp-3);
+    gap: var(--sp-2);
+  }
+  .zk-number {
+    font-size: min(9rem, 30dvh);
+  }
+  .zk-voice {
+    min-height: 1.6em;
+  }
+  .zk-values {
+    gap: var(--sp-3);
+  }
+  .zk-reading dd {
+    font-size: 1.375rem;
+  }
 }
 
 /* ---------- Beat ---------- */
@@ -211,7 +698,7 @@
   width: 100%;
   max-width: 360px;
   height: 44px;
-  accent-color: var(--accent);
+  accent-color: var(--text);
 }
 .metronome {
   position: relative;
@@ -225,20 +712,18 @@
   left: 50%;
   bottom: 0;
   width: 56px;
-  height: 14px;
+  height: 1px;
   margin-left: -28px;
-  border-radius: 7px 7px 2px 2px;
   background: var(--line-strong);
 }
 .metronome i {
   position: absolute;
   left: 50%;
-  bottom: 8px;
-  width: 4px;
+  bottom: 4px;
+  width: 2px;
   height: 108px;
-  margin-left: -2px;
-  border-radius: 2px;
-  background: var(--steel);
+  margin-left: -1px;
+  background: var(--text);
   transform-origin: 50% 100%;
   animation: swing ease-in-out infinite;
   animation-duration: inherit;
@@ -247,11 +732,12 @@
   content: '';
   position: absolute;
   top: 0;
-  left: -9px;
-  width: 22px;
-  height: 22px;
+  left: -8px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: var(--accent);
+  border: 1.5px solid var(--text);
+  background: var(--bg);
 }
 @keyframes swing {
   0%,
@@ -264,22 +750,20 @@
 }
 .pace-bar {
   width: min(100%, 360px);
-  height: 22px;
-  border-radius: var(--r-chip);
-  background: var(--bg-deep);
+  height: 2px;
+  background: var(--line);
   overflow: hidden;
 }
 .pace-bar i {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--text);
   transform-origin: left;
 }
 .pace-bar.down i {
   animation: pace-down var(--half) linear forwards;
 }
 .pace-bar.up i {
-  background: var(--green);
   animation: pace-up var(--half) linear forwards;
 }
 @keyframes pace-down {
@@ -292,14 +776,44 @@
     transform: scaleX(0);
   }
 }
+.zk-phase {
+  font-size: var(--fs-xl);
+}
+.fs-body.center-body .zk-bignum {
+  margin-bottom: calc(-1 * var(--sp-2));
+}
 
 /* ---------- Touch counting and review ---------- */
-.fs-body.tap-area {
+.fs-body.zk-tap {
   flex: 1;
+  width: 100%;
+  max-width: 560px;
   margin: 0 auto var(--sp-3);
+  gap: var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
 }
-.tap-area .camera-number {
-  font-size: 7.5rem;
+.zk-tap:active {
+  background: var(--surface);
+}
+.zk-tap .voice {
+  color: var(--muted);
+  font-size: var(--fs-m);
+  padding-inline: var(--sp-4);
+}
+.zk-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.zk-praise {
+  font-size: var(--fs-l);
+}
+.review .stepper output,
+.review .stepper input {
+  font-weight: 200;
 }
 .check-row {
   display: flex;
@@ -311,41 +825,8 @@
   flex: none;
   width: 26px;
   height: 26px;
-  accent-color: var(--accent);
+  accent-color: var(--text);
 }
 .page.center > .btn.block {
   max-width: 420px;
-}
-
-/* +1 and -1 while counting: big enough to hit with a wet thumb. */
-.adjust-row {
-  display: flex;
-  justify-content: center;
-  gap: var(--sp-3);
-}
-.adjust-btn {
-  min-height: 56px;
-  min-width: 88px;
-  padding: 0 var(--sp-5);
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-  background: color-mix(in srgb, var(--surface, #0f1319) 72%, transparent);
-  color: var(--text, #fff);
-  font: inherit;
-  font-size: 1.35rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  backdrop-filter: blur(6px);
-  transition: transform 120ms cubic-bezier(0.2, 0, 0, 1), background-color 120ms;
-}
-.adjust-btn.plus {
-  border-color: var(--accent);
-  color: var(--accent);
-  min-width: 120px;
-}
-.adjust-btn:active:not(:disabled) {
-  transform: scale(0.94);
-}
-.adjust-btn:disabled {
-  opacity: 0.35;
 }

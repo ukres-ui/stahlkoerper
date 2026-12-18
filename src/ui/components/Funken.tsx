@@ -5,12 +5,18 @@
 import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { num } from '../../i18n/format';
+import { Icon } from '../design/icons';
 
 const calm = () => document.documentElement.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The coin itself: a picture made with Dunkelkammer, the same whatever accent colour is equipped. */
+/**
+ * The symbol of the Funken: the line symbol "spark" (a small four-pointed star), the same everywhere and in the text colour.
+ * Only a big picture (from 96 px, for example on a story slide) keeps the painted coin made with Dunkelkammer.
+ */
 export function GlutCoin({ size = 28, class: extra }: { size?: number; class?: string }) {
-  return <img class={`glut-coin${extra ? ` ${extra}` : ''}`} src={`${import.meta.env.BASE_URL}art/funke.webp`} width={size} height={size} alt="" aria-hidden="true" draggable={false} />;
+  const cls = `glut-coin${extra ? ` ${extra}` : ''}`;
+  if (size < 96) return <Icon name="spark" size={size} class={cls} />;
+  return <img class={cls} src={`${import.meta.env.BASE_URL}art/funke.webp`} width={size} height={size} alt="" aria-hidden="true" draggable={false} />;
 }
 
 /** Counts from the last shown value to the new one and reports the direction of the change. */

@@ -234,6 +234,7 @@ function Practice({ id }: { id: string }) {
         key={done.length}
         exerciseId={id}
         target={target}
+        sub={sub || undefined}
         workout
         onDone={(count) => void finishUnit(fromCounter(count))}
         onCancel={leave}

@@ -275,7 +275,7 @@ export function BarChart({
           const h = base - sy(b.value);
           const r = Math.min(4, width / 2, h);
           return (
-            <g key={i} class={`chart-bar${active === i ? ' on' : ''}`} onPointerDown={() => setActive(i)} onPointerEnter={() => setActive(i)}>
+            <g key={i} class={`chart-bar${b === current ? ' on' : ''}`} onPointerDown={() => setActive(i)} onPointerEnter={() => setActive(i)}>
               <rect class="hit" x={PAD.left + i * slot} y={PAD.top} width={slot} height={base - PAD.top} />
               {h > 0.5 && (
                 <path

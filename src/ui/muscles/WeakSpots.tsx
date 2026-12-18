@@ -8,7 +8,7 @@ import { href } from '../../app/router';
 import { unlockAudio } from '../../services/audio';
 import { unlockSpeech } from '../../services/speech';
 import { WEAK, type WeakSpot } from './weak';
-import '../design/dynamic.css';
+import '../design/muscles.css';
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -22,10 +22,10 @@ export function WeakSpots({ spots, striped, onShow }: { spots: WeakSpot[] | unde
   // Nobody needs this before the first set.
   if (!appData.value.sets.length) return null;
   return (
-    <section class="panel stack-s dy-weak">
-      <div class="row between">
+    <section class="panel stack-s mm-weak" aria-label={dyn.weakTitle}>
+      <div class="row between mm-weak-head">
         <h2>{dyn.weakTitle}</h2>
-        {striped && !!spots?.length && <span class="dy-legend tiny">{dyn.weakLegend}</span>}
+        {striped && !!spots?.length && <span class="mm-legend tiny">{dyn.weakLegend}</span>}
       </div>
       {!spots ? (
         <p class="small muted">{dyn.weakEarly}</p>
@@ -35,7 +35,7 @@ export function WeakSpots({ spots, striped, onShow }: { spots: WeakSpot[] | unde
         <ul>
           {spots.map((spot) => (
             <li key={spot.group}>
-              <button type="button" class="dy-weak-name" onClick={() => onShow(spot.muscles[0]!)}>
+              <button type="button" class="mm-weak-name" onClick={() => onShow(spot.muscles[0]!)}>
                 <b>{focusName[spot.group]}</b>
                 <small>
                   {reason(spot, today)}

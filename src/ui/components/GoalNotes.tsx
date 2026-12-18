@@ -32,6 +32,17 @@ export function GoalHint({ goals = derived.value.goals }: { goals?: DayGoals }) 
   );
 }
 
+/** The same hint as a quiet line of text, for the calm Heute page. */
+function GoalHintLine({ goals }: { goals: DayGoals }) {
+  if (!goals.auto || !goals.missing.length) return null;
+  return (
+    <p class="hd-hint">
+      {text.hint(goals.missing.map((m) => text.missing[m]))}{' '}
+      <a href={href('einstellungen')}>{text.hintGo}</a>
+    </p>
+  );
+}
+
 /** The most noteworthy thing about today's goals, in one line. */
 function headline(g: DayGoals): string | undefined {
   for (const key of ['water', 'protein', 'push'] as const) if (g.why[key] === 'raised') return text.line.raised(text.names[key]);
@@ -56,14 +67,14 @@ export function GoalNotes({ food, pushPlan }: { food: boolean; pushPlan?: boolea
   rows.push([text.names.push, g.pushups ? num(g.pushups) : '–', [pushPlan ? text.pushPlan : g.pushups ? reason('push', g) : text.pushRest]]);
   return (
     <>
-      <button type="button" class="goal-note" onClick={() => setOpen(true)}>
+      <button type="button" class="hd-note-btn" onClick={() => setOpen(true)}>
         {line && <span>{line}</span>}
-        <span class="goal-note-link">{text.open}</span>
+        <span class="hd-note-link">{text.open}</span>
       </button>
-      {food && <GoalHint goals={g} />}
+      {food && <GoalHintLine goals={g} />}
       {open && (
         <Sheet title={text.title} onClose={() => setOpen(false)}>
-          <dl class="goal-list">
+          <dl class="hd-why">
             {rows.map(([name, value, notes]) => (
               <div key={name}>
                 <dt>

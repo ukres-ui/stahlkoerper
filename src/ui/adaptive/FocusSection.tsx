@@ -90,27 +90,31 @@ export function FocusSection({ onOpen }: { onOpen: (key: string) => void }) {
   const builds = FOCUS.filter((f) => f !== 'sixpack').sort((a, b) => Number(chosen.includes(b)) - Number(chosen.includes(a)));
 
   return (
-    <>
-      <Section title={dyn.focusTitle}>
-        <p class="small muted">{dyn.focusHint}</p>
-        <Chips label={dyn.focusTitle} options={FOCUS.map((f) => ({ value: f, label: focusName[f] }))} selected={chosen} onToggle={toggle} />
-        {chosen.length > 0 && week.length > 0 && (
-          <>
-            <h4 class="dy-sub">{dyn.weekTitle}</h4>
-            <div class="list panel">
-              {week.map((item) => (
-                <WeekRow key={item.day} item={item} onOpen={onOpen} />
-              ))}
-            </div>
-          </>
-        )}
-      </Section>
-
-      <Section title={dyn.programs}>
+    <Section title={dyn.focusTitle}>
+      <p class="voice small muted">{dyn.focusHint}</p>
+      <Chips label={dyn.focusTitle} options={FOCUS.map((f) => ({ value: f, label: focusName[f] }))} selected={chosen} onToggle={toggle} />
+      {chosen.length > 0 && week.length > 0 && (
+        <details class="tr-fold">
+          <summary>
+            <span>{dyn.weekTitle}</span>
+            <Icon name="down" size={20} />
+          </summary>
+          <div class="list panel">
+            {week.map((item) => (
+              <WeekRow key={item.day} item={item} onOpen={onOpen} />
+            ))}
+          </div>
+        </details>
+      )}
+      <details class="tr-fold">
+        <summary>
+          <span>{dyn.programs}</span>
+          <Icon name="down" size={20} />
+        </summary>
         <div class="list panel">
           {builds.map((focus) => (
             <button key={focus} type="button" class="item" onClick={() => onOpen(focusKey(focus))}>
-              <FigureThumb id={PICTURE[focus]} size={52} />
+              <FigureThumb id={PICTURE[focus]} size={48} />
               <span class="grow">
                 <span class="item-title">
                   {focusName[focus]}
@@ -122,8 +126,8 @@ export function FocusSection({ onOpen }: { onOpen: (key: string) => void }) {
             </button>
           ))}
         </div>
-        <p class="tiny muted">{dyn.focusRules}</p>
-      </Section>
-    </>
+        <p class="tiny muted tr-rules">{dyn.focusRules}</p>
+      </details>
+    </Section>
   );
 }

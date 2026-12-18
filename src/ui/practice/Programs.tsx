@@ -205,7 +205,6 @@ export function ProgramSheet({ id, onClose }: { id: string; onClose: () => void 
       </div>
       <Button
         variant="primary"
-        big
         block
         icon="play"
         href={href('player', { w: id, warm: warm ? 1 : 0, stretch: stretch ? 1 : 0 })}

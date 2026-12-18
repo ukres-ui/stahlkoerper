@@ -12,8 +12,9 @@ import { coach } from '../../i18n/coach.de';
 import { practice as practiceText } from '../../i18n/practice.de';
 import { href, route } from '../../app/router';
 import { Button, Chips, Page, Section, Switch } from '../components/base';
+import { Row } from '../components/Row';
 import { Sheet } from '../components/overlay';
-import { Icon, type IconName } from '../design/icons';
+import { Icon } from '../design/icons';
 import { FigureThumb } from '../figure/Figure';
 import { stepDetail, stepName } from '../workout';
 import { buildAny } from '../adaptive/plan';
@@ -25,6 +26,8 @@ import { FOCUS, type FocusId } from '../../domain/types';
 import { dyn, focusAbout, focusName } from '../../i18n/dynamic.de';
 import { ProgramSheet, ProgramsPage, suggestedPrograms, SuggestedList } from '../practice/Programs';
 import { keep, recall } from '../remember';
+import { trainingV2 as v2 } from '../../i18n/training.v2.de';
+import '../design/train-v2.css';
 
 function Preview({ id, onClose }: { id: string; onClose: () => void }) {
   const d = derived.value;
@@ -47,7 +50,7 @@ function Preview({ id, onClose }: { id: string; onClose: () => void }) {
       {built && (
         <>
           <p class="muted">
-            {text.steps(built.workout.steps.length)}, {home.minutes(estimateMinutes(built.workout.steps))}
+            {text.steps(built.workout.steps.length)}, {v2.minutes(estimateMinutes(built.workout.steps))}
             {rounds && built.workout.kind !== 'push' ? `, ${text.rounds(rounds)}` : ''}
           </p>
           {id === 'push' && (
@@ -114,7 +117,7 @@ function Preview({ id, onClose }: { id: string; onClose: () => void }) {
               />
             </div>
           )}
-          <Button variant="primary" big block icon="play" href={href('player', { w: id, warm: warm ? 1 : 0, stretch: stretch ? 1 : 0 })}>
+          <Button variant="primary" block icon="play" href={href('player', { w: id, warm: warm ? 1 : 0, stretch: stretch ? 1 : 0 })}>
             {text.startNow}
           </Button>
         </>
@@ -123,32 +126,65 @@ function Preview({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
-function Row({ icon, title, sub, onClick, to, accent }: { icon: IconName; title: string; sub: string; onClick?: () => void; to?: string; accent?: boolean }) {
-  const content = (
-    <>
-      <span class={`item-icon${accent ? ' accent' : ''}`}>
-        <Icon name={icon} />
-      </span>
-      <span class="grow">
-        <span class="item-title">{title}</span>
-        <span class="item-sub">{sub}</span>
-      </span>
-      <Icon name="right" size={20} class="muted" />
-    </>
-  );
-  return to ? (
-    <a class="item" href={to}>
-      {content}
-    </a>
-  ) : (
-    <button type="button" class="item" onClick={onClick}>
-      {content}
-    </button>
-  );
-}
-
 export function TrainingPage() {
   return route.value.params.get('id') === 'programme' ? <ProgramsPage /> : <Overview />;
+}
+
+/** The plan for today as one calm card: what, how long, and one button. */
+function TodayCard({ onStart }: { onStart: (key: string) => void }) {
+  const d = derived.value;
+  const type = d.todayPlan.type;
+  const todayKey = (['push', 'core', 'body', 'hiit', 'mobility'] as const).find((t) => t === type);
+  // On a full body day the first strength focus takes over.
+  const strength = type === 'body' ? profile.value.focus?.find((f) => f !== 'sixpack') : undefined;
+  const todayRun = strength ? `focus-${strength}` : todayKey;
+  const doneToday =
+    !!todayKey &&
+    (appData.value.sessions.some((s) => s.day === d.today && s.templateId.startsWith(todayKey)) ||
+      (todayKey === 'mobility' && appData.value.checkins.some((c) => c.day === d.today)));
+
+  // Core days belong to the sixpack card below.
+  if (todayKey === 'core') return null;
+  // Run days lead to the endurance side, rest days only say so.
+  if (!todayKey) {
+    const run = type === 'run';
+    return (
+      <section class="panel tr-hero">
+        <div class="tr-hero-top">
+          <div class="grow">
+            <p class="voice tr-kicker">{text.todays}</p>
+            <h2 class="tr-hero-title">{dayType[type].name}</h2>
+            <p class="small muted">{dayType[type].about}</p>
+          </div>
+          <Icon name={run ? 'run' : 'moon'} size={40} class="tr-hero-icon" />
+        </div>
+        {run && (
+          <Button variant="primary" block icon="play" href={href('ausdauer')}>
+            {v2.runStart}
+          </Button>
+        )}
+      </section>
+    );
+  }
+
+  const built = todayRun ? buildAny(todayRun) : undefined;
+  const meta = built ? `${text.steps(built.workout.steps.length)}, ${v2.minutes(estimateMinutes(built.workout.steps))}` : undefined;
+  return (
+    <section class="panel tr-hero">
+      <div class="tr-hero-top">
+        <div class="grow">
+          <p class="voice tr-kicker">{doneToday ? home.doneToday : text.todays}</p>
+          <h2 class="tr-hero-title">{strength ? focusName[strength] : dayType[todayKey].name}</h2>
+          <p class="small muted">{strength ? focusAbout[strength] : dayType[todayKey].about}</p>
+          {meta && <p class="small muted num">{meta}</p>}
+        </div>
+        <FigureThumb id={todayKey === 'push' ? d.push.variant : todayKey === 'hiit' ? 'burpee' : todayKey === 'body' ? 'squat' : 'mob_catcow'} size={84} />
+      </div>
+      <Button variant={doneToday ? 'ghost' : 'primary'} block icon={doneToday ? 'check' : 'play'} onClick={() => onStart(todayRun!)}>
+        {doneToday ? v2.again : v2.start}
+      </Button>
+    </section>
+  );
 }
 
 function Overview() {
@@ -158,30 +194,18 @@ function Overview() {
   const [programId, setProgramId] = useState<string>();
   const type = d.todayPlan.type;
   const todayKey = (['push', 'core', 'body', 'hiit', 'mobility'] as const).find((t) => t === type);
-  // On a full body day the first strength focus takes over.
-  const strength = type === 'body' ? profile.value.focus?.find((f) => f !== 'sixpack') : undefined;
-  const todayRun = strength ? `focus-${strength}` : todayKey;
   const record = d.stats.record;
   const doneToday =
     !!todayKey &&
     (appData.value.sessions.some((s) => s.day === d.today && s.templateId.startsWith(todayKey)) ||
       (todayKey === 'mobility' && appData.value.checkins.some((c) => c.day === d.today)));
   const pushVariants = [...RECORD_PUSHUPS].length;
+  const nextStation = Math.min(100, Math.floor(record / 10) * 10 + 10);
 
   return (
     <Page title={text.title}>
       <TrainingSwitch />
-      {todayKey && todayKey !== 'core' && (
-        <button type="button" class="hero forged slim" onClick={() => setOpen(todayRun)}>
-          <FigureThumb id={todayKey === 'push' ? d.push.variant : todayKey === 'hiit' ? 'burpee' : todayKey === 'body' ? 'squat' : 'mob_catcow'} size={84} />
-          <span class="grow">
-            <span class="hero-kicker">{doneToday ? home.doneToday : text.todays}</span>
-            <span class="hero-title small-title">{strength ? focusName[strength] : dayType[todayKey].name}</span>
-            <span class="muted small">{strength ? focusAbout[strength] : dayType[todayKey].about}</span>
-          </span>
-          <Icon name={doneToday ? 'check' : 'play'} size={28} class={doneToday ? 'good' : 'accent'} />
-        </button>
-      )}
+      <TodayCard onStart={setOpen} />
 
       <SixpackCard planned={type === 'core' && !doneToday} onOpen={() => setOpen('core')} />
 
@@ -189,7 +213,7 @@ function Overview() {
 
       <Section title={text.programs}>
         <div class="list panel">
-          <Row icon="target" accent title={text.push} sub={text.pushSub(phaseName[d.push.phase]!, d.max)} onClick={() => setOpen('push')} />
+          <Row icon="target" title={text.push} sub={text.pushSub(phaseName[d.push.phase]!, d.max)} onClick={() => setOpen('push')} />
           <Row icon="trophy" title={text.maxTest} sub={text.maxTestSub(record)} onClick={() => setOpen('test')} />
           <Row icon="dumbbell" title={text.body} sub={text.bodySub} onClick={() => setOpen('body')} />
           <Row icon="bolt" title={text.hiit} sub={text.hiitSub} onClick={() => setOpen('hiit')} />
@@ -199,24 +223,27 @@ function Overview() {
 
       <Section title={practiceText.suggested}>
         <SuggestedList programs={suggestedPrograms()} onOpen={setProgramId}>
-          <Row icon="flame" accent title={coach.programs} sub={coach.programsSub(PROGRAMS.length)} to={href('training', { id: 'programme' })} />
+          <Row icon="flame" title={coach.programs} sub={coach.programsSub(PROGRAMS.length)} to={href('training', { id: 'programme' })} />
         </SuggestedList>
+      </Section>
+
+      <Section title={v2.tools}>
+        <div class="list panel">
+          <Row icon="peak" title={v2.wegTitle} sub={v2.wegSub(record, nextStation)} to={href('weg')} />
+          <Row icon="book" title={text.library} sub={`${text.librarySub} (${text.variants(pushVariants)})`} to={href('uebungen')} />
+          <Row icon="timer" title={text.timer} sub={text.timerSub} to={href('timer')} />
+          <Row icon="calendar" title={planText.title} sub={text.planSub} to={href('plan')} />
+          <Row icon="sparkles" title={wheel.title} sub={wheel.sub} onClick={() => setLucky(true)} />
+        </div>
       </Section>
 
       <Section title={text.count}>
         <div class="list panel">
-          <Row icon="camera" accent title={text.camera} sub={text.cameraSub} to={href('zaehler', { mode: 'camera' })} />
+          <Row icon="camera" title={text.camera} sub={text.cameraSub} to={href('zaehler', { mode: 'camera' })} />
           <Row icon="metronome" title={text.tempo} sub={text.tempoSub} to={href('zaehler', { mode: 'tempo' })} />
           <Row icon="tap" title={text.tap} sub={text.tapSub} to={href('zaehler', { mode: 'tap' })} />
         </div>
       </Section>
-
-      <div class="list panel">
-        <Row icon="book" title={text.library} sub={`${text.librarySub} (${text.variants(pushVariants)})`} to={href('uebungen')} />
-        <Row icon="timer" title={text.timer} sub={text.timerSub} to={href('timer')} />
-        <Row icon="calendar" title={planText.title} sub={text.planSub} to={href('plan')} />
-        <Row icon="sparkles" accent title={wheel.title} sub={wheel.sub} onClick={() => setLucky(true)} />
-      </div>
 
       {open && <Preview id={open} onClose={() => setOpen(undefined)} />}
       {programId && <ProgramSheet id={programId} onClose={() => setProgramId(undefined)} />}

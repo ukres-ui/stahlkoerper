@@ -15,6 +15,7 @@ import { Banner, Button, Chips, Field, IconButton, Page, Section, Segmented } fr
 import { Sheet, toast, confirmDialog, undoToast } from '../components/overlay';
 import { Icon, type IconName } from '../design/icons';
 import { saveFiles } from '../share/save';
+import '../design/train-v2.css';
 
 const TYPE_ICON: Record<DayPlanType, IconName> = {
   push: 'dumbbell',
@@ -110,14 +111,14 @@ export function PlanPage() {
           { value: 'next', label: text.nextWeek },
         ]}
       />
-      <p class="muted small">{text.swapHint}</p>
-      <ol class={`plan-days${turned ? (which === 'next' ? ' slide-next' : ' slide-prev') : ''}`} key={which}>
+      <p class="voice small muted">{text.swapHint}</p>
+      <ol class={`wk-days${turned ? (which === 'next' ? ' slide-next' : ' slide-prev') : ''}`} key={which}>
         {week.map((day) => {
           const s = status(day);
           return (
-            <li key={day.day} class={`plan-day ${s}${selected === day.day ? ' selected' : ''}${swapped.includes(day.day) ? ' swapped' : ''}`}>
-              <button type="button" class="plan-main" aria-pressed={selected === day.day} onClick={() => void tap(day)}>
-                <span class="plan-date">
+            <li key={day.day} class={`wk-day ${s}${selected === day.day ? ' selected' : ''}${swapped.includes(day.day) ? ' swapped' : ''}`}>
+              <button type="button" class="wk-main" aria-pressed={selected === day.day} onClick={() => void tap(day)}>
+                <span class="wk-date">
                   <b>{WEEKDAYS_SHORT[weekday(day.day)]}</b>
                   <small>{dayMonth(day.day)}</small>
                 </span>
@@ -128,7 +129,7 @@ export function PlanPage() {
                   <span class="item-title">{day.vacation ? text.vacation : dayType[day.type].name}</span>
                   <span class="item-sub">{text.status[s]}</span>
                 </span>
-                {s === 'done' && <Icon name="check" class="good" />}
+                {s === 'done' && <Icon name="check" />}
               </button>
               {!day.vacation && <IconButton icon="edit" label={text.changeTitle(longDay(day.day))} size={18} onClick={() => setChange(day)} />}
             </li>
@@ -177,6 +178,7 @@ export function PlanPage() {
             </Field>
           </div>
           <Button
+            variant="ghost"
             block
             icon={covered ? 'check' : 'sun'}
             disabled={to < from || covered}
@@ -219,7 +221,7 @@ export function PlanPage() {
               onChange={(e) => e.currentTarget.value && void saveProfile({ reminderTime: e.currentTarget.value })}
             />
           </Field>
-          <Button variant="primary" block icon="calendar" onClick={exportCalendar}>
+          <Button variant="ghost" block icon="calendar" onClick={exportCalendar}>
             {text.calendarButton}
           </Button>
           <p class="tiny muted">{text.calendarIos}</p>
@@ -248,7 +250,7 @@ export function PlanPage() {
                   <span class="item-title">{dayType[type].name}</span>
                   <span class="item-sub">{dayType[type].about}</span>
                 </span>
-                {change.type === type && <Icon name="check" class="good" />}
+                {change.type === type && <Icon name="check" />}
               </button>
             ))}
           </div>

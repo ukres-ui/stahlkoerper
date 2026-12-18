@@ -5,6 +5,7 @@ import { addSet } from '../../data/repo';
 import { ALL_PUSHUPS, exercise, RECORD_PUSHUPS } from '../../domain/exercises';
 import { toDayKey } from '../../domain/dates';
 import { common, counter as text } from '../../i18n/de';
+import { zaehler } from '../../i18n/zaehler.v2.de';
 import { exerciseName } from '../../i18n/exercises.de';
 import { back, href, navigate, route, setLeaveGuard } from '../../app/router';
 import { busy } from '../../app/state';
@@ -139,17 +140,17 @@ export function CounterPage() {
   return (
     <main class="fullscreen">
       <header class="page-head">
-        <IconButton icon="close" label={common.close} onClick={() => back('heute')} />
+        <IconButton icon="left" label={common.back} onClick={() => back('heute')} />
         <h1>{record ? text.recordTitle : text.title}</h1>
       </header>
       <div class="fs-body stack enter">
         {record && (
-          <div class="center">
+          <div class="center zk-record">
             <PlateDial value={d.stats.record} size={190} label={text.lastRecord(d.stats.record)}>
-              <b class="plate-number">{d.stats.record}</b>
-              <Icon name="trophy" class="accent" />
+              <b class="plate-number display">{d.stats.record}</b>
+              <Icon name="trophy" size={20} class="muted" />
             </PlateDial>
-            <p class="lead">{d.stats.record ? text.lastRecord(d.stats.record) : text.recordText}</p>
+            <p class="voice">{d.stats.record ? text.lastRecord(d.stats.record) : text.recordText}</p>
             {d.stats.record > 0 && <p class="muted small">{text.recordText}</p>}
           </div>
         )}
@@ -166,16 +167,19 @@ export function CounterPage() {
           />
         </div>
         <h2>{text.chooseMode}</h2>
-        {modes.map(([id, icon, about]) => (
-          <button key={id} type="button" class={`mode-card${id === lastMode ? ' forged' : ' panel'}`} onClick={() => go(id)}>
-            <Icon name={icon} size={34} class={id === lastMode ? 'accent' : 'steel'} />
-            <span class="grow">
-              <span class="item-title">{text.modes[id]}</span>
-              <span class="item-sub">{about}</span>
-            </span>
-            <Icon name="right" class="muted" />
-          </button>
-        ))}
+        <div class="list panel zk-modes">
+          {modes.map(([id, icon, about]) => (
+            <button key={id} type="button" class={`item${id === lastMode ? ' last' : ''}`} onClick={() => go(id)}>
+              <Icon name={icon} size={26} />
+              <span class="grow">
+                <span class="item-title">{text.modes[id]}</span>
+                <span class="item-sub">{about}</span>
+                {id === lastMode && <span class="voice item-sub">{zaehler.lastUsed}</span>}
+              </span>
+              <Icon name="right" class="muted" />
+            </button>
+          ))}
+        </div>
         <a class="small muted center" href={href('uebungen', { id: exerciseId })}>
           {text.technique(exerciseName(exerciseId))}
         </a>

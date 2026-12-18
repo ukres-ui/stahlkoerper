@@ -1,4 +1,4 @@
-/** Generated medal graphics: an octagonal forged coin per badge. */
+/** Generated medal graphics: an octagonal coin per badge. Tier colours are grey steps (see progress.css). */
 import type { BadgeDef, BadgeGroup } from '../../domain/badges';
 import { Icon, type IconName } from '../design/icons';
 
@@ -39,13 +39,11 @@ export function BadgeArt({ badge, locked, size = 72 }: { badge: BadgeDef; locked
           <text x="50" y="62" text-anchor="middle" class="badge-number">
             {badge.threshold}
           </text>
-        ) : locked ? (
-          <g transform="translate(28 28)">
-            <Icon name="lock" size={44} />
-          </g>
         ) : (
-          // The painted picture as an SVG image: an <img> would not show up inside the drawing.
-          <image href={`${import.meta.env.BASE_URL}art/ic/${GROUP_ICON[badge.group]}.webp`} x="22" y="22" width="56" height="56" />
+          // A line symbol in the tier colour (a painted picture would bring its own colours).
+          <g transform="translate(28 28)">
+            <Icon name={locked ? 'lock' : GROUP_ICON[badge.group]} size={44} />
+          </g>
         )}
       </g>
     </svg>

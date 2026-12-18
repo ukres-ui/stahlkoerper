@@ -1,0 +1,236 @@
+/* Workout player, "Tinte": a hairline on top for progress, one exercise at a time, huge thin numbers, white main button. */
+
+.pl-main {
+  gap: var(--sp-3);
+}
+.pl-main > .page-head {
+  flex: none;
+  min-height: 48px;
+}
+.pl-head {
+  min-width: 0;
+  text-align: center;
+}
+.pl-title {
+  font-size: var(--fs-s);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pl-sub {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.pl-progress {
+  flex: none;
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.pl-progress i {
+  display: block;
+  height: 100%;
+  background: var(--text);
+  transform-origin: left;
+  transition: transform var(--t-slow) var(--ease);
+}
+
+.pl-body {
+  justify-content: safe center;
+  gap: var(--sp-3);
+  animation: slide-from-right var(--t-slow) var(--ease-out) backwards;
+}
+.pl-body > * {
+  flex-shrink: 0;
+}
+.pl-ready {
+  justify-content: center;
+  gap: var(--sp-4);
+}
+.pl-ready > * {
+  flex-shrink: 0;
+}
+.pl-figure,
+.pl-ready .figure {
+  width: 100%;
+  max-width: 420px;
+}
+.pl-name {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.pl-cue {
+  min-height: 2.9em;
+  max-width: 24em;
+  font-size: var(--fs-m);
+  color: var(--muted);
+  animation: fade-in var(--t-slow) var(--ease) 200ms backwards;
+}
+.pl-foot {
+  flex: none;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+/* The target of a set of repetitions. */
+.pl-target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.pl-target .zk-bignum {
+  font-size: clamp(6rem, 32vw, 9rem);
+}
+.pl-body .timer-ring {
+  width: min(58vw, 230px, 28dvh);
+}
+.pl-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: 520px;
+}
+.pl-actions > .btn.primary {
+  width: 100%;
+}
+.pl-actions .grid-2 {
+  gap: var(--sp-2);
+}
+.pl-tempo {
+  font-size: var(--fs-m);
+}
+
+/* Counting by tapping, inside a set. */
+.pl-tap {
+  width: 100%;
+  max-width: 520px;
+  min-height: 200px;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-panel);
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+.pl-tap:active {
+  background: var(--surface);
+}
+.pl-tap .zk-bignum {
+  font-size: clamp(6rem, 32vw, 9rem);
+}
+
+/* The rest between two sets: the next exercise is a quiet row. */
+.pl-rest-title {
+  font-size: var(--fs-l);
+  font-weight: 400;
+  color: var(--muted);
+}
+.pl-next {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: 440px;
+  padding: var(--sp-3) 0 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.pl-next .item-title {
+  font-weight: 600;
+}
+
+/* ---------- Result of the workout ---------- */
+.pl-summary {
+  gap: var(--sp-5);
+}
+.pl-summary h1 {
+  font-size: var(--fs-xl);
+}
+.pl-summary .pl-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.pl-record {
+  margin: 0 auto;
+  font-size: var(--fs-l);
+  color: var(--text);
+}
+.pl-summary .stat b {
+  font-size: 2.75rem;
+  font-weight: 200;
+  letter-spacing: -0.04em;
+}
+.pl-summary .stat b > span {
+  font-size: inherit;
+  color: inherit;
+}
+.pl-summary .stat span {
+  font-size: var(--fs-xs);
+}
+.pl-summary .panel h3 {
+  font-size: var(--fs-m);
+}
+.pl-feel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.pl-feel button {
+  min-height: 56px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--line-strong);
+  font-weight: 500;
+}
+.pl-feel button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+/* Effort 1 to 10: ten hairline numbers, the chosen one is a white pill. */
+.pl-rpe {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.pl-rpe button {
+  min-height: 48px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--line-strong);
+  font-weight: 300;
+  font-size: var(--fs-l);
+  font-variant-numeric: tabular-nums;
+}
+.pl-rpe button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.pl-summary .cues li {
+  gap: var(--sp-3);
+}
+
+.pl-actions .switch-row {
+  text-align: left;
+}
+.pl-entry .stepper output,
+.pl-entry .stepper input {
+  font-weight: 200;
+  letter-spacing: -0.04em;
+}

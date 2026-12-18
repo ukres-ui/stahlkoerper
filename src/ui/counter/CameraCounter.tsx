@@ -12,6 +12,8 @@ import { RANKED_COUNTER } from '../../domain/arena/fairness';
 import { checkSetup, type SetupCheck, type Source, type View } from '../../domain/pose-geometry';
 import { PoseTracker } from '../../domain/pose-track';
 import { common, counter as text, formWarning, invalidReason } from '../../i18n/de';
+import { zaehler } from '../../i18n/zaehler.v2.de';
+import { fixed } from '../../i18n/format';
 import { attach, CameraFailure, closeCamera, frameLoop, openCamera, type CameraError, type Facing } from '../../services/camera';
 import { createRecorder, loadPoseDetector, type PoseDetector } from '../../services/pose';
 import { sounds, unlockAudio } from '../../services/audio';
@@ -24,10 +26,10 @@ import { Button, IconButton } from '../components/base';
 import { confirmDialog, toast } from '../components/overlay';
 import { Countdown } from '../components/Countdown';
 import { SpeechChip } from '../components/SpeechChip';
-import { PlateDial } from '../components/PlateDial';
 import { Icon } from '../design/icons';
 import { confetti } from '../fx/confetti';
 import { drawPose, PoseSmoother } from './draw';
+import { Reading } from './Reading';
 import { SetReview } from './SetReview';
 import type { CountResult } from './types';
 import { saveFiles } from '../share/save';
@@ -62,6 +64,7 @@ export function CameraCounter({
   ghost,
   calibration,
   workout,
+  sub,
   onDone,
   onCancel,
   onFallback,
@@ -76,6 +79,8 @@ export function CameraCounter({
   calibration?: boolean;
   /** Inside a workout the player counts by hand, so there is no separate beat mode. */
   workout?: boolean;
+  /** Second part of the title line, for example "Satz 2 von 4". */
+  sub?: string;
   onDone: (result: CountResult) => void;
   onCancel: () => void;
   onFallback: (mode: 'tempo' | 'tap') => void;
@@ -99,6 +104,10 @@ export function CameraCounter({
   const [invalid, setInvalid] = useState(0);
   const [hint, setHint] = useState<{ text: string; tone: 'warn' | 'bad'; id: number }>();
   const [angles, setAngles] = useState('');
+  /** The last repetition (counted or not): its depth, body line and pace are the three thin readings. */
+  const [last, setLast] = useState<Rep>();
+  /** The latest posture tip stays up (grey) until the next clean repetition. */
+  const [tip, setTip] = useState<{ text: string; at: number }>();
   const [ghostCount, setGhostCount] = useState(0);
   const [useGhost, setUseGhost] = useState(!!ghost?.length);
   const [recording, setRecording] = useState(false);
@@ -246,6 +255,7 @@ export function CameraCounter({
               }
               if (current !== 'counting') continue;
               if (event.type === 'repCompleted') {
+                setLast(event.rep);
                 // The counter reads the top angle while the arm is already bending again, so a full lockout
                 // arrives some 20 degrees short and "very clean" would never happen in a fight.
                 const rep = arenaRef.current ? { ...event.rep, topElbow: Math.max(event.rep.topElbow, Math.round(lockout)) } : event.rep;
@@ -291,6 +301,7 @@ export function CameraCounter({
               badBody: t < badUntil,
               flash: Math.max(0, 1 - (t - flashAt) / 500),
               bar: current === 'counting',
+              mirrored: facing === 'user',
             });
           }
 
@@ -305,7 +316,7 @@ export function CameraCounter({
               }
             }
             if (m) setInfo((old) => (old.view === m.view && old.source === m.source ? old : { view: m.view, source: m.source }));
-            if (c.current) setAngles(m?.source === 'height' ? text.heightInfo(m.dropCm) : text.angles(Math.round(c.current.elbow), Math.round(c.current.body)));
+            if (c.current) setAngles(m?.source === 'height' ? text.heightInfo(m.dropCm) : '');
           }
         });
       } catch (e) {
@@ -345,6 +356,7 @@ export function CameraCounter({
 
   useEffect(() => {
     if (!hint) return;
+    setTip({ text: hint.text, at: count });
     const timer = setTimeout(() => setHint((h) => (h?.id === hint.id ? undefined : h)), 2600);
     return () => clearTimeout(timer);
   }, [hint]);
@@ -443,18 +455,18 @@ export function CameraCounter({
 
   if (stage === 'error') {
     return (
-      <main class="page enter center">
+      <main class="page enter center zk-page">
         <Icon name="camera" size={56} class="muted" />
         <h2>{error === 'model' ? text.modelFailed : text.cameraError[error]}</h2>
         <Button variant="primary" block onClick={() => setStage('loading')}>
           {common.retry}
         </Button>
         {!workout && (
-          <Button block icon="metronome" onClick={() => onFallback('tempo')}>
+          <Button variant="ghost" block icon="metronome" onClick={() => onFallback('tempo')}>
             {text.fallbackTempo}
           </Button>
         )}
-        <Button block icon="tap" onClick={() => onFallback('tap')}>
+        <Button variant="ghost" block icon="tap" onClick={() => onFallback('tap')}>
           {text.fallbackTap}
         </Button>
         <Button variant="quiet" block onClick={onCancel}>
@@ -466,7 +478,7 @@ export function CameraCounter({
 
   if (stage === 'calibrated') {
     return (
-      <main class="page enter center">
+      <main class="page enter center zk-page">
         <Icon name="target" size={56} class="accent impact" />
         <h2>{text.calibrateTitle}</h2>
         {suggestion ? (
@@ -582,25 +594,42 @@ export function CameraCounter({
     );
   }
 
+  const title = calibration
+    ? text.calibrateTitle
+    : record
+      ? text.recordTitle
+      : stage === 'setup'
+        ? text.checkTitle
+        : zaehler.line(exerciseName(exerciseId), sub);
+  /** The posture tip in the narrator voice: the live hint, or the last one until a clean repetition replaces it. */
+  const voice = hint?.text ?? (tip && tip.at === count ? tip.text : undefined);
+  const counting = stage === 'counting';
+  const depthAngle = counter.current!.config.depthAngle;
+
   return (
-    <main class="fullscreen camera">
+    <main class="fullscreen camera zk" data-stage={stage}>
+      <header class="camera-top">
+        <IconButton icon="left" label={common.close} onClick={() => void close()} />
+        <p class="camera-title grow">{title}</p>
+        <IconButton icon="switchCamera" label={text.switchCamera} onClick={() => chooseFacing(mirrored ? 'environment' : 'user')} />
+      </header>
+
       <div class={`camera-view${mirrored ? ' mirrored' : ''}`}>
         <video ref={video} muted playsInline autoPlay />
         <canvas ref={canvas} aria-hidden="true" />
+        {counting && (
+          <p class="zk-meta">
+            {text.views[info.view]}, {info.source === 'height' ? text.sourceHeight : text.sourceArm}
+            {angles ? `. ${angles}` : ''}
+            {invalid ? `. ${invalid} ${text.invalid}` : ''}
+          </p>
+        )}
       </div>
-
-      <header class="camera-top">
-        <IconButton icon="close" label={common.close} onClick={() => void close()} filled />
-        <p class="grow center item-title">
-          {calibration ? text.calibrateTitle : record ? text.recordTitle : stage === 'setup' ? text.checkTitle : exerciseName(exerciseId)}
-        </p>
-        <IconButton icon="switchCamera" label={text.switchCamera} onClick={() => chooseFacing(mirrored ? 'environment' : 'user')} filled />
-      </header>
 
       {stage === 'loading' && (
         <div class="camera-center">
           <div class="spinner" />
-          <p>{text.loadingModel}</p>
+          <p class="voice">{text.loadingModel}</p>
         </div>
       )}
 
@@ -615,28 +644,25 @@ export function CameraCounter({
             />
             <Check ok={check.horizontal} label={text.checkHorizontal} tip={text.checkHorizontalTip} />
           </ul>
-          <p class="small center">
-            {text.viewLabel}: <b>{text.views[check.view]}</b>. {text.viewTips[check.view]}
+          <p class="voice center">{calibration ? text.calibrateText : check.ready ? text.readyText : text.position}</p>
+          <p class="tiny center muted">
+            {text.viewLabel}: {text.views[check.view]}. {text.viewTips[check.view]} {facing === 'user' ? text.cameraHintUser : text.cameraHintEnv}
+            {check.seen && check.view !== 'front' && check.view !== 'back' && (
+              <>
+                {' '}
+                {(Object.keys(text.joints) as (keyof typeof text.joints)[]).map((j) => `${text.joints[j]} ${check.seen![j] ? 'ja' : 'nein'}`).join(', ')}.
+              </>
+            )}
           </p>
-          <FacingChoice facing={facing} onChoose={chooseFacing} compact />
-          <div class="row-s center-row">
-            <SpeechChip />
-          </div>
-          {check.seen && check.view !== 'front' && check.view !== 'back' && (
-            <p class="small center muted num">
-              {(Object.keys(text.joints) as (keyof typeof text.joints)[])
-                .map((j) => `${check.seen![j] ? '✓' : '✗'} ${text.joints[j]}`)
-                .join('   ')}
-            </p>
-          )}
-          <p class="small center">{calibration ? text.calibrateText : check.ready ? text.readyText : text.position}</p>
+          <Button variant="primary" block onClick={() => setStage('countdown')}>
+            {text.startAnyway}
+          </Button>
           <div class="row-s wrap center-row">
-            <Button small variant="primary" onClick={() => setStage('countdown')}>
-              {text.startAnyway}
-            </Button>
-            <Button small onClick={() => onFallback('tap')}>
+            <SpeechChip />
+            <button type="button" class="chip" onClick={() => onFallback('tap')}>
+              <Icon name="tap" size={16} />
               {text.manual}
-            </Button>
+            </button>
             {!!ghost?.length && (
               <button type="button" class="chip" aria-pressed={useGhost} onClick={() => setUseGhost(!useGhost)}>
                 <Icon name="ghost" size={16} />
@@ -656,54 +682,53 @@ export function CameraCounter({
         </div>
       )}
 
-      {stage === 'counting' && (
-        <>
-          <div class="camera-count">
-            <PlateDial
-              value={count}
-              goal={goal}
-              size={190}
-              marks={!target && !calibration}
-              ghost={useGhost && ghost?.length ? ghostCount : undefined}
-              label={`${count} ${common.reps}`}
-              pulseKey={count}
-            >
-              <b class="camera-number" aria-live="assertive">
-                {count}
-              </b>
-              {(target || calibration) && <span class="plate-caption">/ {goal}</span>}
-            </PlateDial>
+      {counting && (
+        <div class="camera-bottom zk-panel">
+          <div class="zk-count">
+            {!calibration ? (
+              <button type="button" class="zk-step" aria-label={text.removeRepLabel} disabled={count === 0} onClick={() => adjust(-1)}>
+                {text.removeRep}
+              </button>
+            ) : (
+              <span class="zk-step-gap" />
+            )}
+            <b key={count} class={`zk-number display${count >= 100 ? ' d3' : ''}`} role="img" aria-label={`${count} ${common.reps}`} aria-live="assertive">
+              {count}
+            </b>
+            {!calibration ? (
+              <button type="button" class="zk-step" aria-label={text.addRepLabel} onClick={() => adjust(1)}>
+                {text.addRep}
+              </button>
+            ) : (
+              <span class="zk-step-gap" />
+            )}
           </div>
-          {hint && (
-            <div key={hint.id} class={`camera-hint ${hint.tone} shake`} role="alert">
-              {hint.text}
+          <p class="zk-caption">
+            {zaehler.cleanReps}
+            {target || calibration ? zaehler.goalSuffix(goal) : ''}
+          </p>
+          {(target || calibration) && (
+            <div class="zk-goal" aria-hidden="true">
+              <i style={{ transform: `scaleX(${Math.min(1, count / goal)})` }} />
             </div>
           )}
-          <div class="camera-bottom stack-s">
-            {useGhost && ghost?.length ? (
-              <p class={`center lead ${diff >= 0 ? 'good' : 'warn'}`}>
-                <Icon name="ghost" size={20} /> {text.ghostAhead(diff)}
-              </p>
-            ) : null}
-            <p class="tiny center muted">
-              {text.views[info.view]}, {info.source === 'height' ? text.sourceHeight : text.sourceArm}. {angles}
-              {invalid ? `  ${invalid} ${text.invalid}` : ''}
+          {useGhost && ghost?.length ? (
+            <p class="zk-ghost">
+              <Icon name="ghost" size={16} /> {text.ghostAhead(diff)}
             </p>
-            {!calibration && (
-              <div class="adjust-row">
-                <button type="button" class="adjust-btn minus" aria-label={text.removeRepLabel} disabled={count === 0} onClick={() => adjust(-1)}>
-                  {text.removeRep}
-                </button>
-                <button type="button" class="adjust-btn plus" aria-label={text.addRepLabel} onClick={() => adjust(1)}>
-                  {text.addRep}
-                </button>
-              </div>
-            )}
-            <Button variant="primary" big block icon="stop" onClick={finish}>
-              {text.finishSet}
-            </Button>
-          </div>
-        </>
+          ) : null}
+          <dl class="zk-values">
+            <Reading label={zaehler.values.depth} value={last ? `${last.minElbow}°` : '–'} fill={last ? (165 - last.minElbow) / (165 - depthAngle) : 0} />
+            <Reading label={zaehler.values.back} value={last?.bodyAngle !== undefined ? `${last.bodyAngle}°` : '–'} fill={last?.bodyAngle !== undefined ? (last.bodyAngle - 130) / 50 : 0} />
+            <Reading label={zaehler.values.pace} value={last ? `${fixed(last.durationMs / 1000, 1)} s` : '–'} fill={last ? last.durationMs / 5000 : 0} />
+          </dl>
+          <p key={voice ?? 'none'} class={`voice zk-voice${hint ? ' fresh' : ''}`} role="status">
+            {voice}
+          </p>
+          <Button variant="primary" block onClick={finish}>
+            {text.finishSet}
+          </Button>
+        </div>
       )}
     </main>
   );
@@ -712,7 +737,7 @@ export function CameraCounter({
 /** Privacy note and where to put the phone, shown before the camera opens for the first time. */
 export function CameraIntro({ facing, onChoose, onCancel, onAllow }: { facing: Facing; onChoose: (next: Facing) => void; onCancel: () => void; onAllow: () => void }) {
   return (
-    <main class="page enter">
+    <main class="page enter zk-page">
       <header class="page-head">
         <IconButton icon="close" label={common.close} onClick={onCancel} />
         <h1>{text.privacyTitle}</h1>
@@ -743,7 +768,6 @@ export function CameraIntro({ facing, onChoose, onCancel, onAllow }: { facing: F
       </div>
       <Button
         variant="primary"
-        big
         block
         icon="camera"
         onClick={() => {

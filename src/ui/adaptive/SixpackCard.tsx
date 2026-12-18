@@ -32,13 +32,14 @@ export function SixpackCard({ onOpen, planned }: { onOpen: () => void; planned?:
   const brings = now.toNext ? newsOf(now.level + 1) : [];
 
   return (
-    <section class={risen ? 'six forged risen' : 'six forged'} aria-labelledby="six-title">
-      <div class="six-top">
+    <section class={risen ? 'panel tr-six risen' : 'panel tr-six'} aria-labelledby="six-title">
+      <div class="tr-six-top">
         <Abs progress={progress} label={dyn.levelAria(now.level)} ignite={risen} />
         <div class="grow">
-          <h2 id="six-title">{dyn.sixTitle}</h2>
-          {planned && <p class="small accent">{dyn.today}</p>}
-          <p class="six-level">{dyn.level(now.level)}</p>
+          <p class="voice tr-kicker">{planned ? dyn.today : dyn.sixTitle}</p>
+          <h2 id="six-title" class="six-level display">
+            {dyn.level(now.level)}
+          </h2>
           {risen && <p class="six-new">{dyn.levelNew}</p>}
           <p class="small muted">{dyn.toNext(now.toNext, now.level)}</p>
           <p class="six-week">
@@ -50,9 +51,9 @@ export function SixpackCard({ onOpen, planned }: { onOpen: () => void; planned?:
         </div>
       </div>
       {brings.length > 0 && <p class="six-brings tiny">{dyn.levelBrings(now.level + 1, brings.join(', '))}</p>}
-      {!doneToday && stillTired('sixpack') && <p class="small warn">{dyn.sixFresh}</p>}
-      {doneToday ? <p class="small">{dyn.sixRest}</p> : <Changes targets={buildAny('core')?.targets} limit={3} />}
-      <Button variant={doneToday ? 'ghost' : 'primary'} big={!doneToday} block icon={doneToday ? 'check' : 'play'} onClick={onOpen}>
+      {!doneToday && stillTired('sixpack') && <p class="voice small muted">{dyn.sixFresh}</p>}
+      {doneToday ? <p class="small muted">{dyn.sixRest}</p> : <Changes targets={buildAny('core')?.targets} limit={2} />}
+      <Button variant={doneToday || !planned ? 'ghost' : 'primary'} block icon={doneToday ? 'check' : 'play'} onClick={onOpen}>
         {doneToday ? dyn.sixAgain : dyn.sixStart}
       </Button>
     </section>

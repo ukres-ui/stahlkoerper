@@ -9,6 +9,7 @@ import { keepScreenOn } from '../../services/wakelock';
 import { Button, IconButton } from '../components/base';
 import { Countdown } from '../components/Countdown';
 import { confirmDialog, dialogOpen } from '../components/overlay';
+import { zaehler } from '../../i18n/zaehler.v2.de';
 import type { CountResult } from './types';
 import { keep, recall } from '../remember';
 
@@ -58,13 +59,17 @@ export function TempoCounter({ target, onDone, onCancel, onCount }: { target?: n
   return (
     <main class="fullscreen">
       <header class="page-head">
-        <IconButton icon="close" label={common.close} onClick={() => void cancel()} />
+        <IconButton icon="left" label={common.close} onClick={() => void cancel()} />
         <h1>{text.modes.tempo}</h1>
       </header>
 
       {stage === 'setup' && (
         <div class="fs-body center-body">
-          <h2>{text.tempoTitle}</h2>
+          <div class="metronome" style={{ animationDuration: `${seconds}s` }} aria-hidden="true">
+            <i />
+          </div>
+          <p class="zk-bignum display">{num(seconds, 1)}</p>
+          <p class="zk-caption">{zaehler.tempoLabel}</p>
           <input
             class="range"
             type="range"
@@ -75,13 +80,8 @@ export function TempoCounter({ target, onDone, onCancel, onCount }: { target?: n
             aria-label={text.tempoTitle}
             onInput={(e) => setSeconds(Number(e.currentTarget.value))}
           />
-          <p class="lead">{text.tempoSeconds(num(seconds, 1))}</p>
-          <div class="metronome" style={{ animationDuration: `${seconds}s` }} aria-hidden="true">
-            <i />
-          </div>
           <Button
             variant="primary"
-            big
             block
             icon="play"
             onClick={() => {
@@ -105,22 +105,21 @@ export function TempoCounter({ target, onDone, onCancel, onCount }: { target?: n
       {stage === 'running' && (
         <>
           <div class="fs-body center-body">
-            <b class="mega impact" key={count}>
+            <b class="zk-bignum display" key={count}>
               {count}
             </b>
+            <p class="zk-caption">{zaehler.tempoCounted}</p>
             <div class={`pace-bar ${phase}`} style={{ '--half': `${seconds / 2}s` }}>
               <i />
             </div>
-            <p class="lead" aria-live="polite">
+            <p class="voice zk-phase" aria-live="polite">
               {phase === 'down' ? text.tempoDown : text.tempoUp}
             </p>
           </div>
           <footer class="fs-actions">
             <Button
               variant="primary"
-              big
               block
-              icon="stop"
               onClick={() => onDone({ source: 'tempo', reps: counted.current, tempoMs: seconds * 1000 })}
             >
               {text.stop}

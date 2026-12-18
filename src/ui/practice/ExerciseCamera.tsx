@@ -469,7 +469,6 @@ function Scanner({ exerciseId, goal, sub, plan, locked, workout, onDone, onCance
         <div class="fs-actions">
           <Button
             variant="primary"
-            big
             block
             icon="camera"
             onClick={() => {
@@ -500,10 +499,10 @@ function Scanner({ exerciseId, goal, sub, plan, locked, workout, onDone, onCance
           <h2>{error === 'model' ? counterText.modelFailed : counterText.cameraError[error]}</h2>
         </div>
         <div class="fs-actions">
-          <Button variant="primary" big block onClick={onFallback}>
+          <Button variant="primary" block onClick={onFallback}>
             {text.noCamera}
           </Button>
-          <Button block icon="repeat" onClick={() => setStage('loading')}>
+          <Button variant="ghost" block icon="repeat" onClick={() => setStage('loading')}>
             {common.retry}
           </Button>
         </div>
@@ -544,12 +543,12 @@ function Scanner({ exerciseId, goal, sub, plan, locked, workout, onDone, onCance
       <div class="xcam-frame" aria-hidden="true" />
 
       <header class="xcam-top">
-        <IconButton icon="close" label={common.close} onClick={() => void close()} filled />
+        <IconButton icon="left" label={common.close} onClick={() => void close()} />
         <div class="grow center">
           <p class="xcam-name">{exerciseName(exerciseId)}</p>
           {sub && <div class="xcam-sub">{sub}</div>}
         </div>
-        <IconButton icon="switchCamera" label={counterText.switchCamera} onClick={() => chooseFacing(mirrored ? 'environment' : 'user')} filled />
+        <IconButton icon="switchCamera" label={counterText.switchCamera} onClick={() => chooseFacing(mirrored ? 'environment' : 'user')} />
       </header>
 
       {stage === 'loading' && (
@@ -673,7 +672,7 @@ function Scanner({ exerciseId, goal, sub, plan, locked, workout, onDone, onCance
                   </button>
                 </>
               )}
-              <Button variant="primary" class="xcam-finish" icon="stop" onClick={finish}>
+              <Button variant="primary" class="xcam-finish" onClick={finish}>
                 {coach.finish}
               </Button>
             </div>

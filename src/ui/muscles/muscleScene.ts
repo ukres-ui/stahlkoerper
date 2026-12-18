@@ -7,18 +7,21 @@ import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
-  CanvasTexture,
+  DataTexture,
   CircleGeometry,
   Color,
   DirectionalLight,
   Group,
   HemisphereLight,
+  LinearFilter,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  NormalBlending,
   PerspectiveCamera,
   PMREMGenerator,
   Raycaster,
+  RGBAFormat,
   RingGeometry,
   Scene,
   SRGBColorSpace,
@@ -36,8 +39,6 @@ import { MAPPED, type Level } from './load';
 
 export type Levels = Partial<Record<Muscle, Level>>;
 
-/** Same steps as the heat scale in tokens.css, a little brighter at the top so it glows. */
-const HEAT = ['#97a5bc', '#8a3420', '#c4461b', '#ff6a2c', '#ffa63d'] as const;
 const GLOW = [0, 0.04, 0.1, 0.22, 0.36] as const;
 const VFOV = 26;
 const CENTER_Y = 0.855;
@@ -87,6 +88,12 @@ interface Uniforms {
   uWeak: IUniform<Color>;
   uPulse: IUniform<number>;
   uIgnite: IUniform<number>;
+  /** 1 while a muscle is chosen: everything else steps back, so the choice shows whatever its heat is. */
+  uDim: IUniform<number>;
+  /** Light rim on the dark theme. */
+  uRim: IUniform<number>;
+  /** Dark edges on the light theme, so the grey body stands out from white. */
+  uEdge: IUniform<number>;
 }
 
 function patch(material: MeshStandardMaterial, u: Uniforms): void {
@@ -96,7 +103,7 @@ function patch(material: MeshStandardMaterial, u: Uniforms): void {
       .replace('#include <common>', '#include <common>\nattribute vec3 aGar;\nattribute vec3 aTint;\nattribute vec3 aMix;\nattribute float aSel;\nattribute float aWeak;\nvarying float vWeak;\nvarying vec3 vSpot;\nvarying vec3 vGar;\nvarying vec3 vTint;\nvarying vec3 vMix;\nvarying float vSel;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGar = aGar;\nvTint = aTint;\nvMix = aMix;\nvSel = aSel;\nvWeak = aWeak;\nvSpot = position;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGar;\nvarying vec3 vTint;\nvarying vec3 vMix;\nvarying float vSel;\nvarying float vWeak;\nvarying vec3 vSpot;\nuniform vec3 uWeak;\nuniform vec3 uSkin;\nuniform vec3 uShorts;\nuniform vec3 uShoes;\nuniform vec3 uSel;\nuniform float uPulse;\nuniform float uIgnite;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGar;\nvarying vec3 vTint;\nvarying vec3 vMix;\nvarying float vSel;\nvarying float vWeak;\nvarying vec3 vSpot;\nuniform vec3 uWeak;\nuniform vec3 uSkin;\nuniform vec3 uShorts;\nuniform vec3 uShoes;\nuniform vec3 uSel;\nuniform float uPulse;\nuniform float uIgnite;\nuniform float uDim;\nuniform float uRim;\nuniform float uEdge;')
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -111,7 +118,9 @@ diffuseColor.rgb = mix(mColor, uSel, vSel * 0.62);
 float mBand = fract((vSpot.y + vSpot.x * 0.8) * 30.0);
 // The tapped muscle shows its own highlight without them.
 float mStripe = vWeak * (1.0 - vSel) * smoothstep(0.46, 0.54, mBand) * (1.0 - smoothstep(0.9, 0.98, mBand));
-diffuseColor.rgb = mix(diffuseColor.rgb, uWeak, mStripe * 0.8);`,
+diffuseColor.rgb = mix(diffuseColor.rgb, uWeak, mStripe * 0.8);
+float mBack = uDim * (1.0 - clamp(vSel * 1.6, 0.0, 1.0));
+diffuseColor.rgb *= 1.0 - 0.5 * mBack;`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -120,27 +129,44 @@ float mRim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3
 totalEmissiveRadiance += vTint * vMix.y * mCav * (1.0 - mShoes) * (1.0 - 0.35 * mShorts) * (0.85 + 0.3 * uPulse) * uIgnite;
 totalEmissiveRadiance += uSel * vSel * (0.12 + 0.4 * uPulse) * mCav;
 totalEmissiveRadiance += uWeak * mStripe * (0.08 + 0.26 * uPulse) * mCav * uIgnite;
-totalEmissiveRadiance += vec3(0.16, 0.3, 0.55) * mRim * 0.55;`,
-      );
+totalEmissiveRadiance *= 1.0 - 0.6 * mBack;
+totalEmissiveRadiance += vec3(uRim * mRim);`,
+      )
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb *= 1.0 - uEdge * mRim;');
   };
-  material.customProgramCacheKey = () => 'stahl-muscle-v2';
+  material.customProgramCacheKey = () => 'stahl-muscle-v3';
 }
 
-const isLight = () => document.documentElement.dataset.theme === 'light';
+/** A colour token as a three.js colour (grey `grey` when the token is missing). */
+const token = (name: string, grey: number): Color => {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value ? new Color(value) : new Color().setScalar(grey);
+};
+/** The page is white (light theme): read from the background token, so it never goes out of step with the CSS. */
+const isLight = () => {
+  const bg = token('--bg', 0);
+  return bg.r + bg.g + bg.b > 1.5;
+};
 
-function glowDisc(): CanvasTexture {
+/** Soft round glow for the floor: white with an alpha that fades from the middle to the edge. */
+function glowDisc(): DataTexture {
   const size = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, 'rgba(255,255,255,0.9)');
-  g.addColorStop(0.45, 'rgba(255,255,255,0.3)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  const texture = new CanvasTexture(canvas);
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const r = Math.min(1, Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2));
+      const alpha = r < 0.45 ? 0.9 - 0.6 * (r / 0.45) : 0.3 * (1 - (r - 0.45) / 0.55);
+      const i = (y * size + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = 255;
+      data[i + 3] = Math.round(255 * alpha);
+    }
+  }
+  const texture = new DataTexture(data, size, size, RGBAFormat);
   texture.colorSpace = SRGBColorSpace;
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
   return texture;
 }
 
@@ -153,6 +179,8 @@ interface Stage {
   setLevels(levels: Levels): void;
   select(muscle: Muscle | undefined): void;
   setWeak(muscles: readonly Muscle[]): void;
+  /** Re-read the theme colours (light or dark) and repaint the heat. */
+  setPalette(): void;
   dispose(): void;
 }
 
@@ -179,15 +207,17 @@ function buildStage(body: BodyAsset): Stage {
   geometry.setIndex(new BufferAttribute(body.index, 1));
   geometry.computeVertexNormals();
 
-  const light = isLight();
   const uniforms: Uniforms = {
-    uSkin: { value: new Color(light ? '#8996ab' : '#67748a') },
-    uShorts: { value: new Color(light ? '#3d5a78' : '#2c3f55') },
-    uShoes: { value: new Color(light ? '#2a3342' : '#1c232d') },
-    uSel: { value: new Color('#7cc4ff') },
-    uWeak: { value: new Color('#ffd25e') },
+    uSkin: { value: new Color() },
+    uShorts: { value: new Color() },
+    uShoes: { value: new Color() },
+    uSel: { value: new Color() },
+    uWeak: { value: new Color() },
     uPulse: { value: 0.5 },
     uIgnite: { value: 1 },
+    uDim: { value: 0 },
+    uRim: { value: 0 },
+    uEdge: { value: 0 },
   };
   const material = new MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 });
   patch(material, uniforms);
@@ -199,29 +229,77 @@ function buildStage(body: BodyAsset): Stage {
   scene.add(turn);
 
   const disc = glowDisc();
-  const floorMat = new MeshBasicMaterial({ map: disc, color: '#ff6b3d', transparent: true, opacity: 0.5, depthWrite: false, blending: light ? undefined : AdditiveBlending });
+  const floorMat = new MeshBasicMaterial({ map: disc, transparent: true, depthWrite: false });
   const floor = new Mesh(new CircleGeometry(0.62, 64), floorMat);
   floor.rotation.x = -Math.PI / 2;
-  const ringMat = new MeshBasicMaterial({ color: '#ffa15c', transparent: true, opacity: 0.55, depthWrite: false });
-  const ring = new Mesh(new RingGeometry(0.455, 0.468, 80), ringMat);
+  const ringMat = new MeshBasicMaterial({ transparent: true, depthWrite: false });
+  const ring = new Mesh(new RingGeometry(0.455, 0.462, 80), ringMat);
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.002;
   scene.add(floor, ring);
 
-  scene.add(new HemisphereLight('#dfe9ff', light ? '#9aa6b8' : '#273041', light ? 1 : 0.75));
-  const lamps: [string, number, number, number, number][] = [
-    ['#fff0e0', 2.1, 1.6, 2.6, 2.6],
-    ['#ff7a3d', 2.2, -2.4, 1.2, -1.8],
-    ['#7ab8ff', 1.8, 2.4, 1.8, -1.8],
+  const hemi = new HemisphereLight(undefined, undefined, 1);
+  scene.add(hemi);
+  /** Key, back and side lamp: strength and position; all white, so only the shape speaks. */
+  const lamps: [number, number, number, number][] = [
+    [2.1, 1.6, 2.6, 2.6],
+    [1.3, -2.4, 1.2, -1.8],
+    [1.8, 2.4, 1.8, -1.8],
   ];
-  for (const [color, power, x, y, z] of lamps) {
-    const lamp = new DirectionalLight(color, power);
+  const lights = lamps.map(([power, x, y, z]) => {
+    const lamp = new DirectionalLight(undefined, power);
     lamp.position.set(x, y, z);
     scene.add(lamp);
-  }
+    return lamp;
+  });
 
-  const colors = HEAT.map((c) => new Color(c));
+  /** The five heat steps as colours: cold is the skin itself, then up the heat scale of the tokens. */
+  const colors = [0, 1, 2, 3, 4].map(() => new Color());
   const masks = MAPPED.map((m) => body.masks[m]);
+  let levelsNow: Levels = {};
+
+  const setPalette = () => {
+    const light = isLight();
+    const heat = [0, 1, 2, 3, 4].map((i) => token(`--heat-${i}`, i / 4));
+    const text = token('--text', light ? 0 : 1);
+    if (light) {
+      // On white the scale runs towards ink: a light grey body, trained muscles darker and darker, the hottest black.
+      uniforms.uSkin.value.copy(heat[1]!).lerp(heat[2]!, 0.6);
+      uniforms.uShorts.value.copy(heat[3]!);
+      uniforms.uShoes.value.copy(heat[4]!);
+    } else {
+      uniforms.uSkin.value.copy(heat[1]!).lerp(heat[2]!, 0.55);
+      uniforms.uShorts.value.copy(heat[1]!).multiplyScalar(0.55);
+      uniforms.uShoes.value.copy(heat[0]!);
+    }
+    uniforms.uSel.value.copy(text);
+    uniforms.uWeak.value.copy(text);
+    uniforms.uRim.value = light ? 0 : 0.2;
+    uniforms.uEdge.value = light ? 0.6 : 0;
+    colors[0]!.copy(uniforms.uSkin.value);
+    if (light) {
+      colors[1]!.copy(heat[2]!).lerp(heat[3]!, 0.4);
+      colors[2]!.copy(heat[2]!).lerp(heat[3]!, 0.85);
+      colors[3]!.copy(heat[3]!).lerp(heat[4]!, 0.55);
+      colors[4]!.copy(heat[4]!);
+    } else {
+      colors[1]!.copy(heat[2]!);
+      colors[2]!.copy(heat[2]!).lerp(heat[3]!, 0.5);
+      colors[3]!.copy(heat[3]!);
+      colors[4]!.copy(heat[4]!);
+    }
+    floorMat.color.copy(text);
+    floorMat.opacity = light ? 0.06 : 0.14;
+    floorMat.blending = light ? NormalBlending : AdditiveBlending;
+    floorMat.needsUpdate = true;
+    ringMat.color.copy(token('--line-strong', 0.3));
+    ringMat.opacity = 0.9;
+    hemi.color.setScalar(1);
+    hemi.groundColor.copy(light ? heat[2]! : heat[1]!);
+    hemi.intensity = light ? 1 : 0.75;
+    lights.forEach((lamp) => lamp.color.setScalar(1));
+  };
+  setPalette();
 
   return {
     scene,
@@ -230,6 +308,7 @@ function buildStage(body: BodyAsset): Stage {
     uniforms,
     regions,
     setLevels(levels) {
+      levelsNow = levels;
       // Neighbouring regions blend by the square of their masks, so borders stay soft.
       const sum = new Float32Array(n);
       const strong = new Float32Array(n);
@@ -270,6 +349,7 @@ function buildStage(body: BodyAsset): Stage {
     select(muscle) {
       const a = sel.array as Float32Array;
       a.fill(0);
+      uniforms.uDim.value = muscle ? 1 : 0;
       const mask = muscle && body.masks[muscle];
       if (mask) for (let i = 0; i < mask.index.length; i++) a[mask.index[i]!] = Math.min(1, (mask.value[i]! / 255) * 1.5);
       sel.needsUpdate = true;
@@ -286,6 +366,10 @@ function buildStage(body: BodyAsset): Stage {
         }
       }
       weak.needsUpdate = true;
+    },
+    setPalette() {
+      setPalette();
+      this.setLevels(levelsNow);
     },
     dispose() {
       geometry.dispose();
@@ -396,6 +480,12 @@ export async function createMuscleView(host: HTMLElement, hooks: MuscleViewHooks
   const observer = new ResizeObserver(size);
   observer.observe(host);
   size();
+  // The theme can change while the page is open: the figure follows.
+  const theme = new MutationObserver(() => {
+    stage.setPalette();
+    dirty = true;
+  });
+  theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   const loop = (now: number) => {
     frame = requestAnimationFrame(loop);
@@ -479,6 +569,7 @@ export async function createMuscleView(host: HTMLElement, hooks: MuscleViewHooks
     dispose() {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      theme.disconnect();
       stage.dispose();
       environment.dispose();
       renderer.dispose();

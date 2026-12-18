@@ -1,0 +1,183 @@
+/* "Weg zur 100": a framed picture, the record as a big thin number, the stations as a timeline. */
+
+.page.wg {
+  gap: 26px;
+  padding-left: calc(var(--safe-left) + 22px);
+  padding-right: calc(var(--safe-right) + 22px);
+}
+
+.page.wg .page-head h1 {
+  font-size: 30px;
+}
+
+/* The frame works without the painting: raised surface and hairline, the ink mountain inside. The painting covers it. */
+.wg-frame {
+  --rg-bg: var(--raised);
+  position: relative;
+  padding: 14px 10px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--raised);
+  overflow: hidden;
+}
+.wg-paint {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.wg-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.wg-record {
+  display: flex;
+  flex-direction: column;
+}
+.wg-record b {
+  font-size: 88px;
+  font-weight: 200;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+}
+.wg-record span {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.wg-next {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 62%;
+  margin-left: auto;
+  padding-bottom: 2px;
+  text-align: right;
+}
+.wg-next p {
+  font-size: 19px;
+  line-height: 1.25;
+}
+.wg-next span {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.wg-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.wg-section h2 {
+  font-size: 20px;
+}
+
+/* Timeline: dots on a hairline, the walked part in the text colour. */
+.wg-stops li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+}
+.wg-stops li::before,
+.wg-stops li::after {
+  content: '';
+  position: absolute;
+  left: 8.5px;
+  width: 1px;
+  background: var(--line-strong);
+}
+.wg-stops li::before {
+  top: 0;
+  bottom: 50%;
+}
+.wg-stops li::after {
+  top: 50%;
+  bottom: 0;
+}
+.wg-stops li:first-child::before,
+.wg-stops li:last-child::after {
+  display: none;
+}
+.wg-stops li.reached::after,
+.wg-stops li.reached + li.reached::before {
+  background: var(--text);
+}
+.wg-dot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--on-accent);
+}
+.wg-stops li.reached .wg-dot {
+  border-color: var(--text);
+  background: var(--text);
+}
+.wg-stops li.next .wg-dot {
+  border: 2px solid var(--text);
+}
+.wg-stops li.next .wg-dot::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.wg-stop-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 22px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+}
+.wg-stop-name small {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.wg-stops li.far .wg-stop-name {
+  color: var(--muted);
+}
+.wg-stops li.next .wg-stop-name {
+  font-weight: 500;
+}
+.wg-stop-state {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.wg-stops li.next .wg-stop-state {
+  font-weight: 600;
+  color: var(--text);
+}
+.wg-forecast {
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.wg-hint {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.wg-attempt {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

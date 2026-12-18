@@ -57,12 +57,33 @@ export interface DrawFlags {
   depthAngle: number;
   badBody: boolean;
   flash: number;
-  /** Show the depth bar (while counting). */
+  /** Show the elbow angle (while counting). */
   bar: boolean;
+  /** The canvas is mirrored by CSS (front camera): numbers are turned back so they stay readable. */
+  mirrored?: boolean;
 }
 
 const fade = (v: number) => Math.max(0.25, Math.min(1, (v - 0.15) / 0.45));
 
+/**
+ * The two colours of the skeleton, read from the style variables through the canvas element (its text colour and
+ * `--red`) and kept until the theme changes. The camera screens set `--text` to white in both themes.
+ */
+let inkCache: { key: string; ink: string; warn: string } | undefined;
+export function inkColors(canvas: HTMLCanvasElement): { ink: string; warn: string } {
+  const key = `${document.documentElement.dataset.theme ?? ''}`;
+  if (inkCache?.key !== key || !inkCache.ink) {
+    const style = getComputedStyle(canvas);
+    inkCache = { key, ink: style.color, warn: style.getPropertyValue('--red').trim() || style.color };
+  }
+  return inkCache;
+}
+
+/**
+ * Draws the thin white skeleton. All lines use the text colour of the canvas (set in CSS from
+ * the style variables) and differ only in opacity: fully white when the depth that counts is reached, grey before.
+ * Only a hanging or piked body line uses the warning colour.
+ */
 export function drawPose(
   canvas: HTMLCanvasElement,
   video: HTMLVideoElement,
@@ -85,108 +106,72 @@ export function drawPose(
   const ox = (cw - video.videoWidth * scale) / 2;
   const oy = (ch - video.videoHeight * scale) / 2;
 
-  if (points) {
-    const point = (i: number) => {
-      const p = points[i];
-      return p ? { x: p.x * scale + ox, y: p.y * scale + oy, v: p.v } : undefined;
-    };
-    const faced = m?.view === 'front' || m?.view === 'back';
-    const side = m ? LM[m.side] : undefined;
-    const active = new Set<number>(faced ? [11, 12, 13, 14, 15, 16, 0] : side ? Object.values(side) : []);
-    ctx.lineCap = 'round';
-    for (const bone of BONES) {
-      const p = point(bone.a);
-      const q = point(bone.b);
-      if (!p || !q) continue;
-      const near = bone.part === 'body' && active.has(bone.a) && active.has(bone.b);
-      const torso = !faced && near && side && ((bone.a === side.shoulder && bone.b === side.hip) || (bone.a === side.hip && bone.b === side.knee));
-      const alpha = Math.min(fade(p.v), fade(q.v));
-      const color = torso && flags.badBody ? '255,100,112' : near ? '79,207,154' : bone.part === 'body' ? '238,242,247' : '170,205,230';
-      ctx.strokeStyle = `rgba(${color},${near ? alpha : alpha * (bone.part === 'body' ? 0.55 : 0.7)})`;
-      ctx.lineWidth = near ? 5 : bone.part === 'body' ? 3 : 2;
-      ctx.shadowColor = `rgba(${color},${alpha})`;
-      ctx.shadowBlur = near ? 12 : 0;
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.lineTo(q.x, q.y);
-      ctx.stroke();
-    }
-    ctx.shadowBlur = 0;
-    for (const i of DOTS) {
-      const p = point(i);
-      if (!p) continue;
-      const isActive = active.has(i);
-      const alpha = fade(p.v);
-      const face = i <= 8;
-      ctx.fillStyle = `rgba(238,242,247,${alpha})`;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, isActive ? 5.5 : face ? 2.5 : 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      if (p.v < 0.3) {
-        // A joint that is only guessed gets a thin ring, so it is clear which points are reliable.
-        ctx.strokeStyle = `rgba(255,107,61,${alpha})`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-
-    // Elbow gauge: shows how far down the arm is (only when the count follows the real elbow).
-    if (m && m.source === 'arm' && !faced && side) {
-      const elbow = point(side.elbow);
-      if (elbow) {
-        const depth = Math.max(0, Math.min(1, (165 - m.elbow) / (165 - flags.depthAngle)));
-        const reached = m.elbow <= flags.depthAngle;
-        ctx.lineWidth = 6;
-        ctx.strokeStyle = 'rgba(15,19,25,0.55)';
-        ctx.beginPath();
-        ctx.arc(elbow.x, elbow.y, 22, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = reached ? '#4fcf9a' : '#ff6b3d';
-        ctx.beginPath();
-        ctx.arc(elbow.x, elbow.y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * depth);
-        ctx.stroke();
-        if (flags.flash > 0) {
-          ctx.strokeStyle = `rgba(79,207,154,${flags.flash})`;
-          ctx.beginPath();
-          ctx.arc(elbow.x, elbow.y, 22 + (1 - flags.flash) * 46, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-    }
-  }
-
-  // Depth bar at the left edge: the fill grows downwards with the movement, the line marks the depth that counts.
-  if (flags.bar && m) {
-    const top = 165;
-    const bottom = 75;
-    const frac = (angle: number) => Math.max(0, Math.min(1, (top - angle) / (top - bottom)));
-    const barH = Math.min(ch * 0.4, 220);
-    const x = Math.max(10, ox + 10);
-    const y = oy + (ch - 2 * oy) * 0.5 - barH / 2;
-    const reached = m.elbow <= flags.depthAngle;
-    ctx.fillStyle = 'rgba(15,19,25,0.55)';
+  if (!points) return;
+  const point = (i: number) => {
+    const p = points[i];
+    return p ? { x: p.x * scale + ox, y: p.y * scale + oy, v: p.v } : undefined;
+  };
+  const faced = m?.view === 'front' || m?.view === 'back';
+  const side = m ? LM[m.side] : undefined;
+  const active = new Set<number>(faced ? [11, 12, 13, 14, 15, 16, 0] : side ? Object.values(side) : []);
+  const reached = !!m && m.elbow <= flags.depthAngle;
+  const { ink, warn: warnInk } = inkColors(canvas);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const bone of BONES) {
+    const p = point(bone.a);
+    const q = point(bone.b);
+    if (!p || !q) continue;
+    const near = bone.part === 'body' && active.has(bone.a) && active.has(bone.b);
+    const torso = !faced && near && side && ((bone.a === side.shoulder && bone.b === side.hip) || (bone.a === side.hip && bone.b === side.knee));
+    const alpha = Math.min(fade(p.v), fade(q.v));
+    const warn = !!torso && flags.badBody;
+    ctx.strokeStyle = warn ? warnInk : ink;
+    // The counted arm and body line are the strong ones; "reached" makes them fully white, before that they are grey.
+    ctx.globalAlpha = near ? alpha * (reached || !flags.bar ? 1 : 0.6) : alpha * (bone.part === 'body' ? 0.34 : 0.26);
+    ctx.lineWidth = (near ? 2.6 : 1.4) * (1 + flags.flash * 0.7);
     ctx.beginPath();
-    ctx.roundRect(x, y, 12, barH, 6);
-    ctx.fill();
-    ctx.fillStyle = reached ? '#4fcf9a' : '#ff6b3d';
-    ctx.beginPath();
-    ctx.roundRect(x, y, 12, Math.max(6, barH * frac(m.elbow)), 6);
-    ctx.fill();
-    const line = y + barH * frac(flags.depthAngle);
-    ctx.strokeStyle = '#eef2f7';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x - 4, line);
-    ctx.lineTo(x + 16, line);
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(q.x, q.y);
     ctx.stroke();
-    if (flags.flash > 0) {
-      ctx.strokeStyle = `rgba(79,207,154,${flags.flash})`;
-      ctx.lineWidth = 3;
+  }
+  ctx.fillStyle = ink;
+  ctx.strokeStyle = ink;
+  for (const i of DOTS) {
+    const p = point(i);
+    if (!p) continue;
+    const isActive = active.has(i);
+    const alpha = fade(p.v);
+    const face = i <= 8;
+    ctx.globalAlpha = alpha * (isActive ? (reached || !flags.bar ? 1 : 0.7) : 0.5);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, isActive ? 4 : face ? 1.8 : 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    if (p.v < 0.3) {
+      // A joint that is only guessed gets a thin ring, so it is clear which points are reliable.
+      ctx.globalAlpha = alpha * 0.5;
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect(x - 3, y - 3, 18, barH + 6, 8);
+      ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
       ctx.stroke();
     }
   }
+
+  // The elbow angle as a small number beside the joint (only when the count follows the real elbow).
+  if (flags.bar && m && m.source === 'arm' && !faced && side) {
+    const elbow = point(side.elbow);
+    if (elbow) {
+      ctx.save();
+      ctx.translate(elbow.x, elbow.y);
+      if (flags.mirrored) ctx.scale(-1, 1);
+      ctx.globalAlpha = reached ? 1 : 0.7;
+      ctx.fillStyle = ink;
+      ctx.font = '500 13px "Inter Variable", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(`${Math.round(m.elbow)}°`, 10, 20);
+      ctx.restore();
+    }
+  }
+  ctx.globalAlpha = 1;
 }

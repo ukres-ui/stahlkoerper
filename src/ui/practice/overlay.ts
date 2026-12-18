@@ -1,13 +1,18 @@
-/** Skeleton over the camera picture, coloured by the form light so it reads from across the room. */
+/**
+ * Skeleton over the camera picture, thin and white. All lines use the text colour of the canvas
+ * (set in CSS from the style variables); the form light only changes how strong they are:
+ * good is fully white, warn and off are grey, bad switches to the warning colour.
+ */
 import { JOINT_INDEX, type JointName } from '../../domain/exercise-track/body';
 import type { Light } from '../../domain/exercise-track/tracker';
-import type { DrawnPoint } from '../counter/draw';
+import { inkColors, type DrawnPoint } from '../counter/draw';
 
-export const LIGHT_COLOR: Record<Light, string> = {
-  good: '#4fcf9a',
-  warn: '#f4c257',
-  bad: '#ff6470',
-  off: '#c3ccd9',
+/** How strong the skeleton is drawn for each form light. */
+export const LIGHT_STRENGTH: Record<Light, number> = {
+  good: 1,
+  warn: 0.72,
+  bad: 0.9,
+  off: 0.5,
 };
 
 type Bone = [JointName, JointName];
@@ -47,36 +52,30 @@ export function drawSkeleton(
     const p = points[JOINT_INDEX[name]];
     return p && p.v >= 0.2 ? { x: p.x * scale + ox, y: p.y * scale + oy, v: p.v } : undefined;
   };
-  const color = LIGHT_COLOR[light];
-  const unit = Math.max(3, Math.min(cw, ch) * 0.014);
+  const strength = LIGHT_STRENGTH[light];
+  const unit = Math.max(2, Math.min(cw, ch) * 0.007);
   ctx.lineCap = 'round';
+  const { ink, warn } = inkColors(canvas);
+  ctx.strokeStyle = light === 'bad' ? warn : ink;
   for (const [a, b] of BONES) {
     const p = at(a);
     const q = at(b);
     if (!p || !q) continue;
     const far = a.endsWith(near === 'L' ? 'R' : 'L') && b.endsWith(near === 'L' ? 'R' : 'L');
-    ctx.globalAlpha = Math.min(1, Math.min(p.v, q.v) * 1.4) * (far ? 0.45 : 0.95);
-    // A dark edge keeps the line visible on bright floors, then the light colour on top.
-    ctx.strokeStyle = 'rgba(5,7,10,0.55)';
-    ctx.lineWidth = unit * (far ? 1 : 1.5) + 4;
+    ctx.globalAlpha = Math.min(1, Math.min(p.v, q.v) * 1.4) * (far ? 0.3 : strength);
+    ctx.lineWidth = unit * (far ? 0.7 : 1) * (1 + flash * 0.8);
     ctx.beginPath();
     ctx.moveTo(p.x, p.y);
     ctx.lineTo(q.x, q.y);
     ctx.stroke();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = unit * (far ? 1 : 1.5) * (1 + flash * 0.6);
-    ctx.shadowColor = color;
-    ctx.shadowBlur = far ? 0 : 10 + flash * 24;
-    ctx.stroke();
-    ctx.shadowBlur = 0;
   }
+  ctx.fillStyle = ink;
   for (const name of Object.keys(JOINT_INDEX) as JointName[]) {
     const p = at(name);
     if (!p) continue;
-    ctx.globalAlpha = Math.min(1, p.v * 1.4);
-    ctx.fillStyle = '#ffffff';
+    ctx.globalAlpha = Math.min(1, p.v * 1.4) * Math.max(0.5, strength);
     ctx.beginPath();
-    ctx.arc(p.x, p.y, name === 'nose' ? unit * 1.7 : unit * 0.85, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, name === 'nose' ? unit * 1.6 : unit * 1.2, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;

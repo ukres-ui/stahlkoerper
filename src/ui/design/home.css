@@ -1,930 +1,517 @@
-/* Home: game board pieces. Painted pictures carry the big blocks, the keys sink when pressed. */
+/* "Heute" in Version 2 (Tinte): one calm page. Hairlines, thin numerals, grey steps, no colour of its own. */
 
-/* ---------- Buttons of the home page ---------- */
-.home .btn {
-  text-align: center;
-}
-.home .btn:not(.primary, .quiet, .ghost) {
-  background-image: linear-gradient(rgb(255 255 255 / 0.1), transparent 55%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    inset 0 -3px 0 rgb(0 0 0 / 0.28);
-}
-.home .btn.primary {
-  background-image: linear-gradient(180deg, var(--accent-hot), var(--accent) 48%, color-mix(in srgb, var(--accent) 62%, var(--accent-deep)));
-  box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.4),
-    inset 0 -5px 0 rgb(0 0 0 / 0.22);
-}
-.home .btn.primary::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.42) 50%, transparent 60%);
-  transform: translateX(-100%);
-  animation: hm-glint 4.5s 1.2s var(--ease) infinite;
-  pointer-events: none;
-}
-@keyframes hm-glint {
-  0% {
-    transform: translateX(-100%);
-  }
-  22%,
-  100% {
-    transform: translateX(100%);
-  }
+.page.hd {
+  gap: 26px;
+  padding-left: calc(var(--safe-left) + 22px);
+  padding-right: calc(var(--safe-right) + 22px);
 }
 
-/* ---------- Shortcuts ---------- */
-.hm-jumps {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sp-2);
-}
-.hm-jump {
+/* ---------- Head: chapter line in the narrator voice, level sign, streak ---------- */
+.hd-head {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 48px;
+}
+.hd-chapter {
+  flex: 1;
   min-width: 0;
-  min-height: 52px;
-  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2);
-  border-radius: var(--r-chip);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2);
-  color: inherit;
+  min-height: 44px;
+  padding: 6px 0;
   text-align: left;
+  font-size: 17px;
+  line-height: 1.25;
+  color: var(--muted);
+}
+.hd-level {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
   text-decoration: none;
-  font-size: var(--fs-s);
 }
-.hm-jump span {
-  flex: 1;
-  min-width: 0;
-  hyphens: auto;
+.hd-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px 0 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-chip);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
 }
-.hm-jump b {
-  font-family: var(--font-display);
-  font-size: var(--fs-m);
+.hd-streak.lit {
+  color: var(--text);
 }
-.hm-jump:active {
-  transform: scale(0.96);
+.hd-streak.bump {
+  animation: hd-bump 1.1s var(--ease-impact);
+}
+@keyframes hd-bump {
+  30% {
+    transform: scale(1.14);
+  }
+  60% {
+    transform: scale(0.97);
+  }
 }
 
-/* ---------- The two big keys ---------- */
-.hm-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sp-3);
-  padding-bottom: 5px;
+/* Flame at the top of the streak sheet. */
+.hd-sheet-flame {
+  display: flex;
+  justify-content: center;
 }
-.hm-action {
-  --lip: #8e3416;
+
+/* ---------- Hero: today's training ---------- */
+.hd-hero {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 116px;
-  padding: var(--sp-3) var(--sp-2);
+}
+.hd-ridge {
+  --rg-bg: var(--surface);
+  margin-bottom: 22px;
+  padding: 10px 6px 0;
+  border: 1px solid var(--line);
   border-radius: var(--r-panel);
-  border: 1px solid color-mix(in srgb, var(--accent) 75%, transparent);
-  background:
-    radial-gradient(75% 60% at 50% 22%, rgb(255 138 61 / 0.42), transparent 72%),
-    linear-gradient(#37231f, #1e1a1f);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.16),
-    0 5px 0 var(--lip);
-  color: #fff;
-  text-align: center;
-  text-decoration: none;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--fs-l);
-  line-height: 1.1;
-  transition:
-    transform var(--t-quick) var(--ease),
-    box-shadow var(--t-quick) var(--ease);
-}
-.hm-action.record {
-  --lip: #7d5a12;
-  border-color: color-mix(in srgb, var(--gold) 70%, transparent);
-  background:
-    radial-gradient(75% 60% at 50% 22%, rgb(242 193 78 / 0.4), transparent 72%),
-    linear-gradient(#342c1c, #1c1b1e);
-}
-.hm-action:active {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 var(--lip);
-}
-.hm-action .ic3d {
-  filter: drop-shadow(0 5px 6px rgb(0 0 0 / 0.5));
-  transition: transform 220ms var(--ease-impact);
-}
-.hm-action:active .ic3d {
-  transform: scale(1.16) rotate(-5deg);
-}
-
-/* ---------- Daily goals ---------- */
-.hm-goals-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-.hm-ring {
-  position: relative;
-  height: 268px;
-}
-.hm-ring-dial {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(174px, 47vw);
-  aspect-ratio: 1;
-  translate: -50% -50%;
-}
-.hm-ring-dial svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.hm-plate {
-  fill: var(--bg-deep);
-  stroke: var(--line-strong);
-  stroke-width: 1.5;
-}
-.hm-plate-ticks {
-  fill: none;
-  stroke: var(--line-strong);
-  stroke-width: 5;
-  stroke-dasharray: 1 4;
-}
-.hm-plate-core {
-  fill: var(--surface);
-  stroke: var(--line);
-  stroke-width: 2;
-}
-.hm-track,
-.hm-fill {
-  fill: none;
-  stroke: var(--c);
-  stroke-width: 15;
-  stroke-linecap: round;
-}
-.hm-track {
-  opacity: 0.18;
-}
-.hm-track.free {
-  stroke-width: 4;
-  stroke-dasharray: 3 9;
-  opacity: 0.55;
-}
-/* The ring starts when it is on screen (Home.tsx), one arc after the other. */
-.hm-fill {
-  stroke-dasharray: 100 100;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 70%, transparent));
-  transition: stroke-dashoffset 900ms var(--delay) var(--ease);
-}
-@keyframes hm-draw {
-  from {
-    stroke-dashoffset: 100;
-  }
-}
-.hm-tip {
-  fill: #fff;
-  animation: fade-in 300ms calc(var(--delay) + 900ms) both;
-}
-.hm-ring-mid {
-  position: absolute;
-  inset: 22%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  line-height: 1.1;
-}
-.hm-ring-mid b {
-  font-family: var(--font-display);
-  font-size: 3.25rem;
-  line-height: 0.95;
-}
-.hm-ring-mid small {
-  font-size: var(--fs-xl);
-  color: var(--muted);
-}
-.hm-ring-mid > span {
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-.hm-ring.all .hm-ring-mid > span {
-  color: var(--gold);
-  font-weight: 600;
-}
-.hm-ring.all .hm-plate {
-  stroke: var(--gold);
-  stroke-width: 3;
-}
-.hm-ring.all .hm-ring-dial {
-  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--gold) 45%, transparent));
-}
-
-.hm-goal {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  width: 92px;
-  gap: 1px;
-  color: inherit;
-  text-decoration: none;
-  line-height: 1.15;
-}
-.hm-goal.at-push {
-  top: 0;
-  left: 0;
-}
-.hm-goal.at-move {
-  top: 0;
-  right: 0;
-}
-.hm-goal.at-protein {
-  bottom: 0;
-  left: 0;
-}
-.hm-goal.at-water {
-  bottom: 0;
-  right: 0;
-}
-.hm-goal.at-move,
-.hm-goal.at-water {
-  align-items: flex-end;
-  text-align: right;
-}
-.hm-ring.two {
-  height: 200px;
-}
-.hm-ring.two .hm-ring-dial {
-  width: min(170px, 46vw);
-}
-.hm-ring.two .hm-goal {
-  top: 50%;
-  width: 78px;
-  translate: 0 -50%;
-}
-.hm-goal-art {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  margin-bottom: 3px;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent), color-mix(in srgb, var(--c) 8%, transparent));
-  border: 1.5px solid color-mix(in srgb, var(--c) 55%, transparent);
-}
-.hm-goal-art i {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  display: none;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--green);
-  color: #08150f;
-  border: 2px solid var(--surface);
-}
-.hm-goal.met .hm-goal-art i {
-  display: grid;
-}
-/* A goal that was reached since the last look: its picture jumps, a ring leaves it, the tick lands. */
-.hm-goal-art {
-  transition: transform var(--t-quick) var(--ease);
-}
-.hm-goal-art::after,
-.hm-ring-dial::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 2px solid var(--c, var(--gold));
-  opacity: 0;
-  pointer-events: none;
-}
-.hm-goal.fresh .hm-goal-art {
-  animation: hm-cheer 520ms var(--ease-impact);
-}
-.hm-goal.fresh .hm-goal-art::after {
-  animation: ring-out 700ms var(--ease-out) 2;
-}
-.hm-goal.fresh .hm-goal-art i {
-  animation: hm-tick 420ms var(--ease-in);
-}
-.hm-ring.crowned .hm-ring-dial::after {
-  animation: ring-out 900ms var(--ease-out) 2;
-}
-.hm-ring.crowned .hm-ring-mid {
-  animation: hm-cheer 700ms var(--ease-impact);
-}
-@keyframes hm-cheer {
-  40% {
-    transform: scale(1.22);
-  }
-}
-/* The tick is stamped on: it never disappears, it comes down from larger. */
-@keyframes hm-tick {
-  from {
-    transform: scale(2) rotate(-25deg);
-  }
-}
-.hm-goal:active .hm-goal-art {
-  transform: scale(0.9);
-}
-.hm-goal-label {
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-.hm-goal b {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-}
-
-/* ---------- Daily quests: a hand of three cards ---------- */
-.hm-quests-section {
-  scroll-margin-top: var(--sp-5);
-}
-.hm-pips {
-  display: flex;
-  align-self: center;
-  gap: 10px;
-  padding-right: 6px;
-}
-.hm-pips i {
-  width: 12px;
-  height: 12px;
-  rotate: 45deg;
-  border-radius: 2px;
-  border: 2px solid var(--line-strong);
-}
-.hm-pips i.on {
-  background: var(--gold);
-  border-color: var(--gold);
-  box-shadow: 0 0 8px var(--gold);
-}
-.hm-quests {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-2);
-  padding-bottom: 4px;
-}
-.hm-quest {
-  --q: var(--accent);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: var(--sp-3) 6px var(--sp-2);
+  background: var(--surface);
   overflow: hidden;
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--q) 45%, transparent);
-  background: linear-gradient(color-mix(in srgb, var(--q) 24%, var(--surface)), var(--surface) 62%);
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--q) 35%, var(--bg-deep));
-  color: inherit;
-  text-align: center;
-  text-decoration: none;
-  transition: transform var(--t-quick) var(--ease);
 }
-.hm-quest.care {
-  --q: var(--steel);
+.hd-kicker {
+  margin-bottom: 4px;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--muted);
 }
-.hm-quest:active {
-  transform: translateY(3px) scale(0.98);
-}
-.hm-quest.done {
-  --q: var(--gold);
-  border-color: var(--gold);
-}
-.hm-medal {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  flex: none;
-}
-.hm-medal svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.hm-medal-track {
-  fill: var(--bg-deep);
-  stroke: var(--line);
-  stroke-width: 5;
-}
-.hm-medal-fill {
-  fill: none;
-  stroke: var(--q);
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-dasharray: 100 100;
-  transition: stroke-dashoffset 900ms var(--ease);
-  animation: hm-draw 1000ms var(--ease) both;
-}
-.hm-medal .ic3d {
-  position: relative;
-}
-.hm-quest-text {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  min-height: 3.6em;
-  font-size: var(--fs-xs);
+.hd-title {
+  font-size: 34px;
   font-weight: 600;
-  line-height: 1.2;
-  hyphens: auto;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
-.hm-quest-count {
-  font-size: 0.75rem;
+.hd-sub {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.4;
   color: var(--muted);
-  white-space: nowrap;
 }
-.hm-quest-count.ok {
-  color: var(--gold);
-  font-weight: 600;
+.hd-sets {
+  display: flex;
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
-.hm-quest-xp {
-  padding: 1px 10px;
-  border-radius: var(--r-chip);
-  background: color-mix(in srgb, var(--q) 20%, transparent);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--fs-s);
+.hd-sets li {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0;
+  text-align: center;
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  animation: hd-rise 420ms var(--ease-out) both;
 }
-.hm-seal {
-  position: absolute;
-  right: -4px;
-  bottom: -2px;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffe9a8, #e9ae2c 70%);
-  border: 2px solid var(--surface);
-  color: #241800;
-  box-shadow: 0 0 12px rgb(242 193 78 / 0.6);
+.hd-sets li + li {
+  border-left: 1px solid var(--line);
 }
-.hm-quest.wait .hm-seal {
-  opacity: 0;
+.hd-sets.mid li {
+  font-size: 28px;
 }
-.hm-quest.play .hm-seal {
-  animation: hm-stamp 520ms var(--ease-in) both;
+.hd-sets.dense li {
+  font-size: 22px;
 }
-@keyframes hm-stamp {
+.hd-sets sup {
+  margin-left: 1px;
+  font-size: 0.5em;
+  font-weight: 400;
+  vertical-align: top;
+  letter-spacing: 0;
+}
+@keyframes hd-rise {
   from {
     opacity: 0;
-    transform: scale(2.8) rotate(-40deg);
-  }
-  70% {
-    opacity: 1;
-    transform: scale(0.82) rotate(4deg);
-  }
-  to {
-    transform: scale(1);
+    transform: translateY(6px);
   }
 }
-.hm-quest.play {
-  animation: hm-thud 360ms 340ms var(--ease);
+.hd-note {
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
 }
-@keyframes hm-thud {
-  30% {
-    transform: translateY(4px) scale(0.97);
-  }
-  65% {
-    transform: translateY(-3px) scale(1.02);
-  }
+.hd-warn {
+  margin-top: 14px;
+  padding-left: 12px;
+  border-left: 2px solid var(--red);
+  font-size: 14px;
+  line-height: 1.4;
 }
-.hm-quest.play::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 35%, rgb(255 236 170 / 0.5) 50%, transparent 65%);
-  transform: translateX(-100%);
-  animation: hm-sweep 800ms 480ms var(--ease) forwards;
-  pointer-events: none;
-}
-@keyframes hm-sweep {
-  to {
-    transform: translateX(100%);
-  }
-}
-.hm-quests-all {
-  align-self: center;
-  max-width: none;
-  padding: var(--sp-1) var(--sp-4);
-  border-radius: var(--r-chip);
-  border: 1px solid var(--gold);
-  color: var(--gold);
-  font-weight: 600;
-  font-size: var(--fs-s);
-  animation: pop-in var(--t-slow) var(--ease-impact) both;
-}
-
-/* ---------- Weekly challenge: painted banner ---------- */
-.hm-week-goal {
+.hd-actions {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: var(--sp-2);
-  min-height: 196px;
-  padding: var(--sp-4);
-  scroll-margin-top: var(--sp-5);
-  border-radius: var(--r-panel);
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-  background:
-    linear-gradient(rgb(8 11 16 / 0.12), rgb(8 11 16 / 0.35) 45%, rgb(8 11 16 / 0.9)),
-    linear-gradient(90deg, rgb(8 11 16 / 0.78), transparent 75%),
-    var(--art) center / cover,
-    radial-gradient(80% 90% at 85% 20%, rgb(255 138 61 / 0.5), transparent 70%),
-    linear-gradient(135deg, #1b2a44, #3a1d16);
-  color: #fff;
-  text-decoration: none;
-  transition: transform var(--t-quick) var(--ease);
+  gap: 10px;
+  margin-top: 18px;
 }
-.hm-week-goal:active {
-  transform: scale(0.98);
+.hd-done {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-top: 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
 }
-.hm-week-go {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-2);
-  min-height: 48px;
-  border-radius: var(--r-control);
-  background: linear-gradient(180deg, var(--accent-hot), var(--accent));
-  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.22);
-  color: #231006;
-  font-weight: 700;
+.hd-done svg path {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 0;
 }
-.hm-week-goal.done {
-  border-color: var(--gold);
-  box-shadow: 0 0 18px rgb(242 193 78 / 0.3);
+.hd-done.wait svg path {
+  stroke-dashoffset: 20;
 }
-.hm-banner-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  margin-bottom: auto;
+.hd-done.fresh svg path {
+  animation: hd-tick 520ms 200ms var(--ease) both;
 }
-.hm-banner-name {
-  font-weight: 600;
-  font-size: var(--fs-s);
-  color: #ffcf9e;
-}
-.hm-xp-tag {
-  padding: 2px 12px;
-  border-radius: var(--r-chip);
-  background: linear-gradient(#ffd981, #e9ae2c);
-  color: #241800;
-  font-family: var(--font-display);
-  font-weight: 700;
-}
-.hm-week-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--fs-xl);
-  line-height: 1.05;
-  text-shadow: 0 2px 8px rgb(0 0 0 / 0.8);
-}
-.hm-bar-row {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-.hm-bar {
-  position: relative;
-  flex: 1;
-  height: 20px;
-  overflow: hidden;
-  border-radius: var(--r-chip);
-  border: 1px solid rgb(255 255 255 / 0.28);
-  background: rgb(0 0 0 / 0.6);
-}
-.hm-bar i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
-  background:
-    linear-gradient(rgb(255 255 255 / 0.4), transparent 55%),
-    linear-gradient(90deg, #e0501f, #ffb04a);
-  box-shadow: 0 0 12px rgb(255 138 61 / 0.8);
-  animation: hm-grow 900ms var(--ease) both;
-}
-@keyframes hm-grow {
+@keyframes hd-tick {
   from {
-    width: 0;
+    stroke-dashoffset: 20;
   }
-}
-.hm-bar::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--steps) - 2px), rgb(8 11 16 / 0.75) calc(100% / var(--steps) - 2px) calc(100% / var(--steps)));
-}
-.hm-bar-prize {
-  filter: grayscale(0.85) brightness(0.8);
-}
-.hm-week-goal.done .hm-bar-prize {
-  filter: drop-shadow(0 0 10px var(--gold));
-  animation: floaty 2.6s ease-in-out infinite;
-}
-@keyframes floaty {
-  50% {
-    transform: translateY(-4px);
-  }
-}
-.hm-week-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  max-width: none;
-  font-size: var(--fs-s);
-  color: #cdd6e4;
-}
-.hm-week-foot b {
-  color: #fff;
 }
 
-/* ---------- Week strip ---------- */
-.hm-week {
+/* ---------- Daily goals: four rings in four steps of white ---------- */
+.hd-goals {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hd-rings {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 3px;
-  padding: var(--sp-2) 6px;
-  border-radius: var(--r-panel);
-  background: var(--surface);
+  grid-template-columns: 148px minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+}
+.hd-rings-dial {
+  position: relative;
+  width: 148px;
+  height: 148px;
+}
+.hd-rings-dial svg {
+  width: 100%;
+  height: 100%;
+}
+.hd-track {
+  fill: none;
+  stroke: var(--line);
+}
+.hd-track.free {
+  stroke-dasharray: 1 5;
+}
+.hd-fill {
+  fill: none;
+  stroke: var(--text);
+  stroke-linecap: round;
+  opacity: var(--o, 1);
+  transition: stroke-dashoffset 900ms var(--ease);
+}
+.hd-rings-mid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.hd-rings-mid b {
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.hd-rings-mid small {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.hd-rings.crowned .hd-rings-dial {
+  animation: hd-bump 900ms var(--ease-impact);
+}
+.hd-legend {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hd-leg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+.hd-leg-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 1px solid color-mix(in srgb, var(--text) 40%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) calc(var(--o, 1) * 100%), transparent);
+}
+.hd-leg-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+}
+.hd-leg-check {
+  flex: none;
+}
+.hd-leg-val {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hd-leg:active .hd-leg-name {
+  color: var(--text);
+}
+.hd-leg.fresh .hd-leg-dot {
+  animation: hd-pop 700ms var(--ease-impact);
+}
+@keyframes hd-pop {
+  40% {
+    transform: scale(1.8);
+  }
+}
+
+/* The quiet "why these goals" line below the rings. */
+.hd-note-btn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-height: 44px;
+  padding: 4px 0 0;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.hd-note-link {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.hd-hint {
+  padding-top: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.hd-hint a {
+  position: relative;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration-color: var(--line-strong);
+}
+.hd-hint a::after {
+  content: '';
+  position: absolute;
+  inset: -14px -8px;
+}
+.hd-why {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0;
+}
+.hd-why dt {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.hd-why dt b {
+  font-size: var(--fs-l);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+}
+.hd-why dd {
+  margin: 2px 0 0;
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+
+/* ---------- Quiet lines: the journey and the small list ---------- */
+.hd-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.hd-list > * + * {
+  border-top: 1px solid var(--line);
+}
+.hd-row,
+.hd-trip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 0;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  transition: opacity var(--t-quick) var(--ease);
+}
+.hd-row:active,
+.hd-trip:active {
+  opacity: 0.6;
+}
+.hd-trip {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.hd-row-icon,
+.hd-trip > svg:first-child {
+  flex: none;
+}
+.hd-row-main,
+.hd-trip-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hd-row-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.hd-row-sub {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.hd-trip-text {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.hd-row-arrow {
+  flex: none;
+  color: var(--muted);
+}
+.hd-line {
+  display: block;
+  height: 2px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.hd-trip .hd-line {
+  margin-top: 6px;
+}
+.hd-line i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  transition: width var(--t-slow) var(--ease);
+}
+.hd-pips {
+  display: flex;
+  gap: 5px;
+}
+.hd-pips i {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+.hd-pips i.on {
+  border-color: var(--text);
+  background: var(--text);
+}
+.hd-row.fresh .hd-pips i.on {
+  animation: hd-pop 700ms var(--ease-impact);
+}
+
+/* Today's quests in a sheet: a mark, the sentence, how far. */
+.hd-quests {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+.hd-quest {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
   color: inherit;
   text-decoration: none;
 }
-.hm-day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  padding: var(--sp-2) 0;
-  border-radius: var(--r-control);
-  border: 1px solid transparent;
+.hd-quest-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
 }
-.hm-day.current {
+.hd-quest.done .hd-quest-mark {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
-.hm-day-name {
-  font-size: var(--fs-xs);
-  font-weight: 600;
+.hd-quest-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.3;
 }
-.hm-day-type {
-  font-size: 0.7rem;
+.hd-quest.done .hd-quest-text {
   color: var(--muted);
 }
-.hm-day-mark {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  max-width: 100%;
-  border-radius: 50%;
-  background: var(--bg-deep);
-  border: 2px solid var(--line);
-}
-.hm-day.done .hm-day-mark {
-  border-color: var(--green);
-  background: color-mix(in srgb, var(--green) 20%, var(--bg-deep));
-}
-.hm-day-mark i {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  display: grid;
-  place-items: center;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  background: var(--green);
-  color: #08150f;
-}
-.hm-day.today .hm-day-mark {
-  border-color: var(--accent);
-  animation: glow-pulse 2.4s ease-in-out infinite;
-}
-.hm-day.missed .hm-day-mark {
-  border-style: dashed;
-}
-.hm-day.missed .ic3d,
-.hm-day.rest .ic3d {
-  filter: grayscale(1);
-  opacity: 0.45;
-}
-
-/* ---------- Road to 100: painted view and level map ---------- */
-.hm-road {
-  display: block;
-  overflow: hidden;
-  border-radius: var(--r-panel);
-  border: 1px solid color-mix(in srgb, var(--steel) 28%, transparent);
-  background: #101724;
-  color: #fff;
-  text-decoration: none;
-}
-.hm-road-art {
-  display: flex;
-  flex-direction: column;
-  /* The painting keeps its sky for the record and its dark foreground for the next camp. */
-  aspect-ratio: 16 / 9.4;
-  padding: var(--sp-3) var(--sp-4);
-  background:
-    linear-gradient(transparent 58%, rgb(16 23 36 / 0.62) 80%, #101724),
-    radial-gradient(75% 80% at 0% 0%, rgb(8 11 16 / 0.8), transparent 72%),
-    var(--art) center / cover,
-    radial-gradient(60% 75% at 78% 22%, rgb(255 160 70 / 0.65), transparent 70%),
-    linear-gradient(160deg, #1f3252, #4a2418);
-  text-shadow: 0 2px 8px rgb(0 0 0 / 0.8);
-}
-.hm-road-record {
-  font-family: var(--font-display);
-  font-size: 5rem;
-  line-height: 0.9;
-  color: #ffd9a8;
-}
-.hm-road-art > span {
-  font-size: var(--fs-s);
-  color: #dbe3ef;
-}
-.hm-road-art strong {
-  margin-top: auto;
-  font-family: var(--font-display);
-  font-size: var(--fs-l);
-  line-height: 1.1;
-}
-.hm-map {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.hm-hill.far {
-  fill: #182235;
-}
-.hm-hill.near {
-  fill: #131b2a;
-}
-.hm-trail,
-.hm-walked {
-  fill: none;
-  stroke-linecap: round;
-}
-.hm-trail {
-  stroke: #4c5b74;
-  stroke-width: 3;
-  stroke-dasharray: 1 8;
-}
-.hm-walked {
-  stroke: var(--accent);
-  stroke-width: 5;
-  filter: drop-shadow(0 0 4px var(--accent));
-}
-.hm-road.wait .hm-walked,
-.hm-road.wait .hm-you {
-  opacity: 0;
-}
-.hm-road.play .hm-walked {
-  animation: hm-walk 500ms var(--ease) both;
-}
-@keyframes hm-walk {
-  from {
-    stroke-dasharray: 0 100;
-  }
-}
-.hm-start {
-  fill: #6c7c96;
-}
-.hm-camp-dot {
-  fill: #1c2638;
-  stroke: #586884;
-  stroke-width: 2;
-}
-.hm-camp text {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 14px;
-  fill: #b4c1d6;
-}
-.hm-camp.reached .hm-camp-dot {
-  fill: var(--accent);
-  stroke: #ffd29a;
-  filter: drop-shadow(0 0 6px var(--accent));
-}
-.hm-camp.reached text {
-  fill: #1a0f08;
-}
-.hm-camp.next .hm-camp-dot {
-  stroke: var(--accent-hot);
-  stroke-dasharray: 4 3;
-}
-.hm-camp.next text {
-  fill: #fff;
-}
-.hm-camp.top .hm-camp-dot {
-  stroke: #f2c14e;
-  stroke-width: 3;
-}
-.hm-camp.top text {
-  font-size: 16px;
-}
-.hm-camp-pulse {
-  fill: var(--accent);
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: hm-ping 1.8s var(--ease-out) infinite;
-}
-@keyframes hm-ping {
-  from {
-    opacity: 0.7;
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.9);
-  }
-}
-.hm-you path {
-  fill: #fff;
-  stroke: var(--accent);
-  stroke-width: 2.5;
-}
-.hm-you text {
-  font-family: var(--font-display);
-  font-weight: 700;
+.hd-quest-count {
   font-size: 13px;
-  fill: #17100d;
-}
-.hm-you-hop {
-  animation: floaty 2.6s ease-in-out infinite;
-}
-.hm-road.play .hm-you-hop {
-  animation:
-    hm-land 600ms 700ms var(--ease-impact) backwards,
-    floaty 2.6s 1300ms ease-in-out infinite;
-}
-@keyframes hm-land {
-  from {
-    opacity: 0;
-    transform: translateY(-34px);
-  }
+  white-space: nowrap;
+  color: var(--muted);
 }
 
-/* ---------- Streak grown since last time ---------- */
-.streak {
-  position: relative;
-}
-.streak.bump::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  border: 2px solid var(--accent-hot);
-  pointer-events: none;
-  animation: ring-out 800ms var(--ease-out) both;
-}
-.streak.bump .num {
-  animation: hm-roll 480ms 120ms var(--ease-impact) backwards;
-}
-@keyframes hm-roll {
-  from {
-    opacity: 0;
-    transform: translateY(70%);
-  }
-}
-
-/* ---------- The tick of a finished day ---------- */
-.home .done-mark.wait {
-  visibility: hidden;
-}
-.home .done-mark.wait,
-.home .done-mark.wait::after,
-.home .done-mark.calm {
+/* ---------- Less movement ---------- */
+html[data-motion='reduced'] .hd-streak.bump,
+html[data-motion='reduced'] .hd-sets li,
+html[data-motion='reduced'] .hd-done.fresh svg path,
+html[data-motion='reduced'] .hd-leg.fresh .hd-leg-dot,
+html[data-motion='reduced'] .hd-row.fresh .hd-pips i.on,
+html[data-motion='reduced'] .hd-rings.crowned .hd-rings-dial {
   animation: none;
 }
-.home .done-mark.calm::after {
-  display: none;
+html[data-motion='reduced'] .hd-fill,
+html[data-motion='reduced'] .hd-line i {
+  transition: none;
 }
-.home .done-mark.fresh svg path {
-  stroke-dasharray: 20;
-  animation: check-draw 420ms 260ms var(--ease) both;
+@media (prefers-reduced-motion: reduce) {
+  .hd-streak.bump,
+  .hd-sets li,
+  .hd-done.fresh svg path,
+  .hd-leg.fresh .hd-leg-dot,
+  .hd-row.fresh .hd-pips i.on,
+  .hd-rings.crowned .hd-rings-dial {
+    animation: none;
+  }
+  .hd-fill,
+  .hd-line i {
+    transition: none;
+  }
 }

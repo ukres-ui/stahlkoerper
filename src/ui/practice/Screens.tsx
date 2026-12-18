@@ -75,7 +75,7 @@ export function Header({ id, sub, onClose, action }: { id: string; sub?: Compone
   );
 }
 
-/** One chamfered notch per set; done ones are filled, the running one glows. */
+/** One thin dash per set: done ones are grey, the running one is white. */
 export function Pips({ total, done }: { total: number; done: number }) {
   if (total < 2) return null;
   return (
@@ -165,7 +165,7 @@ export function Ready({
           }}
         >
           <i style={{ transform: `scaleX(${1 - left / seconds})` }} aria-hidden="true" />
-          <Icon name={mode === 'pushup' || mode === 'camera' ? 'camera' : 'play'} size={28} />
+          <Icon name={mode === 'pushup' || mode === 'camera' ? 'camera' : 'play'} size={24} />
           <span>{mode === 'pushup' || mode === 'camera' ? text.startCamera : text.startNowShort}</span>
         </button>
         <p class="tiny muted center">{locked ? '' : text.autoStart(Math.ceil(left))}</p>
@@ -258,7 +258,7 @@ export function TapSet({
           >
             <Icon name="minus" size={24} />
           </button>
-          <Button variant="primary" big class="grow" icon="check" onClick={finish}>
+          <Button variant="primary" class="grow" onClick={finish}>
             {text.tapDone}
           </Button>
         </div>
@@ -339,7 +339,7 @@ function TimerRun({ id, seconds, paused, onPause, onDone }: { id: string; second
       </div>
       <div class="fs-actions">
         <div class="row-s">
-          <Button class="grow" icon={paused ? 'play' : 'pause'} onClick={onPause}>
+          <Button variant="ghost" class="grow" icon={paused ? 'play' : 'pause'} onClick={onPause}>
             {paused ? common.resume : common.pause}
           </Button>
           <Button variant="primary" class="grow" icon="check" onClick={() => onDone(Math.round(seconds - left))}>
@@ -433,6 +433,7 @@ export function Rest({
       <div class="fs-actions">
         <div class="row-s">
           <Button
+            variant="ghost"
             class="grow"
             onClick={() => {
               add(15);
@@ -557,14 +558,14 @@ export function Summary({
         )}
       </div>
       <div class="fs-actions">
-        <Button variant="primary" big block icon="check" onClick={onDone}>
+        <Button variant="primary" block onClick={onDone}>
           {common.done}
         </Button>
         <div class="row-s">
-          <Button class="grow" icon="repeat" onClick={onAgain}>
+          <Button variant="ghost" class="grow" icon="repeat" onClick={onAgain}>
             {text.more}
           </Button>
-          <Button class="grow" icon="book" href={href('uebungen')}>
+          <Button variant="ghost" class="grow" icon="book" href={href('uebungen')}>
             {text.school}
           </Button>
         </div>

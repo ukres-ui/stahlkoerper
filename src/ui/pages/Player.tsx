@@ -46,6 +46,7 @@ import { CameraCounter } from '../counter/CameraCounter';
 import { ExerciseCamera, type CameraOutcome } from '../practice/ExerciseCamera';
 import { isPerSide, storedReps } from '../practice/plan';
 import { keep, recall } from '../remember';
+import '../design/player.css';
 
 const FEEL_RPE: Record<Feel, number> = { easy: 3, ok: 6, hard: 9 };
 
@@ -203,11 +204,11 @@ function TimedStep({ step, paused, onDone, onCamera }: { step: WorkoutStep; paus
       </TimerRing>
       <div class="row-s">
         {hasCamera(step.exerciseId) && (
-          <Button icon="camera" onClick={onCamera}>
+          <Button variant="ghost" small icon="camera" onClick={onCamera}>
             {coach.withCamera}
           </Button>
         )}
-        <Button variant="quiet" onClick={() => onDone(Math.round(total - left))}>
+        <Button variant="primary" small onClick={() => onDone(Math.round(total - left))}>
           {common.done}
         </Button>
       </div>
@@ -242,25 +243,23 @@ function RepStep({
   return (
     <>
       {tapping ? (
-        <button type="button" class="tap-area" onPointerDown={tap} aria-label={text.tapCount}>
-          <b key={tapped} class="mega impact">
+        <button type="button" class="pl-tap" onPointerDown={tap} aria-label={text.tapCount}>
+          <b key={tapped} class="zk-bignum display">
             {tapped}
           </b>
-          <span class="muted">{text.target(target)}</span>
+          <span class="zk-caption">{text.target(target)}</span>
         </button>
       ) : (
-        <div class="target">
-          <b class="mega">{target}</b>
-          <span class="muted">{step.amrap ? text.amrap(target) : isPerSide(step.exerciseId) || step.load?.alternate ? dyn.repsPerSide : common.reps}</span>
+        <div class="pl-target">
+          <b class="zk-bignum display">{target}</b>
+          <span class="zk-caption">{step.amrap ? text.amrap(target) : isPerSide(step.exerciseId) || step.load?.alternate ? dyn.repsPerSide : common.reps}</span>
         </div>
       )}
-      {step.tempoDown ? <p class="steel">{text.tempoHint(step.tempoDown)}</p> : null}
-      <div class="stack-s full">
+      {step.tempoDown ? <p class="pl-tempo voice">{text.tempoHint(step.tempoDown)}</p> : null}
+      <div class="pl-actions">
         <Button
           variant="primary"
-          big
           block
-          icon="check"
           onClick={() => {
             setReps(tapping ? tapped : target);
             setEntry(true);
@@ -270,10 +269,10 @@ function RepStep({
         </Button>
         {withCamera(step) && (
           <div class="grid-2">
-            <Button small icon="camera" onClick={onCamera}>
+            <Button variant="ghost" small icon="camera" onClick={onCamera}>
               {text.useCamera}
             </Button>
-            <Button small icon="tap" onClick={() => setTapping(!tapping)}>
+            <Button variant="ghost" small icon="tap" onClick={() => setTapping(!tapping)}>
               {text.tapCount}
             </Button>
           </div>
@@ -281,10 +280,11 @@ function RepStep({
       </div>
       {entry && (
         <Sheet title={text.howMany} onClose={() => setEntry(false)}>
-          <Stepper value={reps} onChange={setReps} label={common.reps} />
+          <div class="pl-entry">
+            <Stepper value={reps} onChange={setReps} label={common.reps} />
+          </div>
           <Button
             variant="primary"
-            big
             block
             onClick={() => {
               setEntry(false);
@@ -321,14 +321,15 @@ function Rest({
   const [total, setTotal] = useState(seconds);
   return (
     <>
-      <h2 class="steel">{text.rest}</h2>
+      <h2 class="pl-rest-title">{text.rest}</h2>
       <TimerRing ratio={left / total} tone="steel" breathe={!paused} label={`${text.rest} ${clock(left)}`}>
         <b class="timer-number">{Math.ceil(left)}</b>
         <span class="muted">{common.seconds}</span>
       </TimerRing>
-      <div class="row-s">
+      <div class="row-s wrap center-row">
         <Button
           small
+          variant="ghost"
           onClick={() => {
             add(15);
             setTotal((t) => t + 15);
@@ -345,7 +346,7 @@ function Rest({
           </Button>
         )}
       </div>
-      <div class="panel next-up">
+      <div class="pl-next">
         <FigureThumb id={next.exerciseId} size={64} />
         <div class="grow">
           <p class="muted tiny">{text.nextUp}</p>
@@ -401,11 +402,11 @@ function Summary({ state }: { state: PlayerState }) {
   };
 
   return (
-    <main class="page enter summary">
-      <div class="center">
-        <Icon name="trophy" size={64} class="accent impact" />
+    <main class="page enter summary pl-summary">
+      <div class="center pl-hero">
+        <Icon name="trophy" size={32} class="muted" />
         <h1>{session?.completed ? text.summary : text.summaryPartly}</h1>
-        {record && <p class="record-line">{text.newRecord(record)}</p>}
+        {record && <p class="pl-record voice">{text.newRecord(record)}</p>}
       </div>
       <div class="grid-2">
         <Stat value={duration(session?.activeSeconds ?? 0)} label={text.duration} />
@@ -441,12 +442,11 @@ function Summary({ state }: { state: PlayerState }) {
         <>
           <section class="stack-s">
             <h3>{dyn.feelTitle}</h3>
-            <div class="dy-feel" role="group" aria-label={dyn.feelTitle}>
+            <div class="pl-feel" role="group" aria-label={dyn.feelTitle}>
               {(['easy', 'ok', 'hard'] as const).map((value) => (
                 <button
                   key={value}
                   type="button"
-                  class={value}
                   aria-pressed={feel === value}
                   onClick={() => {
                     setFeel(value);
@@ -473,14 +473,13 @@ function Summary({ state }: { state: PlayerState }) {
       {state.plan && (
         <section class="stack-s">
           <h3>{text.howHard}</h3>
-          <div class="rpe" role="group" aria-label={text.howHard}>
+          <div class="pl-rpe" role="group" aria-label={text.howHard}>
             {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
               <button
                 key={n}
                 type="button"
                 aria-pressed={rating === n}
                 aria-label={`${n}: ${rpeText[n]}`}
-                style={{ '--h': `${130 - n * 13}` }}
                 onClick={() => {
                   setRating(n);
                   sounds.tap();
@@ -525,7 +524,7 @@ function Summary({ state }: { state: PlayerState }) {
         onInput={(e) => setNote(e.currentTarget.value)}
       />
       <p class="muted small">{text.recovery}</p>
-      <Button variant="primary" big block onClick={() => void done()}>
+      <Button variant="primary" block onClick={() => void done()}>
         {text.finish}
       </Button>
     </main>
@@ -702,11 +701,14 @@ function Runner({ initial }: { initial: PlayerState }) {
 
   if (camera || automatic) {
     if (ALL_PUSHUPS.has(step.exerciseId)) {
+      // "Satz 2 von 4": the position of this set among the sets of the same exercise.
+      const sets = state.steps.filter((s) => s.exerciseId === step.exerciseId && s.phase === step.phase);
       return (
         <CameraCounter
           key={`${state.index}-${round}`}
           exerciseId={step.exerciseId}
           target={step.reps}
+          sub={sets.length > 1 ? coach.setOf(sets.indexOf(step) + 1, sets.length) : undefined}
           workout
           onCancel={dropCamera}
           onFallback={cameraFailed}
@@ -748,24 +750,23 @@ function Runner({ initial }: { initial: PlayerState }) {
   const shown = state.stage === 'rest' && next ? next : step;
 
   return (
-    <main class="fullscreen player">
+    <main class="fullscreen pl-main">
       <header class="page-head">
         <IconButton icon="close" label={common.close} onClick={() => void quit()} />
-        <div class="grow center">
-          <p class="item-title">{state.title}</p>
-          <SpeechChip />
-          <p class="tiny muted">
+        <div class="grow pl-head">
+          <p class="pl-title">{state.title}</p>
+          <p class="pl-sub">
             {step.phase === 'warmup' ? text.warmup : step.phase === 'stretch' ? text.stretch : step.round ? text.round(step.round, step.rounds!) : text.step(state.index + 1, state.steps.length)}
           </p>
         </div>
         <IconButton icon={paused ? 'play' : 'pause'} label={paused ? text.resume : text.pause} pressed={paused} onClick={() => setPaused(!paused)} />
       </header>
-      <div class="player-progress" aria-hidden="true">
+      <div class="pl-progress" aria-hidden="true">
         <i style={{ transform: `scaleX(${progress})` }} />
       </div>
 
       {state.stage === 'ready' ? (
-        <div class="fs-body center-body">
+        <div class="fs-body pl-ready">
           <Countdown
             paused={halted}
             label={`${text.getReady}: ${exerciseName(step.exerciseId)}`}
@@ -777,18 +778,18 @@ function Runner({ initial }: { initial: PlayerState }) {
           </p>
         </div>
       ) : (
-        <div class="fs-body player-body" key={`${state.stage}-${state.index}-${round}`}>
+        <div class="fs-body pl-body" key={`${state.stage}-${state.index}-${round}`}>
           {state.stage === 'work' && (
             <>
-              <div class="player-figure">
+              <div class="pl-figure">
                 {/* A little smaller with a weight card below, so the buttons stay in reach. */}
-                <Figure id={shown.exerciseId} height={step.load ? 150 : 190} playing={!paused} />
+                <Figure id={shown.exerciseId} height={step.load ? 130 : step.seconds ? 150 : 180} playing={!paused} />
               </div>
-              <h2 class="center">
+              <h2 class="center pl-name">
                 {exerciseName(step.exerciseId)}
                 {step.side ? ` (${step.side === 'left' ? text.left : text.right})` : ''}
               </h2>
-              <p class="muted small center cue">{exerciseText[step.exerciseId].cues[round % exerciseText[step.exerciseId].cues.length]}</p>
+              <p class="voice center pl-cue">{exerciseText[step.exerciseId].cues[round % exerciseText[step.exerciseId].cues.length]}</p>
               {step.load && <WeightLine step={step} onChange={(load) => setState({ ...state, steps: state.steps.map((s, i) => (i >= state.index && s.exerciseId === step.exerciseId ? { ...s, load } : s)) })} />}
               {step.seconds ? (
                 <TimedStep step={step} paused={halted} onDone={(seconds) => void complete({ seconds })} onCamera={takeCamera} />
@@ -806,7 +807,7 @@ function Runner({ initial }: { initial: PlayerState }) {
               onRepeat={state.results[state.index] ? () => void repeat() : undefined}
             >
               {state.steps.some((s, i) => i > state.index && s.phase === 'main' && withCamera(s)) && (
-                <div class="full">
+                <div class="pl-actions">
                   <Switch label={practiceText.cameraSwitch} checked={auto} onChange={chooseAuto} />
                 </div>
               )}
@@ -815,7 +816,7 @@ function Runner({ initial }: { initial: PlayerState }) {
         </div>
       )}
 
-      <footer class="fs-actions row between">
+      <footer class="pl-foot">
         <Button small variant="quiet" icon="skip" onClick={() => void goTo(state.index + 1)}>
           {text.skipStep}
         </Button>
@@ -840,6 +841,7 @@ function Runner({ initial }: { initial: PlayerState }) {
         >
           {text.guide}
         </Button>
+        <SpeechChip />
       </footer>
       {guide && (
         <Sheet
@@ -859,7 +861,7 @@ function Runner({ initial }: { initial: PlayerState }) {
             ))}
             {exerciseText[shown.exerciseId].mistakes.map((c) => (
               <li key={c}>
-                <Icon name="close" size={20} class="bad" />
+                <Icon name="close" size={20} class="muted" />
                 {c}
               </li>
             ))}

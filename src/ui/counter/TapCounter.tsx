@@ -1,13 +1,13 @@
 /** Counting by touch: the phone lies under the face and the nose taps the screen. */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { common, counter as text } from '../../i18n/de';
+import { zaehler } from '../../i18n/zaehler.v2.de';
 import { sounds, unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { speak, unlockSpeech } from '../../services/speech';
 import { keepScreenOn } from '../../services/wakelock';
 import { Button, IconButton } from '../components/base';
 import { confirmDialog } from '../components/overlay';
-import { PlateDial } from '../components/PlateDial';
 import { burstAt } from '../fx/sparks';
 import type { CountResult } from './types';
 
@@ -54,22 +54,22 @@ export function TapCounter({ target, onDone, onCancel, onCount }: { target?: num
   return (
     <main class="fullscreen">
       <header class="page-head">
-        <IconButton icon="close" label={common.close} onClick={() => void cancel()} />
+        <IconButton icon="left" label={common.close} onClick={() => void cancel()} />
         <h1>{text.modes.tap}</h1>
       </header>
-      <button type="button" class="fs-body tap-area" onPointerDown={tap} onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && tap(new PointerEvent('pointerdown'))}>
-        <PlateDial value={count} goal={target ?? 100} size={300} marks={!target} label={`${count} ${common.reps}`} pulseKey={count}>
-          <b class="camera-number">{count}</b>
-        </PlateDial>
-        <p class="muted">{text.tapZone}</p>
+      <button type="button" class="fs-body zk-tap" onPointerDown={tap} onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && tap(new PointerEvent('pointerdown'))}>
+        <b key={count} class="zk-bignum display" aria-label={`${count} ${common.reps}`}>
+          {count}
+        </b>
+        <span class="zk-caption">{target ? `${common.reps}${zaehler.goalSuffix(target)}` : common.reps}</span>
+        <span class="voice">{text.tapZone}</span>
       </button>
       <footer class="fs-actions row">
-        <Button variant="quiet" icon="minus" onClick={undo} disabled={!count}>
+        <Button variant="ghost" icon="minus" onClick={undo} disabled={!count}>
           1
         </Button>
         <Button
           variant="primary"
-          big
           class="grow"
           disabled={!count}
           onClick={() => onDone({ source: 'tap', reps: count, repTimes: times.current.map(Math.round) })}

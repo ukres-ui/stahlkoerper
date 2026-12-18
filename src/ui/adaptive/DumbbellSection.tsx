@@ -145,10 +145,10 @@ export function DumbbellSection() {
         />
       ))}
       <div class="grid-2">
-        <Button small icon="plus" onClick={() => save({ ...inv, fixed: [...inv.fixed, { kg: 2, pair: true }] })}>
+        <Button small variant="ghost" icon="plus" onClick={() => save({ ...inv, fixed: [...inv.fixed, { kg: 2, pair: true }] })}>
           {dyn.addFixed}
         </Button>
-        <Button small icon="plus" onClick={() => save({ ...inv, sets: [...inv.sets, { handleKg: 1, handles: 1, plates: [{ kg: 1, count: 2 }] }] })}>
+        <Button small variant="ghost" icon="plus" onClick={() => save({ ...inv, sets: [...inv.sets, { handleKg: 1, handles: 1, plates: [{ kg: 1, count: 2 }] }] })}>
           {dyn.addSet}
         </Button>
       </div>

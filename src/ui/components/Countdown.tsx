@@ -1,4 +1,4 @@
-/** 3, 2, 1, Los with a shock wave behind every number. */
+/** 3, 2, 1, Los: one huge thin number, a hairline ring that widens behind it. */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { player } from '../../i18n/de';
 import { sounds } from '../../services/audio';
@@ -25,8 +25,8 @@ export function Countdown({ from = 3, onDone, label, paused }: { from?: number; 
   }, [value, paused]);
   return (
     <div class="countdown" role="timer" aria-live="assertive">
-      {label && <p class="muted">{label}</p>}
-      <div key={value} class="countdown-number">
+      {label && <p class="countdown-label voice">{label}</p>}
+      <div key={value} class={`countdown-number display${value > 0 ? '' : ' go'}`}>
         <span class="shockwave" aria-hidden="true" />
         {value > 0 ? value : player.go}
       </div>

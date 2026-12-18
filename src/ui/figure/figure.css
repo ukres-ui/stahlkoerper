@@ -84,11 +84,10 @@
   height: 10px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 .figure-dot.idle {
-  background: color-mix(in srgb, var(--steel) 40%, var(--muted));
-  box-shadow: none;
+  background: transparent;
+  border: 1px solid var(--muted);
 }
 
 /* View, speed and play. Every target is at least 44 px. */

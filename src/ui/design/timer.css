@@ -1,0 +1,169 @@
+/* Interval timer, "Tinte": the choice is a list of hairline rows, the running timer is one thin ring and one word. */
+
+.tm-lead {
+  font-size: var(--fs-l);
+  color: var(--muted);
+}
+.tm-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* The shape of a plan as thin bars: work is tall and white, rest is low and grey. */
+.tm-shape {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 100%;
+  height: 28px;
+}
+.tm-shape i {
+  flex-basis: 0;
+  min-width: 1px;
+  height: 52%;
+  background: var(--line-strong);
+}
+.tm-shape i.work {
+  height: 100%;
+  background: var(--text);
+}
+.tm-shape i.rest {
+  height: 30%;
+  background: color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+.tm-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  text-align: left;
+  transition: transform var(--t-quick) var(--ease);
+}
+.tm-card:active {
+  transform: scale(0.98);
+}
+.tm-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+.tm-card-head > .grow {
+  display: flex;
+  flex-direction: column;
+}
+.tm-card-head b {
+  font-size: var(--fs-l);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.tm-card-time {
+  font-size: 1.75rem;
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.tm-disclosure {
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+.tm-saved {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* The running timer. */
+.fullscreen.tm-run {
+  gap: var(--sp-2);
+}
+.tm-title {
+  min-width: 0;
+  text-align: center;
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+.tm-spacer {
+  width: 48px;
+  flex: none;
+}
+.tm-phase {
+  font-size: clamp(2.75rem, 15vw, 4rem);
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  animation: zk-pulse var(--t-base) var(--ease) both;
+}
+.tm-run.rest .tm-phase {
+  color: var(--muted);
+}
+.tm-pips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 340px;
+}
+.tm-pips i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+}
+.tm-pips i.done {
+  background: var(--text);
+  border-color: var(--text);
+}
+.tm-pips i.on {
+  background: color-mix(in srgb, var(--text) 45%, transparent);
+  border-color: var(--text);
+}
+.tm-next {
+  font-size: var(--fs-m);
+  color: var(--muted);
+}
+.tm-progress {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+}
+.tm-progress > i {
+  position: absolute;
+  inset: -2px 0;
+  background: color-mix(in srgb, var(--bg) 68%, transparent);
+  transform-origin: right;
+  transition: transform 220ms linear;
+}
+.page.center > .tm-shape,
+.page.center > .run-path {
+  flex: none;
+}
+.page.center > .run-path {
+  max-width: 440px;
+}
+.page.center > .page-head {
+  align-self: stretch;
+}
+
+/* Done. */
+.tm-done {
+  align-items: center;
+  gap: var(--sp-3);
+}
+.tm-done > .btn.block {
+  max-width: 420px;
+}
+.tm-total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+}

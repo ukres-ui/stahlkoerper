@@ -69,7 +69,7 @@ export function AdjustSheet({ id, choice, onChange, onClose }: { id: string; cho
       <Button variant="quiet" block icon="repeat" onClick={() => onChange({ sets: base.sets, amount: base.amount, rest: base.rest, mode: choice.mode })}>
         {coach.resetDefaults}
       </Button>
-      <Button variant="primary" big block onClick={onClose}>
+      <Button variant="primary" block onClick={onClose}>
         {common.done}
       </Button>
     </Sheet>

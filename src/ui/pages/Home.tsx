@@ -1,11 +1,17 @@
-/** "Heute": one clear next step on top, everything else below (chapter 8.2). */
+/**
+ * "Heute" in Version 2: one calm page. Chapter line and streak on top, today's training as the hero, four rings for the
+ * daily goals, the journey in one line, a few quiet rows and the saying of the day at the bottom.
+ * Everything else lives in Training, Arena and Du; nothing was dropped, only moved or made smaller.
+ */
 import { FEATURES } from '../../features';
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
 import { account as accountSignal } from '../../data/account';
+import { arenaCampaign, arenaRank, arenaStanding } from '../../data/arena';
 import { celebrations } from '../../app/state';
 import { addCheckin, addSet, clearDraft, getDraft, getMeta, setMeta } from '../../data/repo';
+import { bossById } from '../../domain/arena/bosses';
 import { weekReport } from '../../domain/derived';
 import { targetFor } from '../../domain/quests';
 import { rankIndex } from '../../domain/level';
@@ -14,8 +20,9 @@ import { estimateMinutes, type Workout } from '../../domain/workouts';
 import { sumEntries } from '../../domain/nutrition';
 import { addDays, diffDays, weekday } from '../../domain/dates';
 import { sum } from '../../domain/util';
+import { tripProgress, type TripGroup } from '../../domain/journey';
 import { buildAny } from '../adaptive/plan';
-import { dyn } from '../../i18n/dynamic.de';
+import { dyn, focusName } from '../../i18n/dynamic.de';
 import { LEARN_RUN_SESSIONS } from '../../domain/intervals';
 import type { DayPlanType } from '../../domain/types';
 import type { ChallengeId, Quest, QuestId } from '../../domain/quests';
@@ -32,45 +39,54 @@ import {
   ranks,
   report,
   rules,
-  settings,
 } from '../../i18n/de';
 import { GAME } from '../../domain/gamification.config';
-import { MAX_SHIELDS_HELD, equippedId } from '../../domain/shop';
 import { shop as shopText } from '../../i18n/shop.de';
-import { longDay, num, WEEKDAYS_SHORT } from '../../i18n/format';
+import { muscleName } from '../../i18n/exercises.de';
+import { muscleText } from '../../i18n/muscles.de';
+import { heute } from '../../i18n/heute.v2.de';
+import { longDay, num } from '../../i18n/format';
 import { href } from '../../app/router';
 import { sounds, unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { isIos, isStandalone } from '../../services/share';
 import { unlockSpeech } from '../../services/speech';
-import { Button, CountUp, IconButton, Meter, Section } from '../components/base';
+import { Button, CountUp, IconButton, Meter } from '../components/base';
 import { Sheet, toast } from '../components/overlay';
-import { Logo } from '../components/Logo';
 import { GoalNotes } from '../components/GoalNotes';
 import { ReportSheet } from '../components/ReportSheet';
 import { ReportBanners } from '../components/ReportBanner';
-import { HomeFunken } from '../components/HomeFunken';
-import { Art, Icon } from '../design/icons';
+import { DailyQuote } from '../components/DailyQuote';
+import { Ridge, STATIONS } from '../components/Ridge';
+import { Icon, type IconName } from '../design/icons';
 import { burstAt } from '../fx/sparks';
 import { confetti } from '../fx/confetti';
 import { lastShown, useSeen } from '../fx/seen';
-import { ArenaEntry } from '../arena/ArenaEntry';
 import { AlarmCard } from '../alarm/AlarmCard';
 import { ChestLine } from '../loot/ChestLine';
 import { recall } from '../remember';
 import { CameraPermit } from '../components/CameraPermit';
-import { MuscleCard } from '../muscles/MuscleCard';
+import { MAPPED, muscleLoad } from '../muscles/load';
+import { weakSpots } from '../muscles/weak';
+import { far } from '../cardio/trip-stops';
+import { trips } from '../cardio/trip-store';
 import '../design/home.css';
 
-/** The streak glows like heated steel: hotter from a week on, white hot from a month on. */
-const streakHeat = (days: number) => (days >= 30 ? ' white-hot' : days >= 7 ? ' hot' : '');
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function Header() {
+/** The line in the narrator voice: the chapter of the arena story once it has begun, otherwise the day. */
+function chapterLine(): string {
+  const rows = arenaCampaign.value;
+  const begun = rows.some((s) => s.status === 'cleared' || s.attempts > 0);
+  const next = rows.find((s) => s.status === 'open')?.stage;
+  const boss = next ? bossById(`boss${next.chapter}`) : undefined;
+  return begun && next && boss ? heute.chapter(next.chapter, boss.name) : longDay(derived.value.today);
+}
+
+function Head() {
   const d = derived.value;
-  const p = profile.value;
   const [info, setInfo] = useState(false);
   const taps = useRef<number[]>([]);
-  const hour = new Date().getHours();
   // The chip hops when the streak is higher than last time it was shown, also after coming back from a training.
   const chip = useRef<HTMLButtonElement>(null);
   const [bump, setBump] = useState(false);
@@ -108,9 +124,8 @@ function Header() {
       setBump(false);
     };
   }, [d.streak.current, covered]);
-  const titleId = equippedId(p.shop, 'title');
-  const title = titleId === 'default' ? undefined : shopText.items[titleId]?.name;
 
+  // Seven quick taps on the chapter line: the old forge joke.
   const egg = () => {
     const now = performance.now();
     taps.current = [...taps.current.filter((t) => now - t < 3000), now];
@@ -125,72 +140,54 @@ function Header() {
     }
   };
 
+  const rank = ranks[rankIndex(d.level.level)]!;
   return (
-    <header class="home-head">
-      <button type="button" class="logo-button" onClick={egg} aria-label="Stahlkörper">
-        <Logo size={38} />
+    <header class="hd-head">
+      <button type="button" class="hd-chapter voice" onClick={egg}>
+        {chapterLine()}
       </button>
-      <div class="grow">
-        <h1 class="greeting">{text.greeting(p.name, hour)}</h1>
-        <p class="muted small">
-          {longDay(d.today)}
-          {title && <span class="title-chip">{title}</span>}
-        </p>
-      </div>
-      <button type="button" ref={chip} class={`streak${d.streak.current > 0 ? ' lit' : ''}${streakHeat(d.streak.current)}${bump ? ' bump' : ''}`} onClick={() => setInfo(true)} aria-label={`${text.streakLabel}: ${text.streak(d.streak.current)}`}>
-        <Icon name="flame" size={22} filled={d.streak.current > 0} class={d.streak.current > 0 ? 'flame' : ''} />
+      <a class="hd-level" href={href('du')} aria-label={heute.levelLabel(d.level.level, rank)}>
+        {heute.level(d.level.level)}
+      </a>
+      <button type="button" ref={chip} class={`hd-streak${d.streak.current > 0 ? ' lit' : ''}${bump ? ' bump' : ''}`} onClick={() => setInfo(true)} aria-label={`${text.streakLabel}: ${text.streak(d.streak.current)}`}>
+        <Icon name="flame" size={20} filled={d.streak.current > 0} />
         <span class="num">{d.streak.current}</span>
       </button>
-      <IconButton icon="settings" label={settings.title} href={href('einstellungen')} />
       {info && (
         <Sheet title={text.streakLabel} onClose={() => setInfo(false)}>
-          <div class="center">
-            <Icon name="flame" size={72} filled class="accent flame" />
+          <div class="hd-sheet-flame">
+            <Icon name="flame" size={64} filled />
           </div>
-          <p class="lead center">{d.streak.todayOpen
-              ? text.streakOpen(d.streak.current)
-              : d.stats.activeDays.has(d.today)
-                ? text.streakDone(d.streak.current)
-                : text.streakRest(d.streak.current)}</p>
+          <p class="lead center">
+            {d.streak.todayOpen ? text.streakOpen(d.streak.current) : d.stats.activeDays.has(d.today) ? text.streakDone(d.streak.current) : text.streakRest(d.streak.current)}
+          </p>
           <p class="muted">{text.streakInfo(d.streak.current, d.streak.longest, d.streak.shields)}</p>
           <p class="small">
-            <strong class="accent">{shopText.tiers[d.funken.tier.id]}</strong>, {shopText.mult(d.funken.tier.mult)}.{' '}
+            <strong>{shopText.tiers[d.funken.tier.id]}</strong>, {shopText.mult(d.funken.tier.mult)}.{' '}
             {d.funken.next ? shopText.nextTier(shopText.tiers[d.funken.next.id], d.funken.next.from - d.streak.current) : shopText.topTier}
           </p>
           <p class="small muted">
             {shopText.weekTitle}: {shopText.weeks(d.weekStreak.current)}. {shopText.weekNow(d.weekStreak.thisWeek, d.weekStreak.target)}
           </p>
           <div class="row">
-            {Array.from({ length: MAX_SHIELDS_HELD }, (_, i) => (
-              <Icon key={i} name="shield" size={34} class={i < d.streak.shields ? 'steel' : 'muted'} filled={i < d.streak.shields} />
+            {Array.from({ length: 3 }, (_, i) => (
+              <Icon key={i} name="shield" size={34} class={i < d.streak.shields ? '' : 'muted'} filled={i < d.streak.shields} />
             ))}
+          </div>
+          <div class="stack-s">
+            <p class="small">{text.level(d.level.level, rank)}</p>
+            <Meter value={d.level.intoLevel} max={d.level.neededForLevel} label={text.xpToNext(d.level.toNext)} />
+            <p class="small muted">{text.xpToNext(d.level.toNext)}</p>
           </div>
           <Button href={href('schmiede')} icon="bolt" block onClick={() => setInfo(false)}>
             {shopText.title}
           </Button>
-          <Button href={href('spielregeln')} variant="ghost" block>
+          <Button href={href('spielregeln')} variant="ghost" block onClick={() => setInfo(false)}>
             {rules.title}
           </Button>
         </Sheet>
       )}
     </header>
-  );
-}
-
-function FunkenBar() {
-  return <HomeFunken />;
-}
-
-function LevelBar() {
-  const { level } = derived.value;
-  return (
-    <a class="levelbar" href={href('fortschritt', { tab: 'badges' })}>
-      <div class="row between">
-        <strong>{text.level(level.level, ranks[rankIndex(level.level)]!)}</strong>
-        <span class="muted small">{text.xpToNext(level.toNext)}</span>
-      </div>
-      <Meter value={level.intoLevel} max={level.neededForLevel} tone="accent" shine label={text.xpToNext(level.toNext)} />
-    </a>
   );
 }
 
@@ -342,23 +339,26 @@ function todayDone(type: DayPlanType): boolean {
   }
 }
 
-/** Each kind of day has its own painted picture. */
-function heroArt() {
-  const { type, vacation } = derived.value.todayPlan;
-  const art: Record<string, string> = { push: 'hero-push', core: 'hero-core', run: 'hero-run', body: 'hero-full', hiit: 'hero-hiit', mobility: 'hero-mob' };
-  return (!vacation && art[type]) || 'hero-rest';
+/** "Training 3 von 5": where today stands among the training days of this week. */
+function trainingNumber(): string | undefined {
+  const d = derived.value;
+  const planned = d.week.filter((day) => day.type !== 'rest' && day.type !== 'mobility' && !day.vacation);
+  const index = planned.findIndex((day) => day.day === d.today);
+  return index >= 0 ? heute.trainingOf(index + 1, planned.length) : undefined;
 }
 
-function Hero({ title, kicker, children, actions }: { title: string; kicker: string; children?: ComponentChildren; actions?: ComponentChildren }) {
+function Hero({ kicker, title, sub, children, actions }: { kicker?: string; title: string; sub?: string; children?: ComponentChildren; actions?: ComponentChildren }) {
+  const record = derived.value.stats.record;
   return (
-    <section class="hero forged with-art">
-      <div class="hero-art" aria-hidden="true" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}art/${heroArt()}.webp)` }} />
-      <div class="hero-body">
-        <p class="hero-kicker">{kicker}</p>
-        <h2 class="hero-title">{title}</h2>
-        {children}
-        <div class="stack-s">{actions}</div>
+    <section class="hd-hero">
+      <div class="hd-ridge">
+        <Ridge record={record} variant="small" />
       </div>
+      {kicker && <p class="hd-kicker voice">{kicker}</p>}
+      <h1 class="hd-title">{title}</h1>
+      {sub && <p class="hd-sub">{sub}</p>}
+      {children}
+      {actions && <div class="hd-actions">{actions}</div>}
     </section>
   );
 }
@@ -383,8 +383,8 @@ function DoneMark({ day }: { day: string }) {
     return () => clearTimeout(timer);
   }, [seen, covered, day]);
   return (
-    <div ref={ref} class={`done-mark ${look}`}>
-      <Icon name="check" size={54} />
+    <div ref={ref} class={`hd-done ${look}`}>
+      <Icon name="check" size={40} />
     </div>
   );
 }
@@ -397,12 +397,12 @@ function TodayHero() {
   const type = d.todayPlan.type;
   const done = todayDone(type);
   const name = dayType[type].name;
+  const number = trainingNumber();
+  const kicker = number ?? text.today;
 
   if (d.todayPlan.vacation) {
     return (
-      <Hero kicker={text.today} title={dayType.rest.name} actions={<Button href={href('plan')}>{text.openPlan}</Button>}>
-        <p>{text.vacation}</p>
-      </Hero>
+      <Hero kicker={text.today} title={dayType.rest.name} sub={text.vacation} actions={<Button href={href('plan')} variant="ghost" block>{text.openPlan}</Button>} />
     );
   }
 
@@ -411,6 +411,7 @@ function TodayHero() {
       <Hero
         kicker={name}
         title={type === 'rest' ? text.restCheckedIn : text.doneToday}
+        sub={text.streakDone(d.streak.current)}
         actions={
           <Button href={href('training')} variant="ghost" block>
             {text.trainAgain}
@@ -418,7 +419,6 @@ function TodayHero() {
         }
       >
         <DoneMark day={d.today} />
-        <p>{text.streakDone(d.streak.current)}</p>
       </Hero>
     );
   }
@@ -428,11 +428,11 @@ function TodayHero() {
       <Hero
         kicker={text.today}
         title={text.restTitle}
+        sub={text.restText}
         actions={
           <>
             <Button
               variant="primary"
-              big
               block
               icon="moon"
               onClick={() => {
@@ -443,14 +443,16 @@ function TodayHero() {
               {text.restCheckin}
             </Button>
             <div class="grid-2">
-              <Button href={href('player', { w: 'mobility' })}>{text.mobility}</Button>
-              <Button href={href('lauf', { kind: 'walk' })}>{text.walk}</Button>
+              <Button href={href('player', { w: 'mobility' })} variant="ghost">
+                {text.mobility}
+              </Button>
+              <Button href={href('lauf', { kind: 'walk' })} variant="ghost">
+                {text.walk}
+              </Button>
             </div>
           </>
         }
-      >
-        <p>{text.restText}</p>
-      </Hero>
+      />
     );
   }
 
@@ -458,18 +460,16 @@ function TodayHero() {
     const session = Math.min(LEARN_RUN_SESSIONS, plan.runSessionsDone + 1);
     return (
       <Hero
-        kicker={text.today}
+        kicker={kicker}
         title={name}
+        sub={dayType.run.about}
         actions={
-          <>
-            <Button variant="primary" big block icon="play" href={href('ausdauer')}>
-              {common.start}
-            </Button>
-          </>
+          <Button variant="primary" block icon="play" href={href('ausdauer')}>
+            {heute.start}
+          </Button>
         }
       >
-        <p>{dayType.run.about}</p>
-        <p class="muted small">
+        <p class="hd-note voice">
           {cardioText.learn}: {cardioText.learnSub(plan.runWeek, session)}
         </p>
       </Hero>
@@ -478,8 +478,16 @@ function TodayHero() {
 
   if (type === 'push' && d.push.blocked) {
     return (
-      <Hero kicker={text.today} title={name} actions={<Button href={href('player', { w: 'core' })}>{dayType.core.name}</Button>}>
-        <p class="warn">{text.joint}</p>
+      <Hero
+        kicker={text.today}
+        title={name}
+        actions={
+          <Button href={href('player', { w: 'core' })} variant="ghost" block>
+            {dayType.core.name}
+          </Button>
+        }
+      >
+        <p class="hd-warn">{text.joint}</p>
       </Hero>
     );
   }
@@ -489,58 +497,48 @@ function TodayHero() {
 
   if (type === 'push') {
     const test = d.push.kind === 'test';
+    const count = d.push.targets.length;
     return (
       <Hero
-        kicker={`${name}, ${phaseName[d.push.phase]}`}
+        kicker={number ? `${phaseName[d.push.phase]} · ${number}` : `${name}, ${phaseName[d.push.phase]}`}
         title={pushKind[d.push.kind].name}
+        sub={test ? pushKind.test.about : heute.setsLine(count, d.push.estMinutes)}
         actions={
-          <>
-            <Button variant="primary" big block icon="play" href={href('player', { w: test ? 'test' : 'push' })}>
-              {test ? text.startTest : text.startTraining}
-            </Button>
-          </>
+          <Button variant="primary" block icon="play" href={href('player', { w: test ? 'test' : 'push' })}>
+            {test ? heute.startTest : heute.start}
+          </Button>
         }
       >
-        {test ? (
-          <p>{pushKind.test.about}</p>
-        ) : (
-          <>
-            <ol class="set-chips" aria-label={text.sets(d.push.targets.length)}>
-              {d.push.targets.map((t, i) => (
-                <li key={i} style={{ animationDelay: `${i * 40}ms` }}>
-                  {t}
-                  {d.push.amrapLast && i === d.push.targets.length - 1 ? '+' : ''}
-                </li>
-              ))}
-            </ol>
-            <p class="muted small">
-              {text.totalReps(d.push.total)}, {text.minutes(d.push.estMinutes)}. {planReason[d.push.reason]}
-            </p>
-          </>
+        {!test && (
+          <ol class={`hd-sets${count > 6 ? ' dense' : count > 4 ? ' mid' : ''}`} aria-label={text.sets(count)}>
+            {d.push.targets.map((t, i) => (
+              <li key={i} style={{ animationDelay: `${i * 40}ms` }}>
+                <span class="num">{t}</span>
+                {d.push.amrapLast && i === count - 1 && <sup>+</sup>}
+              </li>
+            ))}
+          </ol>
         )}
-        {d.push.tooSoon && <p class="warn small">{text.tooSoon}</p>}
+        {!test && <p class="hd-note voice">{planReason[d.push.reason]}</p>}
+        {d.push.tooSoon && <p class="hd-warn">{text.tooSoon}</p>}
       </Hero>
     );
   }
 
+  const harder = built?.targets?.some((t) => t.change === 'up');
   return (
     <Hero
-      kicker={text.today}
+      kicker={kicker}
       title={type === 'core' && built ? built.title : name}
+      sub={built ? `${dayType[type].about} · ${heute.minutesLine(minutesOf(built.workout))}` : dayType[type].about}
       actions={
-        <Button variant="primary" big block icon="play" href={href('player', { w: type })}>
-          {text.startTraining}
+        <Button variant="primary" block icon="play" href={href('player', { w: type })}>
+          {heute.start}
         </Button>
       }
     >
-      <p>{dayType[type].about}</p>
-      {built && (
-        <p class="muted small">
-          {text.minutes(minutesOf(built.workout))}
-          {built.targets?.some((t) => t.change === 'up') && <span class="accent">. {dyn.harder}</span>}
-        </p>
-      )}
-      {d.needsRest && <p class="warn small">{text.needsRest}</p>}
+      {harder && <p class="hd-note voice">{dyn.harder}</p>}
+      {d.needsRest && <p class="hd-warn">{text.needsRest}</p>}
     </Hero>
   );
 }
@@ -554,26 +552,15 @@ interface Goal {
   count?: number;
   digits?: number;
   unit: string;
-  color: string;
-  art: string;
   to: string;
   /** No target today (rest from push-ups): shown, but not counted. */
   free?: boolean;
 }
 
-/** Arc of a circle around (100, 100); 0 degrees is 12 o'clock, clockwise. */
-function arc(from: number, to: number, r: number) {
-  const at = (deg: number) => {
-    const a = ((deg - 90) * Math.PI) / 180;
-    return `${(100 + r * Math.cos(a)).toFixed(2)} ${(100 + r * Math.sin(a)).toFixed(2)}`;
-  };
-  return `M${at(from)} A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${at(to)}`;
-}
+/** Four white steps for the four rings, from the outside in. */
+const STEPS = [1, 0.7, 0.45, 0.25];
 
-/** Where each goal sits on the ring: next to its corner. */
-const ARCS: Record<Goal['key'], [number, number]> = { push: [270, 360], move: [0, 90], water: [90, 180], protein: [180, 270] };
-
-/** Once per day and goal: a small party when the ring shows a goal as reached for the first time. */
+/** Once per day and goal: a small party when the rings show a goal as reached for the first time. */
 function useGoalMoment(ring: RefObject<HTMLDivElement>, seen: boolean, day: string, met: string[], all: boolean) {
   const [fresh, setFresh] = useState<string[]>([]);
   const [crowned, setCrowned] = useState(false);
@@ -588,7 +575,7 @@ function useGoalMoment(ring: RefObject<HTMLDivElement>, seen: boolean, day: stri
       const news = names.split(',').filter((k) => !before.includes(k));
       const crown = all && !before.includes('all');
       if (gone || (!news.length && !crown)) return;
-      // First the ring fills, then the news light up.
+      // First the rings fill, then the news light up.
       timer = window.setTimeout(() => {
         void setMeta(store, [...before, ...news, ...(crown ? ['all'] : [])]);
         setFresh(news);
@@ -596,7 +583,7 @@ function useGoalMoment(ring: RefObject<HTMLDivElement>, seen: boolean, day: stri
         sounds.success();
         haptics.success();
         for (const name of news) {
-          const box = ring.current?.querySelector(`.at-${name} .hm-goal-art`)?.getBoundingClientRect();
+          const box = ring.current?.querySelector(`.at-${name} .hd-leg-dot`)?.getBoundingClientRect();
           if (box) burstAt(box.left + box.width / 2, box.top + box.height / 2, 14);
         }
         if (crown) confetti({ count: 70, origin: 'center', durationMs: 1800 });
@@ -610,13 +597,12 @@ function useGoalMoment(ring: RefObject<HTMLDivElement>, seen: boolean, day: stri
   return { fresh, crowned };
 }
 
-function GoalRing({ goals, day }: { goals: Goal[]; day: string }) {
+function GoalRings({ goals, day }: { goals: Goal[]; day: string }) {
   const counted = goals.filter((g) => !g.free);
   const met = counted.filter((g) => g.value >= g.max).map((g) => g.key);
   const reached = met.length;
   const all = counted.length > 0 && reached === counted.length;
-  const two = goals.length === 2;
-  // The ring lies below the fold: it fills when it comes into view, starting from what was seen last.
+  // Rings lie below the first screen part: they fill when they come into view, starting from what was seen last.
   const [ref, seen] = useSeen<HTMLDivElement>(0.6);
   const memory = (name: string) => `ring-${day}-${name}`;
   const shown = (name: string, value: number) => (seen ? value : (lastShown.get(memory(name)) ?? 0));
@@ -624,60 +610,59 @@ function GoalRing({ goals, day }: { goals: Goal[]; day: string }) {
   useEffect(() => {
     if (seen) for (const g of goals) lastShown.set(memory(g.key), g.value);
   });
+  // Two rings get more room each than four.
+  const wide = goals.length <= 2;
+  const radii = wide ? [64, 44] : [68, 54, 40, 26];
+  const stroke = wide ? 12 : 9;
   return (
-    <div ref={ref} class={`hm-ring${two ? ' two' : ''}${all ? ' all' : ''}${crowned ? ' crowned' : ''}`}>
-      <div class="hm-ring-dial">
-        <svg viewBox="0 0 200 200" aria-hidden="true">
-          <circle cx="100" cy="100" r="98" class="hm-plate" />
-          <circle cx="100" cy="100" r="70" class="hm-plate-ticks" pathLength="240" />
-          <circle cx="100" cy="100" r="62" class="hm-plate-core" />
+    <div ref={ref} class={`hd-rings${all ? ' all' : ''}${crowned ? ' crowned' : ''}`}>
+      <div class="hd-rings-dial">
+        <svg viewBox="0 0 160 160" aria-hidden="true">
           {goals.map((g, i) => {
-            const [a0, a1] = two ? (g.key === 'push' ? [180, 360] : [0, 180]) : ARCS[g.key];
             const ratio = g.max > 0 ? Math.min(1, shown(g.key, g.value) / g.max) : 0;
-            const d = arc(a0! + 7, a1! - 7, 84);
-            const tip = ((a0! + 7 + (a1! - a0! - 14) * ratio - 90) * Math.PI) / 180;
             return (
-              <g key={g.key} style={{ '--c': g.color, '--delay': `${i * 130}ms` }}>
-                <path d={d} class={`hm-track${g.free ? ' free' : ''}`} />
-                <path d={d} class="hm-fill" pathLength="100" stroke-dashoffset={100 * (1 - ratio)} visibility={ratio > 0 ? undefined : 'hidden'} />
-                {/* Keyed by the fill, so the dot waits for the arc again after every change. */}
-                {ratio > 0 && ratio < 1 && <circle key={ratio} class="hm-tip" cx={100 + 84 * Math.cos(tip)} cy={100 + 84 * Math.sin(tip)} r="3.2" />}
+              <g key={g.key} style={{ '--o': STEPS[i] }}>
+                <circle cx="80" cy="80" r={radii[i]} class={`hd-track${g.free ? ' free' : ''}`} stroke-width={stroke} />
+                <circle
+                  cx="80"
+                  cy="80"
+                  r={radii[i]}
+                  class="hd-fill"
+                  stroke-width={stroke}
+                  pathLength="100"
+                  stroke-dasharray="100"
+                  stroke-dashoffset={100 * (1 - ratio)}
+                  visibility={ratio > 0 ? undefined : 'hidden'}
+                  transform="rotate(-90 80 80)"
+                />
               </g>
             );
           })}
         </svg>
-        <div class="hm-ring-mid">
+        <div class="hd-rings-mid">
           {all ? (
-            <>
-              <Art name="trophy" size={50} />
-              <span>{text.goalsAll}</span>
-            </>
+            <Icon name="check" size={wide ? 34 : 24} />
           ) : (
-            <>
-              <b class="num">
-                <CountUp value={shown('reached', reached)} remember={memory('reached')} />
-                <small>/{counted.length}</small>
-              </b>
-              <span>{text.goalsDone}</span>
-            </>
+            <b class="num">
+              <CountUp value={shown('reached', reached)} remember={memory('reached')} />
+              <small>/{counted.length}</small>
+            </b>
           )}
         </div>
       </div>
-      {goals.map((g) => (
-        <a key={g.key} class={`hm-goal at-${g.key}${!g.free && g.value >= g.max ? ' met' : ''}${fresh.includes(g.key) ? ' fresh' : ''}`} href={g.to} style={{ '--c': g.color }}>
-          <span class="hm-goal-art">
-            <Art name={g.art} size={34} />
-            <i>
-              <Icon name="check" size={12} />
-            </i>
-          </span>
-          <span class="hm-goal-label">{g.label}</span>
-          <b class="num">
-            {g.count !== undefined && <CountUp value={shown(`${g.key}-n`, g.count)} digits={g.digits} duration={900} remember={memory(`${g.key}-n`)} />}
-            {g.unit}
-          </b>
-        </a>
-      ))}
+      <div class="hd-legend" role="list" aria-label={heute.goalsLabel}>
+        {goals.map((g, i) => (
+          <a key={g.key} role="listitem" class={`hd-leg at-${g.key}${!g.free && g.value >= g.max ? ' met' : ''}${fresh.includes(g.key) ? ' fresh' : ''}`} href={g.to} style={{ '--o': STEPS[i] }}>
+            <i class="hd-leg-dot" aria-hidden="true" />
+            <span class="hd-leg-name">{g.label}</span>
+            {!g.free && g.value >= g.max && <Icon name="check" size={14} class="hd-leg-check" />}
+            <b class="hd-leg-val num">
+              {g.count !== undefined && <CountUp value={shown(`${g.key}-n`, g.count)} digits={g.digits} duration={900} remember={memory(`${g.key}-n`)} />}
+              {g.unit}
+            </b>
+          </a>
+        ))}
+      </div>
     </div>
   );
 }
@@ -707,10 +692,8 @@ function Goals() {
       label: text.goalPush,
       value: pushGoal ? pushToday : pushToday > 0 ? 1 : 0,
       max: pushGoal || 1,
-      color: 'var(--accent)',
       count: pushGoal || pushToday ? pushToday : undefined,
       unit: pushGoal ? ` / ${num(pushGoal)}` : pushToday ? '' : text.noPushGoal,
-      art: 'dumbbell',
       to: href('zaehler'),
       free: !pushGoal,
     },
@@ -719,10 +702,8 @@ function Goals() {
       label: text.goalMove,
       value: minutes,
       max: moveGoal,
-      color: 'var(--green)',
       count: minutes,
       unit: ` / ${moveGoal} min`,
-      art: 'run',
       to: href('ausdauer'),
     },
   ];
@@ -732,10 +713,8 @@ function Goals() {
       label: text.goalProtein,
       value: protein,
       max: proteinGoal,
-      color: 'var(--yellow)',
       count: protein,
       unit: ` / ${num(proteinGoal)} g`,
-      art: 'food',
       to: href('essen'),
     });
     goals.push({
@@ -743,21 +722,47 @@ function Goals() {
       label: text.goalWater,
       value: water,
       max: waterGoal,
-      color: 'var(--steel)',
       count: water / 1000,
       digits: 1,
       unit: ` / ${num(waterGoal / 1000, 1)} l`,
-      art: 'water',
       to: href('essen', { show: 'water' }),
     });
   }
   return (
-    <Section title={text.goals}>
-      <div class="panel hm-goals-panel">
-        <GoalRing key={d.today} goals={goals} day={d.today} />
-        <GoalNotes food={p.foodEnabled} pushPlan={pushDay} />
-      </div>
-    </Section>
+    <section class="hd-goals" aria-label={heute.goalsLabel}>
+      <GoalRings key={d.today} goals={goals} day={d.today} />
+      <GoalNotes food={p.foodEnabled} pushPlan={pushDay} />
+    </section>
+  );
+}
+
+/** "Meine Reise": one line with the way left and a hairline of progress, when a trip is running. */
+function TripLine() {
+  const data = trips.value;
+  if (!data) return null;
+  const logs = appData.value.cardio;
+  const found = (['foot', 'bike'] as TripGroup[]).flatMap((group) => {
+    const trip = data[group];
+    return trip ? [{ group, trip, at: tripProgress(logs, trip, group) }] : [];
+  });
+  // A trip still on the way first, an arrival the second choice.
+  const pick = found.find((f) => f.at.arrivedAt === undefined) ?? found[0];
+  if (!pick) return null;
+  const arrived = pick.at.arrivedAt !== undefined;
+  const line = arrived ? heute.tripArrived(pick.trip.to.name) : heute.tripTo(pick.trip.to.name, far(pick.at.left));
+  return (
+    <a class="hd-trip" href={href('ausdauer')}>
+      <Icon name="route" size={24} />
+      <span class="hd-trip-main">
+        <span class="hd-trip-text">
+          {heute.trip} · {line}
+        </span>
+        <span class="hd-line" role="progressbar" aria-label={heute.trip} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pick.at.share * 100)}>
+          <i style={{ width: `${pick.at.share * 100}%` }} />
+        </span>
+      </span>
+      <Icon name="right" size={20} class="muted" />
+    </a>
   );
 }
 
@@ -780,7 +785,7 @@ function MicroSets() {
       </div>
       <Button
         small
-        variant="good"
+        variant="primary"
         onClick={async () => {
           await addSet({ day: d.today, at: Date.now(), exerciseId: 'pushup_std', reps, source: 'manual' });
           await setMeta(key, count + 1);
@@ -822,62 +827,18 @@ function prime() {
   haptics.tap();
 }
 
-/** Two shortcuts near the top: down to the quests, and straight into this week's challenge. */
-function Jumps() {
-  const d = derived.value;
-  const c = d.challenge;
-  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  return (
-    <div class="hm-jumps">
-      <button type="button" class="hm-jump" onClick={() => go('quests')}>
-        <Art name="target" size={28} />
-        <span>{text.quests}</span>
-        <b class="num">
-          {d.quests.filter((q) => q.done).length}/{d.quests.length}
-        </b>
-      </button>
-      <a class="hm-jump" href={CHALLENGE_TO[c.id]()} onClick={prime}>
-        <Art name="trophy" size={28} />
-        <span>{text.jumpWeek}</span>
-        <b class="num">{Math.min(100, Math.round((c.progress / c.target) * 100))} %</b>
-      </a>
-    </div>
-  );
-}
-
-/** The two things a push-up fan does most, as big keys that sink when pressed. */
-function Actions() {
-  const press = (event: MouseEvent) => {
-    unlockAudio();
-    haptics.tap();
-    burstAt(event.clientX, event.clientY);
-  };
-  return (
-    <div class="hm-actions">
-      <a class="hm-action count" href={href('zaehler')} onClick={press}>
-        <Art name="camera" size={58} />
-        <span>{text.countSet}</span>
-      </a>
-      <a class="hm-action record" href={href('zaehler', { record: 1 })} onClick={press}>
-        <Art name="trophy" size={58} />
-        <span>{text.recordTry}</span>
-      </a>
-    </div>
-  );
-}
-
-/** Picture, colour group and the place where each quest gets done. */
-const QUEST_LOOK: Record<QuestId, { art: string; care?: boolean; to: () => string }> = {
-  pushTotal: { art: 'dumbbell', to: countHref },
-  pushLight: { art: 'bolt', to: countHref },
-  plankTotal: { art: 'timer', to: () => href('ueben', { id: 'plank' }) },
-  moveMinutes: { art: 'run', to: () => href('lauf', { kind: derived.value.todayPlan.type === 'run' ? 'run' : 'walk' }) },
-  protein: { art: 'food', care: true, to: () => href('essen', { add: 1 }) },
-  water: { art: 'water', care: true, to: () => href('essen', { show: 'water' }) },
-  logMeals: { art: 'lunch', care: true, to: () => href('essen', { add: 1 }) },
-  mobility: { art: 'moon', to: () => href('player', { w: 'mobility' }) },
-  quality: { art: 'camera', to: countHref },
-  weigh: { art: 'scale', care: true, to: () => href('essen', { body: 1 }) },
+/** Symbol and the place where each quest gets done. */
+const QUEST_LOOK: Record<QuestId, { icon: IconName; to: () => string }> = {
+  pushTotal: { icon: 'dumbbell', to: countHref },
+  pushLight: { icon: 'bolt', to: countHref },
+  plankTotal: { icon: 'timer', to: () => href('ueben', { id: 'plank' }) },
+  moveMinutes: { icon: 'run', to: () => href('lauf', { kind: derived.value.todayPlan.type === 'run' ? 'run' : 'walk' }) },
+  protein: { icon: 'food', to: () => href('essen', { add: 1 }) },
+  water: { icon: 'water', to: () => href('essen', { show: 'water' }) },
+  logMeals: { icon: 'food', to: () => href('essen', { add: 1 }) },
+  mobility: { icon: 'moon', to: () => href('player', { w: 'mobility' }) },
+  quality: { icon: 'camera', to: countHref },
+  weigh: { icon: 'scale', to: () => href('essen', { body: 1 }) },
 };
 
 function questCount(q: Quest): string | undefined {
@@ -898,256 +859,192 @@ function questCount(q: Quest): string | undefined {
   }
 }
 
-function QuestCard({ quest, day }: { quest: Quest; day: string }) {
-  const ref = useRef<HTMLAnchorElement>(null);
-  // 'wait': done but not yet looked at, so the seal is still to come.
-  const [claim, setClaim] = useState<'wait' | 'play' | 'seen'>();
-  const look = QUEST_LOOK[quest.id];
-  const ratio = quest.target > 0 ? Math.min(1, quest.progress / quest.target) : 0;
-
+/** A quest done for the first time gets its small party once the row is on screen; the same keys as before. */
+function useQuestSeal(row: RefObject<HTMLElement>) {
+  const d = derived.value;
+  const doneIds = d.quests.filter((q) => q.done).map((q) => q.id);
+  const names = doneIds.join(',');
+  const covered = celebrations.value.length > 0;
+  const [seenRef, seen] = useSeen<HTMLDivElement>(0.8);
+  const [fresh, setFresh] = useState(false);
   useEffect(() => {
-    setClaim(undefined);
-    if (!quest.done) return;
-    const key = `quest-claimed-${day}-${quest.id}`;
-    let observer: IntersectionObserver | undefined;
+    if (!seen || covered || !names) return;
+    let timer: number | undefined;
     let gone = false;
-    void getMeta<boolean>(key).then((seen) => {
-      if (gone) return;
-      if (seen) return setClaim('seen');
-      setClaim('wait');
-      // The stamp lands when the card is really on screen.
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry?.isIntersecting) return;
-          observer?.disconnect();
-          setClaim('play');
+    void (async () => {
+      const news: string[] = [];
+      for (const id of names.split(',')) {
+        const key = `quest-claimed-${d.today}-${id}`;
+        if (!(await getMeta<boolean>(key))) {
+          news.push(id);
           void setMeta(key, true);
-          const box = ref.current!.getBoundingClientRect();
-          setTimeout(() => {
-            burstAt(box.left + box.width / 2, box.top + box.height * 0.35, 18);
-            sounds.success();
-          }, 260);
-        },
-        { threshold: 0.9 },
-      );
-      observer.observe(ref.current!);
-    });
+        }
+      }
+      if (gone || !news.length) return;
+      setFresh(true);
+      timer = window.setTimeout(() => {
+        const box = row.current?.getBoundingClientRect();
+        if (box) burstAt(box.left + box.width / 2, box.top + box.height / 2, 14);
+        sounds.success();
+        haptics.success();
+        timer = window.setTimeout(() => setFresh(false), 1400);
+      }, 260);
+    })();
     return () => {
       gone = true;
-      observer?.disconnect();
+      clearTimeout(timer);
     };
-  }, [quest.done, quest.id, day]);
-
-  const count = questCount(quest);
-  return (
-    <a ref={ref} class={`hm-quest${look.care ? ' care' : ''}${quest.done ? ' done' : ''}${claim ? ` ${claim}` : ''}`} href={look.to()} onClick={prime}>
-      <span class="hm-medal">
-        <svg viewBox="0 0 72 72" aria-hidden="true">
-          <circle cx="36" cy="36" r="32" class="hm-medal-track" />
-          <circle cx="36" cy="36" r="32" class="hm-medal-fill" pathLength="100" stroke-dashoffset={100 * (1 - ratio)} visibility={ratio > 0 ? undefined : 'hidden'} transform="rotate(-90 36 36)" />
-        </svg>
-        <Art name={look.art} size={48} />
-        {quest.done && (
-          <i class="hm-seal" aria-hidden="true">
-            <Icon name="check" size={20} />
-          </i>
-        )}
-      </span>
-      <span class="hm-quest-text">{questText[quest.id](quest.target)}</span>
-      {count && !quest.done && <span class="hm-quest-count num">{count}</span>}
-      {quest.done && <span class="hm-quest-count ok">{text.questDone}</span>}
-      <span class="hm-quest-xp num">{text.xpGain(GAME.xp.quest)}</span>
-    </a>
-  );
+  }, [seen, covered, d.today, names]);
+  return { seenRef, fresh };
 }
 
-function Quests() {
+function QuestSheet({ onClose }: { onClose: () => void }) {
   const d = derived.value;
   const done = d.quests.filter((q) => q.done).length;
-  const all = done === d.quests.length;
   return (
-    <section class="section hm-quests-section" id="quests">
-      <div class="section-head">
-        <h3>{text.quests}</h3>
-        <span class="hm-pips" aria-label={`${done}/${d.quests.length}`}>
-          {d.quests.map((q, i) => (
-            <i key={q.id} class={i < done ? 'on' : ''} />
-          ))}
-        </span>
+    <Sheet title={heute.questsSheet} onClose={onClose}>
+      <div class="hd-quests">
+        {d.quests.map((q) => {
+          const look = QUEST_LOOK[q.id];
+          const count = questCount(q);
+          return (
+            <a key={q.id} class={`hd-quest${q.done ? ' done' : ''}`} href={look.to()} onClick={() => { prime(); onClose(); }}>
+              <span class="hd-quest-mark">
+                <Icon name={q.done ? 'check' : look.icon} size={22} />
+              </span>
+              <span class="hd-quest-text">{questText[q.id](q.target)}</span>
+              {count && !q.done && <span class="hd-quest-count num">{count}</span>}
+              {q.done && <span class="hd-quest-count">{text.questDone}</span>}
+            </a>
+          );
+        })}
       </div>
-      <div class="hm-quests">
-        {d.quests.map((q) => (
-          <QuestCard key={`${d.today}-${q.id}`} quest={q} day={d.today} />
-        ))}
-      </div>
-      {all && <p class="hm-quests-all">{text.questsAll(GAME.xp.quest * d.quests.length)}</p>}
-    </section>
+      {done === d.quests.length && <p class="muted small">{text.questsAll(GAME.xp.quest * d.quests.length)}</p>}
+    </Sheet>
   );
 }
 
-function Challenge() {
+interface RowProps {
+  icon: IconName;
+  title: string;
+  sub?: string;
+  to?: string;
+  onClick?: () => void;
+  trailing?: ComponentChildren;
+  below?: ComponentChildren;
+  class?: string;
+  rowRef?: RefObject<HTMLElement>;
+}
+
+/** One quiet line: symbol, title, a small line below, an arrow. */
+function HdRow({ icon, title, sub, to, onClick, trailing, below, class: extra, rowRef }: RowProps) {
+  const body = (
+    <>
+      <Icon name={icon} size={24} class="hd-row-icon" />
+      <span class="hd-row-main">
+        <span class="hd-row-title">{title}</span>
+        {sub && <span class="hd-row-sub">{sub}</span>}
+        {below}
+      </span>
+      {trailing}
+      <Icon name="right" size={20} class="hd-row-arrow" />
+    </>
+  );
+  const cls = `hd-row${extra ? ` ${extra}` : ''}`;
+  return to ? (
+    <a class={cls} href={to} onClick={onClick} ref={rowRef as RefObject<HTMLAnchorElement>}>
+      {body}
+    </a>
+  ) : (
+    <button type="button" class={cls} onClick={onClick} ref={rowRef as RefObject<HTMLButtonElement>}>
+      {body}
+    </button>
+  );
+}
+
+function QuestRow() {
+  const d = derived.value;
+  const [open, setOpen] = useState(false);
+  const row = useRef<HTMLButtonElement>(null);
+  const { seenRef, fresh } = useQuestSeal(row);
+  const done = d.quests.filter((q) => q.done).length;
+  const left = d.quests.length - done;
+  return (
+    <div ref={seenRef}>
+      <HdRow
+        rowRef={row}
+        class={fresh ? 'fresh' : undefined}
+        icon="target"
+        title={heute.questsRow}
+        sub={left > 0 ? heute.questsOpen(left) : heute.questsAllDone}
+        onClick={() => setOpen(true)}
+        trailing={
+          <span class="hd-pips" role="img" aria-label={`${done}/${d.quests.length}`}>
+            {d.quests.map((q, i) => (
+              <i key={q.id} class={i < done ? 'on' : ''} />
+            ))}
+          </span>
+        }
+      />
+      {open && <QuestSheet onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+function WeekGoalRow() {
   const d = derived.value;
   const c = d.challenge;
   const name = challengeText[c.id](c.target);
   const ratio = c.target > 0 ? Math.min(1, c.progress / c.target) : 0;
-  // Training days come in whole steps; the other goals get quarters.
-  const steps = c.id === 'weekDays' ? c.target : 4;
-  const art = `url(${import.meta.env.BASE_URL}art/scene/week.webp)`;
+  const figures = c.id === 'weekPlank' ? `${num(c.progress / 60, 1)} / ${num(c.target / 60)} min` : `${num(c.progress, c.id === 'weekKm' ? 1 : 0)} / ${num(c.target)}`;
   return (
-    <a id="wochenziel" class={`hm-week-goal${c.done ? ' done' : ''}`} style={{ '--art': art }} href={CHALLENGE_TO[c.id]()} onClick={prime}>
-      <div class="hm-banner-top">
-        <p class="hm-banner-name">{text.challenge}</p>
-        <span class="hm-xp-tag num">{text.xpGain(GAME.xp.weeklyChallenge)}</span>
-      </div>
-      <p class="hm-week-title">{name}</p>
-      <div class="hm-bar-row">
-        <div class="hm-bar" style={{ '--steps': steps }} role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={Math.round(c.target)} aria-valuenow={Math.round(Math.min(c.progress, c.target))}>
+    <HdRow
+      icon="trophy"
+      title={name}
+      sub={`${heute.weekGoal} · ${figures} · ${c.done ? text.questDone : heute.weekLeft(7 - weekday(d.today))}`}
+      to={CHALLENGE_TO[c.id]()}
+      onClick={prime}
+      below={
+        <span class="hd-line" role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={Math.round(c.target)} aria-valuenow={Math.round(Math.min(c.progress, c.target))}>
           <i style={{ width: `${ratio * 100}%` }} />
-        </div>
-        <Art name="trophy" size={40} class="hm-bar-prize" />
-      </div>
-      <p class="hm-week-foot num">
-        <b>{c.id === 'weekPlank' ? `${num(c.progress / 60, 1)} / ${num(c.target / 60)} min` : `${num(c.progress, c.id === 'weekKm' ? 1 : 0)} / ${num(c.target)}`}</b>
-        <span>{c.done ? text.questDone : text.daysLeft(7 - weekday(d.today))}</span>
-      </p>
-      <span class="hm-week-go">
-        <Icon name="play" size={18} filled />
-        {text.keepGoing}
-      </span>
-    </a>
-  );
-}
-
-/** Camps of the level map, from the valley to the summit: one for the start and one per milestone. */
-const CAMPS: [number, number][] = [
-  [20, 184],
-  [92, 170],
-  [166, 184],
-  [244, 172],
-  [310, 134],
-  [236, 110],
-  [160, 124],
-  [82, 110],
-  [34, 62],
-  [134, 40],
-  [268, 42],
-];
-const STOPS: readonly number[] = [0, ...GAME.milestones];
-
-/** Smooth curve from camp i to the next (Catmull-Rom as a cubic). */
-function leg(i: number): [number, number][] {
-  const p = (k: number) => CAMPS[Math.max(0, Math.min(CAMPS.length - 1, k))]!;
-  const [a, b, c, e] = [p(i - 1), p(i), p(i + 1), p(i + 2)];
-  return [b, [b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6], [c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6], c];
-}
-const legPath = (i: number) => {
-  const [a, b, c, e] = leg(i);
-  return `M${a} C${b} ${c} ${e}`;
-};
-const onLeg = (i: number, t: number): [number, number] => {
-  const [a, b, c, e] = leg(i);
-  const u = 1 - t;
-  const mix = (k: 0 | 1) => u * u * u * a![k] + 3 * u * u * t * b![k] + 3 * u * t * t * c![k] + t * t * t * e![k];
-  return [mix(0), mix(1)];
-};
-
-function Road() {
-  const d = derived.value;
-  const record = d.stats.record;
-  const camp = STOPS.reduce((best, stop, i) => (record >= stop ? i : best), 0);
-  const part = camp < STOPS.length - 1 ? (record - STOPS[camp]!) / (STOPS[camp + 1]! - STOPS[camp]!) : 0;
-  const [x, y] = part > 0 ? onLeg(camp, part) : CAMPS[camp]!;
-  const art = `url(${import.meta.env.BASE_URL}art/scene/road100.webp)`;
-  // The way is drawn when it comes into view, and only when there is a record not shown yet.
-  const [ref, seen] = useSeen<HTMLAnchorElement>(0.35);
-  const [known] = useState(() => lastShown.get('road'));
-  const play = known !== record;
-  return (
-    <Section title={text.road}>
-      <a ref={ref} class={`hm-road${play ? (seen ? ' play' : ' wait') : ''}`} href={href('fortschritt')}>
-        <div class="hm-road-art" style={{ '--art': art }}>
-          <b class="hm-road-record">
-            <CountUp value={seen || !play ? record : (known ?? 0)} duration={900} remember="road" />
-          </b>
-          <span>{record > 0 ? text.record : text.noRecord}</span>
-          <strong>{record >= 100 ? text.goalReached : d.nextMilestone ? text.nextMilestone(d.nextMilestone, d.nextMilestone - record) : ''}</strong>
-        </div>
-        <svg class="hm-map" viewBox="0 0 340 208" role="img" aria-label={`${text.climb}: ${record} / 100`}>
-          <path class="hm-hill far" d="M0 208 V150 L56 96 L92 128 L168 58 L214 104 L282 18 L340 82 V208 Z" />
-          <path class="hm-hill near" d="M0 208 V190 L70 142 L130 188 L214 134 L276 176 L340 140 V208 Z" />
-          {CAMPS.slice(1).map((_, i) => (
-            <g key={i}>
-              <path class="hm-trail" d={legPath(i)} />
-              {(i < camp || (i === camp && part > 0)) && <path class="hm-walked" d={legPath(i)} pathLength="100" stroke-dasharray={`${i < camp ? 100 : part * 100} 100`} style={{ animationDelay: `${i * 70}ms` }} />}
-            </g>
-          ))}
-          {CAMPS.map(([cx, cy], i) => {
-            const stop = STOPS[i]!;
-            const reached = record >= stop;
-            const top = stop === 100;
-            if (!i) return <circle key={stop} class="hm-start" cx={cx} cy={cy} r="5" />;
-            return (
-              <g key={stop} class={`hm-camp${reached ? ' reached' : ''}${i === camp + 1 ? ' next' : ''}${top ? ' top' : ''}`}>
-                {i === camp + 1 && <circle class="hm-camp-pulse" cx={cx} cy={cy} r={top ? 19 : 14} />}
-                <circle class="hm-camp-dot" cx={cx} cy={cy} r={top ? 19 : 14} />
-                <text x={cx} y={cy + 4.5} text-anchor="middle">
-                  {stop}
-                </text>
-                {top && <image href={`${import.meta.env.BASE_URL}art/ic/trophy.webp`} x={cx + 18} y={cy - 28} width="40" height="40" />}
-              </g>
-            );
-          })}
-          <g class="hm-you" style={{ transform: `translate(${x}px, ${y - (camp > 0 && part === 0 ? 14 : 4)}px)` }}>
-            <g class="hm-you-hop">
-              <path d="M0 0 C-3 -7 -13 -11 -13 -21 A13 13 0 1 1 13 -21 C13 -11 3 -7 0 0 Z" />
-              <text y="-17" text-anchor="middle">
-                {text.you}
-              </text>
-            </g>
-          </g>
-        </svg>
-      </a>
-    </Section>
-  );
-}
-
-/** What each kind of day looks like in the week strip. */
-const DAY_ART: Record<DayPlanType, string> = { push: 'dumbbell', core: 'shield', body: 'bolt', hiit: 'flame', run: 'run', mobility: 'sparkles', rest: 'moon' };
-
-function Week() {
-  const d = derived.value;
-  return (
-    <Section
-      title={text.week}
-      action={
-        <a class="small tap-link" href={href('plan')}>
-          {text.weekPlanLink}
-        </a>
+        </span>
       }
-    >
-      <a class="hm-week" href={href('plan')}>
-        {d.week.map((day) => {
-          const trained = d.stats.activeDays.has(day.day);
-          const past = day.day < d.today;
-          const planned = day.type !== 'rest' && day.type !== 'mobility';
-          const status = trained ? 'done' : day.day === d.today ? 'today' : past && planned ? 'missed' : planned ? 'planned' : 'rest';
-          return (
-            <div key={day.day} class={`hm-day ${status}${day.day === d.today ? ' current' : ''}`}>
-              <span class="hm-day-name">{WEEKDAYS_SHORT[weekday(day.day)]}</span>
-              <span class="hm-day-mark">
-                <Art name={DAY_ART[day.type]} size={28} />
-                {trained && (
-                  <i>
-                    <Icon name="check" size={11} />
-                  </i>
-                )}
-              </span>
-              <span class="hm-day-type">{dayType[day.type].short}</span>
-            </div>
-          );
-        })}
-      </a>
-    </Section>
+    />
+  );
+}
+
+/** The line of the muscle card: what is too little, otherwise what glows. */
+function muscleSub(): string {
+  const d = derived.value;
+  const load = muscleLoad(appData.value.sets, d.stats.implausibleSets, d.today);
+  const hottest = MAPPED.filter((m) => load[m].level >= 2)
+    .sort((a, b) => load[b].sets - load[a].sets)
+    .slice(0, 2)
+    .map((m) => capital(muscleName[m]));
+  const any = MAPPED.some((m) => load[m].level > 0);
+  // A neglected group matters more than what is already glowing.
+  const weak = weakSpots(appData.value.sets, d.stats.implausibleSets, d.today)?.[0];
+  return weak ? muscleText.cardWeak(focusName[weak.group]) : hottest.length ? muscleText.cardHot(hottest) : any ? muscleText.cardWarm : muscleText.cardEmpty;
+}
+
+function Rows() {
+  const d = derived.value;
+  const { step } = arenaRank.value;
+  const record = d.stats.record;
+  const nextStation = STATIONS.find((s) => s > record);
+  return (
+    <>
+      <div class="hd-list">
+        <QuestRow />
+        <WeekGoalRow />
+      </div>
+      <div class="hd-list">
+        <HdRow icon="camera" title={heute.countRow} sub={heute.countSub} to={href('zaehler')} onClick={() => { unlockAudio(); haptics.tap(); }} />
+        <HdRow icon="arena" title={heute.arenaRow} sub={heute.arenaSub(step.label, num(arenaStanding.value.elo))} to={href('arena')} />
+        <HdRow icon="body" title={heute.muscleRow} sub={muscleSub()} to={href('muskeln')} />
+        <HdRow icon="mountain" title={heute.wegRow} sub={heute.wegSub(record, nextStation, nextStation ? nextStation - record : 0)} to={href('weg')} />
+      </div>
+    </>
   );
 }
 
@@ -1162,7 +1059,7 @@ function Report() {
   if (!week || seen === undefined || weekday(d.today) > 2 || (seen === addDays(week.to, 1) && !open)) return null;
   return (
     <>
-      <div class="panel row between tone-accent">
+      <div class="panel row between">
         <div class="grow">
           <p class="lead">{text.report}</p>
           <p class="muted small">
@@ -1195,27 +1092,20 @@ function Report() {
 
 export function HomePage() {
   return (
-    <main class="page home enter">
-      <Header />
+    <main class="page hd enter">
+      <Head />
       <CameraPermit />
-      <LevelBar />
-      <FunkenBar />
-      {FEATURES.chestLine && <ChestLine />}
       <Banners />
       <Report />
       <ReportBanners />
       <TodayHero />
-      <Jumps />
-      <ArenaEntry />
-      {FEATURES.alarm && <AlarmCard />}
-      <Actions />
-      {FEATURES.microSets && <MicroSets />}
-      <MuscleCard />
       <Goals />
-      <Quests />
-      <Challenge />
-      <Week />
-      <Road />
+      <TripLine />
+      {FEATURES.chestLine && <ChestLine />}
+      {FEATURES.alarm && <AlarmCard />}
+      {FEATURES.microSets && <MicroSets />}
+      <Rows />
+      <DailyQuote />
     </main>
   );
 }

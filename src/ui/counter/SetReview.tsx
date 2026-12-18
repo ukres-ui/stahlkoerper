@@ -5,9 +5,9 @@ import type { InvalidReason, SetSummary } from '../../domain/rep-counter';
 import { counter as text, invalidReason, common } from '../../i18n/de';
 import { sounds } from '../../services/audio';
 import { speak } from '../../services/speech';
-import { Button, CountUp, Stat, Stepper } from '../components/base';
-import { Icon } from '../design/icons';
+import { Button, CountUp, Stepper } from '../components/base';
 import type { CountResult } from './types';
+import { Reading } from './Reading';
 
 function praise(summary: SetSummary | undefined): string {
   if (!summary || !summary.valid) return text.praise.none;
@@ -37,6 +37,7 @@ export function SetReview({
   const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
   const tip = summary?.commonReason ? text.tip[summary.commonReason as InvalidReason] : undefined;
+  const seen = summary ? summary.valid - summary.manual > 0 : false;
 
   useEffect(() => {
     sounds.success();
@@ -46,33 +47,30 @@ export function SetReview({
   return (
     <main class="page enter review">
       <h1 class="center">{text.summaryTitle}</h1>
-      <div class="center">
-        <b class="mega accent impact">
+      <div class="center zk-hero">
+        <b class="zk-bignum display">
           <CountUp value={reps} />
         </b>
-        <p class="muted">{common.reps}</p>
+        <p class="zk-caption">{common.reps}</p>
       </div>
       {summary && (
         <>
-          <div class="grid-3">
-            <Stat value={<span class="good">{summary.valid}</span>} label={text.summaryValid} />
-            <Stat value={<span class={summary.invalid ? 'warn' : ''}>{summary.invalid}</span>} label={text.summaryInvalid} />
-            <Stat value={summary.valid - summary.manual > 0 ? <CountUp value={summary.quality} /> : '–'} label={text.summaryQuality} />
-          </div>
-          {summary.commonReason && <p class="center">{text.mostCommon(invalidReason[summary.commonReason])}</p>}
+          <dl class="zk-values">
+            <Reading label={text.summaryValid} value={String(summary.valid)} fill={summary.valid + summary.invalid ? summary.valid / (summary.valid + summary.invalid) : 0} />
+            <Reading label={text.summaryInvalid} value={String(summary.invalid)} fill={summary.valid + summary.invalid ? summary.invalid / (summary.valid + summary.invalid) : 0} />
+            <Reading label={text.summaryQuality} value={seen ? String(summary.quality) : '–'} fill={seen ? summary.quality / 100 : 0} />
+          </dl>
+          {summary.commonReason && <p class="center small">{text.mostCommon(invalidReason[summary.commonReason])}</p>}
           {summary.manual > 0 && <p class="center small muted">{text.manualNote(summary.manual)}</p>}
         </>
       )}
-      <div class="panel tone-good row">
-        <Icon name="star" class="good" />
-        <p>{praise(summary)}</p>
-      </div>
-      {tip && <div class="panel outline">{tip}</div>}
+      <p class="voice zk-praise center">{praise(summary)}</p>
+      {tip && <p class="center small muted">{tip}</p>}
 
       {correcting ? (
         <div class="stack-s">
           <Stepper value={reps} onChange={setReps} label={common.reps} />
-          {result.source === 'camera' && <p class="muted small">{text.correctHint}</p>}
+          {result.source === 'camera' && <p class="muted small center">{text.correctHint}</p>}
         </div>
       ) : (
         <Button variant="quiet" icon="edit" onClick={() => setCorrecting(true)}>
@@ -94,9 +92,7 @@ export function SetReview({
 
       <Button
         variant="primary"
-        big
         block
-        icon="check"
         disabled={saving || reps <= 0 || (needsConfirm && !confirmed)}
         onClick={() => {
           setSaving(true);

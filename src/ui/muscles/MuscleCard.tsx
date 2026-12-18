@@ -5,7 +5,7 @@ import { muscleName } from '../../i18n/exercises.de';
 import { muscleText as text } from '../../i18n/muscles.de';
 import { focusName } from '../../i18n/dynamic.de';
 import { href } from '../../app/router';
-import { Art, Icon } from '../design/icons';
+import { Icon } from '../design/icons';
 import { MAPPED, muscleLoad } from './load';
 import { weakSpots } from './weak';
 import '../design/muscles.css';
@@ -76,7 +76,7 @@ export function MuscleCard() {
         </span>
       </span>
       <span class="mc-figures" aria-hidden="true">
-        {shot ? <img src={shot} alt="" width={188} height={184} /> : failed ? <Art name="dumbbell" size={96} /> : <i class="mc-wait" />}
+        {shot ? <img src={shot} alt="" width={188} height={184} /> : failed ? <Icon name="body" size={72} class="muted" /> : <i class="mc-wait" />}
       </span>
     </a>
   );

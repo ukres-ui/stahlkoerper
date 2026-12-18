@@ -31,7 +31,7 @@ export function LevelUp({ level }: { level: number }) {
     return () => clearTimeout(timer);
   }, []);
   return (
-    <section class="six-up forged" role="status">
+    <section class="panel six-up" role="status">
       <Abs progress={(level - 1) / SIXPACK.maxLevel} label={dyn.levelAria(level)} ignite />
       <div class="grow">
         <h2>{dyn.levelUp(level)}</h2>

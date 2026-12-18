@@ -4,6 +4,7 @@ import { appData, derived, profile } from '../../data/store';
 import { EXERCISES, isAvailable, type ExerciseId, type Muscle } from '../../domain/exercises';
 import { exerciseName, muscleName } from '../../i18n/exercises.de';
 import { muscleText as text } from '../../i18n/muscles.de';
+import { musclesV2 } from '../../i18n/du.v2.de';
 import { href } from '../../app/router';
 import { unlockAudio } from '../../services/audio';
 import { haptics } from '../../services/haptics';
@@ -161,7 +162,7 @@ export function MusclePage() {
   const cold = MAPPED.filter((m) => load[m].level === 0);
 
   return (
-    <Page title={text.title} backTo="heute" enter={false}>
+    <Page title={<span class="pg-title">{musclesV2.title}</span>} backTo="training" enter={false}>
       <div class={`mm-stage${selected ? ' small-stage' : ''}`}>
         <div class="mm-canvas" ref={host} />
         {state !== 'ready' && <p class="mm-wait">{state === 'loading' ? text.loading : text.noGl}</p>}
@@ -176,9 +177,9 @@ export function MusclePage() {
             </div>
             {hint && <p class="mm-hint">{text.hint}</p>}
             <div class="mm-scale" aria-hidden="true">
-              <span>{text.scaleCold}</span>
+              <span>{musclesV2.scaleCold}</span>
               <i />
-              <span>{text.scaleHot}</span>
+              <span>{musclesV2.scaleHot}</span>
             </div>
           </>
         )}

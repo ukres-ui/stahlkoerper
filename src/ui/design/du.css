@@ -1,0 +1,210 @@
+/* Du (Version 2 "Tinte"): level ring, Funken pill, the Stahl-Bilanz card and the calm list. Colours: tokens only. */
+
+/* ---------- Level and Funken ---------- */
+.du-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.du-level {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  flex: 1;
+  min-width: 0;
+  min-height: 72px;
+  color: inherit;
+  text-decoration: none;
+}
+.du-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.du-who strong {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.du-who span {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.du-funken {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-chip);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.du-funken:active {
+  background: var(--raised);
+}
+
+.lvl-ring {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.lvl-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.lvl-ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+.lvl-ring .track {
+  stroke: var(--line);
+}
+.lvl-ring .arc {
+  stroke: var(--text);
+  stroke-linecap: round;
+  animation: lvl-ring var(--t-slow) var(--ease-out) 120ms backwards;
+}
+.lvl-ring b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.625rem;
+  font-weight: 300;
+}
+@keyframes lvl-ring {
+  from {
+    stroke-dasharray: 0.01 100;
+  }
+}
+
+/* ---------- Stahl-Bilanz ---------- */
+.du-bilanz {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-4) var(--sp-4) var(--sp-3);
+}
+.du-kicker {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.du-bilanz-head h2 {
+  font-size: 1.25rem;
+}
+.du-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--sp-2);
+  height: 78px;
+  margin: var(--sp-3) 0 var(--sp-4);
+}
+.du-day {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.du-bar {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+.du-bar i {
+  display: block;
+  width: 100%;
+  height: 0;
+  min-height: 4px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  transform-origin: bottom;
+  animation: grow-y var(--t-slow) var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+.du-bar i.on {
+  background: var(--text);
+}
+.du-day em {
+  font-style: normal;
+  font-size: 0.6875rem;
+  line-height: 1;
+  text-align: center;
+  color: var(--muted);
+}
+.du-day.now em {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- The calm list ---------- */
+.du-list {
+  display: flex;
+  flex-direction: column;
+}
+.du-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  border-top: 1px solid var(--line);
+}
+.du-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+  min-height: 66px;
+  padding: var(--sp-3) 0;
+  color: inherit;
+  text-decoration: none;
+}
+.du-main:active {
+  opacity: 0.6;
+}
+.du-main b {
+  display: block;
+  font-weight: 500;
+  font-size: var(--fs-m);
+  line-height: 1.25;
+}
+.du-main .grow span {
+  display: block;
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  color: var(--muted);
+}
+.du-main svg:first-child {
+  flex: none;
+}
+.du-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--text);
+  border-radius: var(--r-chip);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-decoration: none;
+}
+.du-pill:active {
+  background: var(--raised);
+}
+
+html[data-motion='reduced'] .lvl-ring .arc,
+html[data-motion='reduced'] .du-bar i {
+  animation: none;
+}

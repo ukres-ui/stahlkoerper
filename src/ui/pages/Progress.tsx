@@ -1,18 +1,14 @@
-/** Progress: key figures, curves, badges, bests and history (chapter 11). */
+/** Progress: key figures, curves, badges, bests and history (chapter 11). Version 2: calm, one tone of ink. */
 import { useState } from 'preact/hooks';
 import { derived } from '../../data/store';
 import { weekStart } from '../../domain/dates';
-import { home, ranks, progress as text } from '../../i18n/de';
-import { num } from '../../i18n/format';
-import { rep } from '../../i18n/report.de';
-import { rankIndex } from '../../domain/level';
+import { progress as text } from '../../i18n/de';
+import { progressV2 } from '../../i18n/du.v2.de';
 import { href, navigate, route } from '../../app/router';
-import { Button, CountUp, IconButton, Meter, Page, Segmented } from '../components/base';
+import { Button, CountUp, IconButton, Page, Segmented } from '../components/base';
 import { ReportSheet } from '../components/ReportSheet';
 import { MuscleCard } from '../muscles/MuscleCard';
 import { Icon } from '../design/icons';
-import { Story } from '../fx/Story';
-import { StoryEntry } from '../fx/story/StoryEntry';
 import { shareRecordCard } from '../share/card';
 import { ChartsTab } from '../progress/ChartsTab';
 import { BadgesTab } from '../progress/BadgesTab';
@@ -29,7 +25,6 @@ export function ProgressPage() {
   const [last, setLast] = useSession<Tab>('progress-tab', 'charts');
   const tab: Tab = requested && requested in text.tabs ? requested : last;
   const [report, setReport] = useState(false);
-  const [bilanz, setBilanz] = useState(false);
 
   const monday = weekStart(d.today);
   let weekReps = 0;
@@ -43,34 +38,18 @@ export function ProgressPage() {
   ];
 
   return (
-    <Page title={text.title} actions={<IconButton icon="help" label={text.rules} href={href('spielregeln')} />}>
-      <div class="panel level-panel">
-        <div class="level-badge" aria-hidden="true">
-          {d.level.level}
-        </div>
-        <div class="grow stack-s">
-          <p class="row between">
-            <span class="item-title">
-              {home.level(d.level.level, ranks[rankIndex(d.level.level)]!)}
-            </span>
-            <span class="muted small num">{num(d.level.xp)} XP</span>
-          </p>
-          <Meter value={d.level.intoLevel} max={d.level.neededForLevel} tone="accent" shine label={`Level ${d.level.level}`} />
-          <p class="muted tiny">{home.xpToNext(d.level.toNext)}</p>
-        </div>
-      </div>
-
-      <StoryEntry onOpen={() => setBilanz(true)} />
-
-      <MuscleCard />
-
-      <div class="grid-2 key-figures enter">
+    <Page
+      title={<span class="pg-title">{text.title}</span>}
+      backTo="du"
+      actions={<IconButton icon="help" label={text.rules} href={href('spielregeln')} />}
+    >
+      <section class="panel pg-figures enter">
         {figures.map(([value, label, note], i) => (
-          <div key={label} class={`panel figure-card${i === 0 ? ' forged' : ''}`}>
-            <b class="big-number">
+          <div key={label} class="pg-fig">
+            <b class="display">
               <CountUp value={value} remember={`progress-${i}`} />
             </b>
-            <span>{label}</span>
+            <span class="small">{label}</span>
             {note && (
               <span class="tiny muted row-s">
                 <Icon name={d.stats.recordCamera ? 'camera' : 'tap'} size={14} />
@@ -79,16 +58,18 @@ export function ProgressPage() {
             )}
           </div>
         ))}
-      </div>
+      </section>
 
       <div class="grid-2">
-        <Button icon="share" disabled={!d.stats.record} onClick={() => void shareRecordCard(d.stats.record, d.stats.recordCamera)}>
-          {text.shareRecord}
+        <Button variant="ghost" small icon="share" disabled={!d.stats.record} onClick={() => void shareRecordCard(d.stats.record, d.stats.recordCamera)}>
+          {progressV2.share}
         </Button>
-        <Button icon="calendar" onClick={() => setReport(true)}>
-          {rep.open}
+        <Button variant="ghost" small icon="calendar" onClick={() => setReport(true)}>
+          {progressV2.reports}
         </Button>
       </div>
+
+      <MuscleCard />
 
       <Segmented
         label={text.title}
@@ -106,7 +87,6 @@ export function ProgressPage() {
         {tab === 'history' && <HistoryTab />}
       </div>
       {report && <ReportSheet onClose={() => setReport(false)} />}
-      {bilanz && <Story onClose={() => setBilanz(false)} />}
     </Page>
   );
 }

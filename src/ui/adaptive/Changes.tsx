@@ -2,6 +2,7 @@
 import type { Target } from '../../domain/progression';
 import { exerciseName } from '../../i18n/exercises.de';
 import { dyn, whyText } from '../../i18n/dynamic.de';
+import { Icon } from '../design/icons';
 import { changeText } from './plan';
 import '../design/dynamic.css';
 
@@ -19,7 +20,11 @@ export function Changes({ targets, limit = 6 }: { targets?: Target[]; limit?: nu
           {list.slice(0, limit).map(({ target, text }, i) => (
             <li key={target.exerciseId} class={target.change} style={{ '--i': i }}>
               <span>{exerciseName(target.exerciseId)}</span>
-              <b class="num">{text}</b>
+              <b class="num">
+                {target.change === 'up' && <Icon name="up" size={14} />}
+                {target.change === 'down' && <Icon name="down" size={14} />}
+                {text}
+              </b>
               <small>{whyText[target.why]}</small>
             </li>
           ))}

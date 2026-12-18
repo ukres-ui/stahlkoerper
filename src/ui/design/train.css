@@ -311,7 +311,7 @@ a.banner {
 .quests li.done .quest-check {
   background: var(--green);
   border-color: var(--green);
-  color: #08150f;
+  color: var(--bg);
   animation: impact var(--t-slow) var(--ease-impact);
 }
 .challenge {
@@ -365,12 +365,11 @@ a.banner {
 }
 .week-day.done .week-mark {
   background: var(--green);
-  color: #08150f;
+  color: var(--bg);
   animation: pop-in var(--t-slow) var(--ease-impact) backwards;
 }
 .week-day.today .week-mark {
   border-color: var(--accent);
-  animation: glow-pulse 2.4s ease-in-out infinite;
 }
 .week-day.today .week-mark i {
   background: var(--accent);
@@ -387,7 +386,8 @@ a.banner {
 
 /* ---------- Training and exercise school ---------- */
 .item-icon.accent {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  background: transparent;
+  border-color: var(--line-strong);
 }
 .list.plain {
   background: var(--bg-deep);
@@ -411,30 +411,6 @@ a.banner {
   min-width: 0;
   padding-left: 44px;
 }
-.exercise-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-3);
-}
-.exercise-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-1);
-  padding: var(--sp-3);
-  border-radius: var(--r-panel);
-  background: var(--surface);
-  color: inherit;
-  text-align: center;
-  text-decoration: none;
-  line-height: 1.2;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 170px;
-  transition: transform var(--t-quick) var(--ease);
-}
-.exercise-card:active {
-  transform: scale(0.96);
-}
 .figure {
   display: block;
   width: 100%;
@@ -445,35 +421,21 @@ a.banner {
   flex: none;
   padding: 3px;
   border-radius: var(--r-control);
-  background: var(--bg-deep);
   overflow: visible;
 }
-/* The rendered picture of the figure: a dark tile in both themes, like the other painted art. */
+/* The rendered picture of the figure has no background of its own: ink on the page, grey instead of colour.
+   In the light theme the picture is turned around, so the figure is dark on white. */
 img.figure-thumb {
   padding: 0;
-  border: 1px solid var(--line);
-  background: radial-gradient(circle at 50% 38%, #263145, #121720 78%);
-  object-fit: cover;
+  object-fit: contain;
+  filter: grayscale(1) contrast(1.05);
 }
-.figure-stage {
-  border-radius: var(--r-panel);
-  background: var(--bg-deep);
-  padding: var(--sp-2);
-}
-.figure-stage p {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  max-width: none;
+:root[data-theme='light'] img.figure-thumb {
+  filter: grayscale(1) invert(1) contrast(1.05);
 }
 .chip.static {
   min-height: 34px;
   cursor: default;
-}
-.chip.static.hot {
-  border-color: var(--accent-deep);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .cues {
   display: flex;
@@ -501,7 +463,6 @@ img.figure-thumb {
   display: block;
   height: 100%;
   background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
   transform-origin: left;
   transition: transform var(--t-slow) var(--ease);
 }
@@ -584,16 +545,16 @@ img.figure-thumb {
 .rpe button {
   min-height: 48px;
   border-radius: var(--r-control);
-  border: 1px solid hsl(var(--h) 65% 48% / 0.75);
-  background: hsl(var(--h) 70% 45% / 0.16);
+  border: 1px solid var(--line-strong);
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 500;
   font-size: var(--fs-l);
   transition: transform var(--t-base) var(--ease-impact);
 }
 .rpe button[aria-pressed='true'] {
-  background: hsl(var(--h) 72% 55%);
-  color: #0b0f14;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
   transform: scale(1.08);
 }
 
@@ -608,31 +569,4 @@ img.figure-thumb {
 }
 .row > .stepper input {
   font-size: var(--fs-xl);
-}
-
-/* painted picture behind the card of the day; the text side stays dark so it reads in both themes */
-.hero.with-art {
-  position: relative;
-  color: #fff;
-}
-.hero.with-art .hero-art {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-}
-.hero.with-art .hero-art::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgb(8 11 16 / 0.9), rgb(8 11 16 / 0.66) 58%, rgb(8 11 16 / 0.3)), linear-gradient(rgb(8 11 16 / 0) 45%, rgb(8 11 16 / 0.82));
-}
-.hero.with-art .hero-kicker,
-.hero.with-art p,
-.hero.with-art .muted {
-  color: #e4eaf2;
-}
-.hero.with-art .btn:not(.primary) {
-  background: rgb(12 17 24 / 0.72);
-  color: #fff;
 }

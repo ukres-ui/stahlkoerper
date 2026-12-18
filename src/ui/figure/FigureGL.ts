@@ -12,13 +12,14 @@ import {
   BufferAttribute,
   BoxGeometry,
   BufferGeometry,
-  CanvasTexture,
+  DataTexture,
   CircleGeometry,
   Color,
   CylinderGeometry,
   DirectionalLight,
   Group,
   HemisphereLight,
+  LinearFilter,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -27,6 +28,7 @@ import {
   PCFShadowMap,
   PerspectiveCamera,
   PMREMGenerator,
+  RGBAFormat,
   RingGeometry,
   Scene,
   ShadowMaterial,
@@ -117,11 +119,16 @@ export function loadBody(): Promise<BodyAsset> {
 
 /* ---------- theme colours ---------- */
 
-const css = (name: string, fallback: string): string => {
-  if (typeof document === 'undefined') return fallback;
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+/** A colour token as a three.js colour. Without a page (plain node) it is the grey `grey` (0 black, 1 white). */
+const token = (name: string, grey: number): Color => {
+  const value = typeof document === 'undefined' ? '' : getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value ? new Color(value) : new Color().setScalar(grey);
 };
-const isLight = () => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light';
+/** The page is white (light theme): read from the background token, so it never goes out of step with the CSS. */
+const isLight = () => {
+  const bg = token('--bg', 0);
+  return bg.r + bg.g + bg.b > 1.5;
+};
 
 /* ---------- scene ---------- */
 
@@ -158,6 +165,10 @@ interface BodyUniforms {
   uAccent: IUniform<Color>;
   uPulse: IUniform<number>;
   uCardio: IUniform<number>;
+  /** How strongly working muscles darken the skin (the light theme has no glow, the muscles turn to ink instead). */
+  uInk: IUniform<number>;
+  /** Dark edges on the light theme, so the grey body stands out from white. */
+  uEdge: IUniform<number>;
 }
 
 /**
@@ -184,7 +195,9 @@ uniform vec3 uShoes;
 uniform vec3 uSole;
 uniform vec3 uAccent;
 uniform float uPulse;
-uniform float uCardio;`,
+uniform float uCardio;
+uniform float uInk;
+uniform float uEdge;`,
       )
       .replace(
         '#include <color_fragment>',
@@ -197,32 +210,41 @@ vec3 stBase = mix(uSkin, mix(uShorts, uTrim, clamp(stTrim, 0.0, 1.0)), stShorts)
 stBase = mix(stBase, mix(uShoes, uSole, stSole), stShoes);
 // Valleys darker, ridges lighter (0.5 is flat): this is what makes the muscles read.
 stBase *= 0.62 + 0.76 * clamp(vGar.z, 0.0, 1.0);
-diffuseColor.rgb = mix(stBase, uAccent, vGlow * mix(0.3, 0.12, stShorts));`,
+float stK = vGlow * mix(0.3, 0.12, stShorts) * uInk * (0.85 + 0.3 * uPulse);
+stBase = mix(stBase, uAccent, uCardio * 0.1 * (uInk - 1.0) * (0.5 + 0.5 * uPulse) * (1.0 - max(stShorts, stShoes)));
+diffuseColor.rgb = mix(stBase, uAccent, clamp(stK, 0.0, 0.9));`,
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-totalEmissiveRadiance += uAccent * (vGlow * (0.12 + 0.42 * uPulse) + uCardio * (0.05 + 0.09 * uPulse) * (1.0 - 0.7 * max(stShorts, stShoes)));`,
-      );
+totalEmissiveRadiance += uAccent * (vGlow * (0.12 + 0.42 * uPulse) + uCardio * (0.05 + 0.09 * uPulse) * (1.0 - 0.7 * max(stShorts, stShoes)));
+float stRim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);`,
+      )
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb *= 1.0 - uEdge * stRim;');
   };
-  material.customProgramCacheKey = () => 'stahl-body-v2';
+  material.customProgramCacheKey = () => 'stahl-body-v3';
 }
 
-/** Soft round patch for the floor: opaque in the middle, nothing at the edge. */
-function radialTexture(): CanvasTexture {
+/** Soft round patch for the floor: opaque in the middle, nothing at the edge (white with a fading alpha). */
+function radialTexture(): DataTexture {
   const size = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.55, 'rgba(255,255,255,0.55)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  const tex = new CanvasTexture(canvas);
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const r = Math.min(1, Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2));
+      // 1 in the middle, 0.55 at 55 percent of the radius, 0 at the edge.
+      const alpha = r < 0.55 ? 1 - 0.45 * (r / 0.55) : 0.55 * (1 - (r - 0.55) / 0.45);
+      const i = (y * size + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = 255;
+      data[i + 3] = Math.round(255 * alpha);
+    }
+  }
+  const tex = new DataTexture(data, size, size, RGBAFormat);
   tex.colorSpace = SRGBColorSpace;
+  tex.magFilter = LinearFilter;
+  tex.minFilter = LinearFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
   return tex;
 }
 
@@ -254,11 +276,13 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[], bod
     uAccent: { value: new Color() },
     uPulse: { value: 0 },
     uCardio: { value: cardio ? 1 : 0 },
+    uInk: { value: 1 },
+    uEdge: { value: 0 },
   };
   const bodyMat = track(new MeshStandardMaterial({ roughness: 0.6, metalness: 0.0 }));
   patchBodyMaterial(bodyMat, uniforms);
   const propMat = track(new MeshStandardMaterial({ roughness: 0.55, metalness: 0.35 }));
-  const darkMat = track(new MeshStandardMaterial({ roughness: 0.5, metalness: 0.5, color: 0x2a2f38 }));
+  const darkMat = track(new MeshStandardMaterial({ roughness: 0.5, metalness: 0.5 }));
   const glassMat = track(new MeshStandardMaterial({ roughness: 0.8, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false }));
   const patch = radialTexture();
   textures.add(patch);
@@ -267,9 +291,9 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[], bod
   const shadowMat = track(new ShadowMaterial({ opacity: 0.38, depthWrite: false }));
 
   /* Lights: soft sky light, one key light with the shadow (fixed in the world), rim and fill that follow the camera. */
-  const hemi = new HemisphereLight(0xffffff, 0x445066, 1.0);
+  const hemi = new HemisphereLight(undefined, undefined, 1.0);
   scene.add(hemi);
-  const keyLight = new DirectionalLight(0xffffff, 2.6);
+  const keyLight = new DirectionalLight(undefined, 2.6);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
   keyLight.shadow.bias = -0.0004;
@@ -295,8 +319,8 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[], bod
   keyLight.target.position.set(fit.c[0], fit.c[1], fit.c[2]);
   scene.add(keyLight.target);
   scene.add(keyLight);
-  const rimLight = new DirectionalLight(0xbfd6ff, 1.5);
-  const fillLight = new DirectionalLight(0xfff0e0, 0.55);
+  const rimLight = new DirectionalLight(undefined, 1.5);
+  const fillLight = new DirectionalLight(undefined, 0.55);
   for (const l of [rimLight, fillLight]) {
     l.target.position.set(fit.c[0], fit.c[1], fit.c[2]);
     scene.add(l.target, l);
@@ -622,35 +646,51 @@ export function buildFigureScene(motion: Motion, muscles: readonly Muscle[], bod
     sole: new Color(),
     work: new Color(),
   };
+  /* Black and white: everything is a grey step of the heat scale, working muscles glow in the accent (white on black).
+     On the light theme the same steps run the other way round: the body is light grey and working muscles turn to ink. */
   const setPalette = () => {
     const light = isLight();
-    const steel = new Color(css('--steel', light ? '#1e6fb8' : '#74b4ec'));
-    colors.skin.set(light ? '#8996ab' : '#a9b5c7');
-    colors.shorts.set(css('--steel-dim', '#3b5f80')).multiplyScalar(light ? 0.82 : 0.9);
-    colors.trim.copy(colors.shorts).lerp(steel, 0.55);
-    colors.shoes.set(light ? '#2a3342' : '#232b38');
-    colors.sole.set(light ? '#eef1f6' : '#dfe5ee');
-    colors.work.set(css('--accent', '#ff6b3d'));
+    const heat = [0, 1, 2, 3, 4].map((i) => token(`--heat-${i}`, i / 4));
+    const text = token('--text', light ? 0 : 1);
+    if (light) {
+      colors.skin.copy(heat[1]!).lerp(heat[2]!, 0.55);
+      colors.shorts.copy(heat[3]!);
+      colors.trim.copy(heat[2]!);
+      colors.shoes.copy(heat[4]!);
+      colors.sole.copy(heat[0]!);
+    } else {
+      colors.skin.copy(heat[2]!).lerp(heat[3]!, 0.6);
+      colors.shorts.copy(heat[1]!);
+      colors.trim.copy(heat[3]!);
+      colors.shoes.copy(heat[0]!);
+      colors.sole.copy(text).lerp(heat[3]!, 0.25);
+    }
+    colors.work.copy(token('--accent', light ? 0 : 1));
     uniforms.uSkin.value.copy(colors.skin);
     uniforms.uShorts.value.copy(colors.shorts);
     uniforms.uTrim.value.copy(colors.trim);
     uniforms.uShoes.value.copy(colors.shoes);
     uniforms.uSole.value.copy(colors.sole);
     uniforms.uAccent.value.copy(colors.work);
-    propMat.color.set(css('--steel-dim', '#3b5f80'));
-    glassMat.color.set(css('--steel-dim', '#3b5f80'));
-    discMat.color.set(css('--line', '#2d3745'));
+    uniforms.uInk.value = light ? 2.3 : 1;
+    uniforms.uEdge.value = light ? 0.6 : 0;
+    const prop = token('--muted', 0.5);
+    propMat.color.copy(prop);
+    glassMat.color.copy(prop);
+    darkMat.color.copy(light ? text : heat[1]!).lerp(heat[light ? 3 : 0]!, light ? 0.35 : 0);
+    discMat.color.copy(token('--line', 0.2));
     discMat.opacity = light ? 0.7 : 0.6;
     ringMats.forEach((m, i) => {
-      m.color.set(css('--line-strong', '#3d4a5c'));
+      m.color.copy(token('--line-strong', 0.3));
       m.opacity = [0.7, 0.45, 0.25][i]!;
     });
     shadowMat.opacity = light ? 0.3 : 0.5;
-    hemi.color.set(light ? '#ffffff' : '#dfe9ff');
-    hemi.groundColor.set(light ? '#9aa6b8' : '#3b4658');
+    hemi.color.setScalar(1);
+    hemi.groundColor.copy(light ? heat[2]! : heat[1]!);
     hemi.intensity = light ? 0.9 : 0.7;
-    keyLight.color.set(light ? '#fff6ec' : '#ffeedd');
-    rimLight.color.set(light ? '#dbe8ff' : '#bcd4ff');
+    keyLight.color.setScalar(1);
+    rimLight.color.setScalar(1);
+    fillLight.color.setScalar(1);
     rimLight.intensity = light ? 1.0 : 1.6;
   };
   setPalette();

@@ -1,4 +1,4 @@
-/** Remaining time as a ring; breathes slowly during rests. */
+/** Remaining time as a thin ring in steps of white; the ring of a rest breathes slowly. */
 import type { ComponentChildren } from 'preact';
 
 export function TimerRing({
@@ -17,24 +17,19 @@ export function TimerRing({
 }) {
   const r = 92;
   const length = 2 * Math.PI * r;
-  const color = tone === 'steel' ? 'var(--steel)' : tone === 'good' ? 'var(--green)' : 'var(--accent)';
   return (
-    <div class={`timer-ring${breathe ? ' breathing' : ''}`} role="timer" aria-label={label}>
+    <div class={`timer-ring tone-${tone}${breathe ? ' breathing' : ''}`} role="timer" aria-label={label}>
       <svg viewBox="0 0 200 200" aria-hidden="true">
-        {breathe && <circle class="breath-halo" cx="100" cy="100" r="80" fill={color} />}
-        <circle cx="100" cy="100" r={r} fill="none" stroke="var(--line)" stroke-width="10" />
+        {breathe && <circle class="breath-halo" cx="100" cy="100" r="80" />}
+        <circle class="ring-track" cx="100" cy="100" r={r} />
         <circle
+          class="ring-fill"
           cx="100"
           cy="100"
           r={r}
-          fill="none"
-          stroke={color}
-          stroke-width="10"
-          stroke-linecap="round"
           stroke-dasharray={`${length} ${length}`}
           stroke-dashoffset={length * (1 - Math.max(0, Math.min(1, ratio)))}
           transform="rotate(-90 100 100)"
-          style={{ transition: 'stroke-dashoffset 250ms linear' }}
         />
       </svg>
       <div class="timer-ring-content">{children}</div>
