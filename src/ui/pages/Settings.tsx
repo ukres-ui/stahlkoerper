@@ -1,4 +1,5 @@
 /** All settings, backup, import and deleting (chapter 4 and 12). */
+import { FEATURES } from '../../features';
 import { useEffect, useState } from 'preact/hooks';
 import { derived, profile } from '../../data/store';
 import { getMeta, saveProfile, toggleEquipment, wipeAll } from '../../data/repo';
@@ -303,7 +304,7 @@ export function SettingsPage() {
             onChange={(wristPain) => save({ wristPain })}
             options={(['none', 'mild', 'joint'] as const).map((v) => ({ value: v, label: text.wristOptions[v] }))}
           />
-          <Switch label={text.micro} hint={text.microHint} checked={p.microSets} onChange={(microSets) => save({ microSets })} />
+          {FEATURES.microSets && <Switch label={text.micro} hint={text.microHint} checked={p.microSets} onChange={(microSets) => save({ microSets })} />}
           <a class="small tap-link" href={href('plan')}>
             {text.days}
           </a>
@@ -448,7 +449,7 @@ export function SettingsPage() {
         </div>
       </Section>
 
-      <VoicePackSection />
+      {FEATURES.voicePack && <VoicePackSection />}
 
       <Section title={text.camera}>
         <div class="panel stack-s">
@@ -481,7 +482,7 @@ export function SettingsPage() {
           <Link icon="help" label={text.rules} to={href('spielregeln')} />
           <Link icon="info" label={text.about} to={href('infos')} />
           <Link icon="lock" label={text.privacy} to={href('datenschutz')} />
-          <Link icon="sparkles" label={text.design} to={href('design')} />
+          {FEATURES.designLink && <Link icon="sparkles" label={text.design} to={href('design')} />}
         </div>
         <p class="tiny muted center">{text.version(__APP_VERSION__, __BUILD_DATE__)}</p>
       </Section>

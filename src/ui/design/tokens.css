@@ -1,75 +1,82 @@
-/* Design tokens. "Training room at night": graphite, steel, and a glowing forge orange. */
+/* Design tokens, Version 2 "Tinte": pure black or pure white, hairlines, grey steps instead of colours.
+   The old colour names stay (so every page keeps working) but now carry white and grey steps.
+   Colour is left for warnings (--red), the painted pictures, and the accent a player can unlock (--accent). */
 
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0f1319;
-  --bg-deep: #0a0d12;
-  --surface: #181e27;
-  --raised: #222b37;
-  --line: #2d3745;
-  --line-strong: #3d4a5c;
-  --text: #eef2f7;
-  --muted: #9eabbc;
-  --accent: #ff6b3d;
-  --accent-hot: #ffa15c;
-  --accent-deep: #c9431a;
-  --on-accent: #17100d;
-  --steel: #74b4ec;
-  --steel-dim: #3b5f80;
-  --green: #4fcf9a;
-  --yellow: #f4c257;
-  --red: #ff6470;
-  --bronze: #d08a55;
-  --silver: #c3cedb;
-  --gold: #f2c14e;
-  --plate-hi: #3a4658;
-  --plate-lo: #1c232d;
-  --shadow: 0 10px 30px rgb(0 0 0 / 0.4);
-  --scrim: rgb(5 7 10 / 0.72);
-  --heat-0: #1d2531;
-  --heat-1: #5a2c1f;
-  --heat-2: #94401f;
-  --heat-3: #d1541f;
-  --heat-4: #ff8a4d;
+  --bg: #000000;
+  --bg-deep: #000000;
+  --surface: #0a0a0a;
+  --raised: #141414;
+  --line: #262626;
+  --line-strong: #3c3c3c;
+  --text: #f5f5f5;
+  --muted: #8f8f8f;
+  --accent: #ffffff;
+  --accent-hot: #ffffff;
+  --accent-deep: #bdbdbd;
+  --on-accent: #000000;
+  --steel: #e8e8e8;
+  --steel-dim: #5c5c5c;
+  --green: #e2e2e2;
+  --yellow: #b8b8b8;
+  --red: #ff5a5f;
+  --bronze: #8d8d8d;
+  --silver: #c9c9c9;
+  --gold: #ffffff;
+  --plate-hi: #2b2b2b;
+  --plate-lo: #111111;
+  --shadow: 0 0 0 0 transparent;
+  --scrim: rgb(0 0 0 / 0.8);
+  --heat-0: #141414;
+  --heat-1: #3a3a3a;
+  --heat-2: #6c6c6c;
+  --heat-3: #b2b2b2;
+  --heat-4: #ffffff;
+  /* Fill for stripes ("weak spot", "park"): a hairline stripe pattern in the text colour. */
+  --stripe: repeating-linear-gradient(135deg, var(--text) 0 1.5px, transparent 1.5px 5px);
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #eef1f5;
-  --bg-deep: #e1e6ee;
+  --bg: #ffffff;
+  --bg-deep: #f5f5f5;
   --surface: #ffffff;
-  --raised: #e4e9f0;
-  --line: #d3dae3;
-  --line-strong: #b4becb;
-  --text: #121821;
-  --muted: #55637a;
-  --accent: #c2410c;
-  --accent-hot: #b4460b;
-  --accent-deep: #9a3208;
+  --raised: #f3f3f3;
+  --line: #e1e1e1;
+  --line-strong: #bcbcbc;
+  --text: #0a0a0a;
+  --muted: #5e5e5e;
+  --accent: #000000;
+  --accent-hot: #000000;
+  --accent-deep: #3d3d3d;
   --on-accent: #ffffff;
-  --steel: #1e6fb8;
-  --steel-dim: #9cc3e6;
-  --green: #12805a;
-  --yellow: #8a5d00;
+  --steel: #1a1a1a;
+  --steel-dim: #bcbcbc;
+  --green: #262626;
+  --yellow: #525252;
   --red: #c62f3b;
-  --bronze: #95561f;
-  --silver: #5d6c80;
-  --gold: #8f6a00;
-  --plate-hi: #f2f5f9;
-  --plate-lo: #c9d2de;
-  --shadow: 0 10px 28px rgb(31 45 66 / 0.16);
-  --scrim: rgb(24 32 46 / 0.45);
-  --heat-0: #cdd6e2;
-  --heat-1: #fbd9c3;
-  --heat-2: #f5ad80;
-  --heat-3: #e8702f;
-  --heat-4: #a8390a;
+  --bronze: #737373;
+  --silver: #4a4a4a;
+  --gold: #000000;
+  --plate-hi: #f7f7f7;
+  --plate-lo: #d6d6d6;
+  --shadow: 0 0 0 0 transparent;
+  --scrim: rgb(255 255 255 / 0.82);
+  --heat-0: #ececec;
+  --heat-1: #c4c4c4;
+  --heat-2: #8c8c8c;
+  --heat-3: #4a4a4a;
+  --heat-4: #000000;
 }
 
 :root {
-  --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+  /* One family for everything (Inter, variable, weights 200 to 700). The narrator voice is a serif italic:
+     chapter line, daily saying, small hints. */
+  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-voice: 'Newsreader', Georgia, 'Times New Roman', serif;
 
   --fs-xs: 0.8125rem;
   --fs-s: 0.9375rem;
@@ -88,18 +95,19 @@
   --sp-6: 32px;
   --sp-7: 48px;
 
-  /* Radius by rank: hero shapes are chamfered, panels are soft, controls are tighter. */
-  --r-panel: 18px;
-  --r-control: 12px;
+  /* Radius by rank: panels are soft, controls tighter, buttons round. The old chamfer is gone. */
+  --r-panel: 22px;
+  --r-control: 14px;
   --r-chip: 999px;
-  --cut: 16px;
+  --cut: 0px;
 
+  /* One curve, three durations. */
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --ease-out: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-in: cubic-bezier(0.3, 0, 1, 1);
   --ease-impact: cubic-bezier(0.175, 0.885, 0.32, 1.45);
   --t-quick: 140ms;
-  --t-base: 240ms;
+  --t-base: 260ms;
   --t-slow: 520ms;
 
   --tabbar-h: 64px;

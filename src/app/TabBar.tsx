@@ -4,22 +4,26 @@ import { haptics } from '../services/haptics';
 import { TABS, href, route, type Tab } from './router';
 
 const ICONS: Record<Tab, IconName> = {
-  heute: 'home',
+  heute: 'sun',
   training: 'dumbbell',
-  ausdauer: 'run',
-  essen: 'food',
-  fortschritt: 'chart',
+  arena: 'arena',
+  du: 'person',
 };
 
 /** Which tab a sub page belongs to. */
 const PARENT: Record<string, Tab> = {
-  plan: 'heute',
-  einstellungen: 'heute',
+  plan: 'training',
   uebungen: 'training',
-  spielregeln: 'fortschritt',
-  infos: 'heute',
-  datenschutz: 'heute',
-  design: 'heute',
+  ausdauer: 'training',
+  muskeln: 'training',
+  einstellungen: 'du',
+  essen: 'du',
+  fortschritt: 'du',
+  schmiede: 'du',
+  spielregeln: 'du',
+  infos: 'du',
+  datenschutz: 'du',
+  design: 'du',
 };
 
 export function TabBar() {
@@ -33,7 +37,7 @@ export function TabBar() {
         {TABS.map((tab) => (
           <li key={tab}>
             <a href={href(tab)} aria-current={tab === active ? 'page' : undefined} onClick={() => haptics.tap()}>
-              <Icon name={ICONS[tab]} painted />
+              <Icon name={ICONS[tab]} />
               <span>{nav[tab]}</span>
             </a>
           </li>

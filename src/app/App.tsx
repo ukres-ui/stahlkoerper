@@ -17,9 +17,11 @@ import { FULLSCREEN, direction, href, navigate, route } from './router';
 import { online, secondTab } from './state';
 import { takeOver } from './effects';
 import { Failure } from './Failure';
+import { routeParked } from '../features';
 import { TabBar } from './TabBar';
 import { UpdatePrompt } from './UpdatePrompt';
 
+const DuPage = lazy(() => import('../ui/pages/Du').then((m) => m.DuPage));
 const ProgressPage = lazy(() => import('../ui/pages/Progress').then((m) => m.ProgressPage));
 const ExercisesPage = lazy(() => import('../ui/pages/Exercises').then((m) => m.ExercisesPage));
 const PlayerPage = lazy(() => import('../ui/pages/Player').then((m) => m.PlayerPage));
@@ -46,7 +48,14 @@ function ToForge() {
   return <div class="spinner" />;
 }
 
+/** Where the route of a parked feature leads (see features.ts). */
+function ToHome() {
+  useEffect(() => navigate('heute', undefined, { replace: true }), []);
+  return <div class="spinner" />;
+}
+
 const PAGES: Record<string, () => ComponentChildren> = {
+  du: () => <DuPage />,
   heute: () => <HomePage />,
   training: () => <TrainingPage />,
   ausdauer: () => <CardioPage />,
@@ -89,6 +98,7 @@ function Screen() {
   if (error) return <Failure error={error} />;
   const { path } = route.value;
   if (!profile.value.onboardedAt && !OPEN.has(path)) return <OnboardingPage />;
+  if (routeParked(path)) return <ToHome />;
   const page = PAGES[path];
   return <Suspense fallback={<div class="spinner" />}>{page ? page() : <NotFound />}</Suspense>;
 }

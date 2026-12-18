@@ -14,7 +14,7 @@
     "build": "npm run assets && npm run typecheck && vite build",
     "preview": "vite preview",
     "simulate": "esbuild scripts/simulate-counter.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate.mjs && node .sim/simulate.mjs",
-    "simulate:all": "npm run simulate && npm run simulate:sync && npm run simulate:account && npm run simulate:shop && npm run simulate:goals && npm run simulate:voice && npm run simulate:report && npm run simulate:figure && npm run simulate:exercises && npm run simulate:barcode && npm run simulate:map && npm run simulate:duel && npm run simulate:loot && npm run simulate:alarm && npm run simulate:journey && npm run simulate:dumbbells && npm run simulate:progression",
+    "simulate:all": "npm run simulate && npm run simulate:sync && npm run simulate:account && npm run simulate:shop && npm run simulate:goals && npm run simulate:voice && npm run simulate:report && npm run simulate:figure && npm run simulate:exercises && npm run simulate:barcode && npm run simulate:map && npm run simulate:duel && npm run simulate:loot && npm run simulate:alarm && npm run simulate:journey && npm run simulate:dumbbells && npm run simulate:progression && npm run simulate:features",
     "simulate:journey": "esbuild scripts/simulate-journey.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-journey.mjs && node .sim/simulate-journey.mjs",
     "simulate:account": "esbuild scripts/simulate-account.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-account.mjs && node .sim/simulate-account.mjs",
     "simulate:sync": "esbuild scripts/simulate-sync.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-sync.mjs && node .sim/simulate-sync.mjs",
@@ -32,14 +32,15 @@
     "simulate:alarm": "esbuild scripts/simulate-alarm.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-alarm.mjs && node .sim/simulate-alarm.mjs",
     "simulate:dumbbells": "esbuild scripts/simulate-dumbbells.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-dumbbells.mjs && node .sim/simulate-dumbbells.mjs",
     "simulate:progression": "esbuild scripts/simulate-progression.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-progression.mjs && node .sim/simulate-progression.mjs",
+    "simulate:features": "esbuild scripts/simulate-features.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-features.mjs && node .sim/simulate-features.mjs",
     "simulate:arena-server": "esbuild scripts/simulate-arena-server.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-arena-server.mjs && node .sim/simulate-arena-server.mjs"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "@fontsource/barlow": "^5.3.1",
-    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/newsreader": "^5.3.1",
     "@mediapipe/tasks-vision": "0.10.34",
     "@preact/signals": "^2.11.4",
     "barcode-detector": "^3.2.5",

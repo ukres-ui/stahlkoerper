@@ -15,8 +15,8 @@ PACKAGES = [
     "barcode-detector",
     "zxing-wasm",
     "workbox-window",
-    "@fontsource/barlow",
-    "@fontsource/barlow-condensed",
+    "@fontsource-variable/inter",
+    "@fontsource/newsreader",
 ]
 
 HEADER = """Third-party software, fonts, model and data shipped with Stahlkoerper

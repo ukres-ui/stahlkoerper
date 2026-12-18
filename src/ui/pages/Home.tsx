@@ -1,4 +1,5 @@
 /** "Heute": one clear next step on top, everything else below (chapter 8.2). */
+import { FEATURES } from '../../features';
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
@@ -1199,16 +1200,16 @@ export function HomePage() {
       <CameraPermit />
       <LevelBar />
       <FunkenBar />
-      <ChestLine />
+      {FEATURES.chestLine && <ChestLine />}
       <Banners />
       <Report />
       <ReportBanners />
       <TodayHero />
       <Jumps />
       <ArenaEntry />
-      <AlarmCard />
+      {FEATURES.alarm && <AlarmCard />}
       <Actions />
-      <MicroSets />
+      {FEATURES.microSets && <MicroSets />}
       <MuscleCard />
       <Goals />
       <Quests />

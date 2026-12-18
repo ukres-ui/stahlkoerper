@@ -1,8 +1,4 @@
-@import '@fontsource/barlow/latin-400.css';
-@import '@fontsource/barlow/latin-500.css';
-@import '@fontsource/barlow/latin-600.css';
-@import '@fontsource/barlow-condensed/latin-600.css';
-@import '@fontsource/barlow-condensed/latin-700.css';
+@import './fonts.css';
 
 *,
 *::before,
@@ -37,12 +33,19 @@ body {
 
 h1,
 h2,
-h3,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+/* Big numerals are thin and wide-spaced tight; the number is the hero. */
 .display {
   font-family: var(--font-display);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: 0.005em;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
 
 h1 {
@@ -54,6 +57,14 @@ h2 {
 h3 {
   font-size: var(--fs-l);
   font-weight: 600;
+}
+
+/* The narrator voice: serif italic for chapter lines, sayings and small hints. */
+.voice {
+  font-family: var(--font-voice);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 p {

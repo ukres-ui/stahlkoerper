@@ -9,16 +9,11 @@ import { BadgeArt } from '../components/BadgeArt';
 import { PlateDial } from '../components/PlateDial';
 import { toast } from '../components/overlay';
 import { Logo } from '../components/Logo';
-import { Icon, type IconName } from '../design/icons';
+import { ICON_NAMES, Icon } from '../design/icons';
 import { confetti } from '../fx/confetti';
 import { celebrate } from '../../app/state';
 
-const COLORS = ['bg', 'surface', 'raised', 'line', 'text', 'muted', 'accent', 'accent-hot', 'steel', 'green', 'yellow', 'red'];
-
-const ICONS: IconName[] = [
-  'home', 'dumbbell', 'run', 'food', 'chart', 'settings', 'calendar', 'camera', 'play', 'pause', 'check', 'flame', 'trophy',
-  'shield', 'star', 'bolt', 'water', 'barcode', 'search', 'share', 'flag', 'target', 'medal', 'timer', 'ghost', 'sparkles',
-];
+const COLORS = ['bg', 'surface', 'raised', 'line', 'line-strong', 'muted', 'text', 'steel', 'green', 'yellow', 'red', 'heat-1', 'heat-2', 'heat-3', 'heat-4'];
 
 const SOUNDS = ['tap', 'tick', 'go', 'success', 'record', 'badge', 'warning', 'water'] as const;
 
@@ -32,7 +27,7 @@ export function DesignPage() {
       <div class="center">
         <Logo size={96} animated />
         <p class="hero-title">Stahlkörper</p>
-        <p class="muted">Der Trainingsraum bei Nacht: Stahl, Graphit und Glut.</p>
+        <p class="voice muted">Tinte auf Papier: Schwarz, Weiß und Linien.</p>
       </div>
 
       <Section title="Farben">
@@ -50,7 +45,10 @@ export function DesignPage() {
         <p class="mega">100</p>
         <h1>Überschrift eins</h1>
         <h2>Überschrift zwei</h2>
-        <p>Fließtext in Barlow: gut lesbar, auch verschwitzt aus einem Meter Abstand.</p>
+        <p>Fließtext in Inter: gut lesbar, auch verschwitzt aus einem Meter Abstand.</p>
+        <p class="voice" style={{ fontSize: '1.25rem' }}>Noch eine Spur tiefer. (Erzählstimme in Serifenschrift)</p>
+        <p class="display" style={{ fontSize: '5rem' }}>1 2 3</p>
+        <div style={{ height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--stripe)' }} aria-label="Streifen für Schwachpunkte" />
         <p class="small muted">Klein und zurückhaltend.</p>
       </Section>
 
@@ -119,7 +117,7 @@ export function DesignPage() {
 
       <Section title="Zeichen">
         <div class="icon-grid">
-          {ICONS.map((name) => (
+          {ICON_NAMES.map((name) => (
             <span key={name} title={name}>
               <Icon name={name} />
             </span>

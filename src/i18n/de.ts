@@ -51,6 +51,11 @@ export const common = {
 export const nav = {
   heute: 'Heute',
   training: 'Training',
+  arena: 'Arena',
+  du: 'Du',
+  kraft: 'Kraft',
+  uebungen: 'Übungen',
+  switchLabel: 'Trainingsart',
   ausdauer: 'Ausdauer',
   essen: 'Essen',
   fortschritt: 'Fortschritt',
@@ -1335,7 +1340,7 @@ export const info = {
     'MediaPipe Tasks Vision und Pose Landmarker (Apache 2.0)',
     'barcode-detector und zxing-wasm (MIT), ZXing C++ (Apache 2.0)',
     'Leaflet (BSD 2-Clause)',
-    'Schriften Barlow und Barlow Condensed (SIL Open Font License)',
+    'Schriften Inter und Newsreader (SIL Open Font License)',
   ],
   cameraTitle: 'Was die Kamera kann und nicht kann',
   cameraCan: [

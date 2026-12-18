@@ -28,7 +28,7 @@ function appearance() {
     const root = document.documentElement;
     root.dataset.theme = light ? 'light' : 'dark';
     root.dataset.motion = p.reducedMotion ? 'reduced' : 'full';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#eef1f5' : '#0f1319');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#ffffff' : '#000000');
     setSoundEnabled(p.sound);
     setSoundOverMute(p.soundOverMute === true);
     setSpeechMode(p.speechMode ?? 'tones');

@@ -2,6 +2,7 @@
  * Exercise school (chapter 6). Tapping an exercise starts it right away; the figure from every side,
  * cues and mistakes sit behind the info sign.
  */
+import { TrainingSwitch } from '../components/TrainingSwitch';
 import { profile } from '../../data/store';
 import { EXERCISES, exercise, isAvailable, type ExerciseFamily, type ExerciseId } from '../../domain/exercises';
 import { hasCamera } from '../../domain/exercise-track/specs';
@@ -113,7 +114,8 @@ export function ExercisesPage() {
   const families = Object.keys(familyName) as ExerciseFamily[];
 
   return (
-    <Page title={text.title} backTo="training">
+    <Page title={text.title}>
+      <TrainingSwitch />
       <div class="search">
         <Icon name="search" size={20} />
         <input

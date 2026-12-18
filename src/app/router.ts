@@ -22,7 +22,8 @@ export const route = signal<Route>(parse(current));
 /** Slide direction of the last tab change. */
 export const direction = signal<'next' | 'prev' | 'none'>('none');
 
-export const TABS = ['heute', 'training', 'ausdauer', 'essen', 'fortschritt'] as const;
+/** The four main areas. Ausdauer lives in Training, Essen and Fortschritt live in Du (their old addresses still work). */
+export const TABS = ['heute', 'training', 'arena', 'du'] as const;
 export type Tab = (typeof TABS)[number];
 
 export const FULLSCREEN = new Set(['player', 'zaehler', 'lauf', 'scanner', 'timer', 'kampf', 'ueben']);

@@ -1,4 +1,6 @@
 /** Endurance: start cards, the map, weekly goal, journey, learn to run, timers, manual entries (chapter 7). */
+import { TrainingSwitch } from '../components/TrainingSwitch';
+import { FEATURES } from '../../features';
 import { useEffect, useState, useRef } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
 import { getRoute, remove, saveCardio, savePlan } from '../../data/repo';
@@ -274,8 +276,9 @@ function Overview({ manual, setManual, limit, setLimit }: { manual: boolean; set
 
   return (
     <Page title={text.title}>
+      <TrainingSwitch />
       <StartCards />
-      <NearbyMap height={380} />
+      {FEATURES.nearbyMap && <NearbyMap height={380} />}
       <WeekGoal />
       <MyTrip />
       <Journey />

@@ -24,7 +24,7 @@ export function defaultProfile(now = Date.now()): Profile {
     speech: true,
     haptics: true,
     coach: true,
-    theme: 'dark',
+    theme: 'auto',
     reducedMotion: false,
     mapTiles: false,
     offLookup: true,

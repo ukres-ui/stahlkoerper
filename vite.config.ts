@@ -61,8 +61,8 @@ export default defineConfig({
         orientation: 'any',
         start_url: './',
         scope: './',
-        theme_color: '#0f1319',
-        background_color: '#0f1319',
+        theme_color: '#000000',
+        background_color: '#000000',
         categories: ['health', 'fitness', 'sports'],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },

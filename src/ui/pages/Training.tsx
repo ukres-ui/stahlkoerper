@@ -1,4 +1,5 @@
 /** Programs, counting modes and the way into the exercise school (chapter 8.3). */
+import { TrainingSwitch } from '../components/TrainingSwitch';
 import { useState } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
 import { saveProfile } from '../../data/repo';
@@ -169,6 +170,7 @@ function Overview() {
 
   return (
     <Page title={text.title}>
+      <TrainingSwitch />
       {todayKey && todayKey !== 'core' && (
         <button type="button" class="hero forged slim" onClick={() => setOpen(todayRun)}>
           <FigureThumb id={todayKey === 'push' ? d.push.variant : todayKey === 'hiit' ? 'burpee' : todayKey === 'body' ? 'squat' : 'mob_catcow'} size={84} />

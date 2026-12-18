@@ -1,4 +1,5 @@
 /** GPS recording of runs, walks and rides (chapter 7.2 and 7.3). */
+import { FEATURES } from '../../features';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { appData, derived, profile } from '../../data/store';
 import { clearDraft, getDraft, saveCardio, saveDraft, setFlag } from '../../data/repo';
@@ -393,7 +394,7 @@ export function RunPage() {
               {ready && !error && <p class="muted small">{text.signal(accuracy)}</p>}
             </div>
           </div>
-          <NearbyMap height={270} />
+          {FEATURES.nearbyMap && <NearbyMap height={270} />}
           <Banner>{text.honest}</Banner>
           <details class="small muted">
             <summary>{text.simulateTitle}</summary>
