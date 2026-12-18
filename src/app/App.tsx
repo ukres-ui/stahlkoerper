@@ -21,6 +21,7 @@ import { routeParked } from '../features';
 import { TabBar } from './TabBar';
 import { UpdatePrompt } from './UpdatePrompt';
 
+const WegPage = lazy(() => import('../ui/pages/Weg').then((m) => m.WegPage));
 const DuPage = lazy(() => import('../ui/pages/Du').then((m) => m.DuPage));
 const ProgressPage = lazy(() => import('../ui/pages/Progress').then((m) => m.ProgressPage));
 const ExercisesPage = lazy(() => import('../ui/pages/Exercises').then((m) => m.ExercisesPage));
@@ -56,6 +57,7 @@ function ToHome() {
 
 const PAGES: Record<string, () => ComponentChildren> = {
   du: () => <DuPage />,
+  weg: () => <WegPage />,
   heute: () => <HomePage />,
   training: () => <TrainingPage />,
   ausdauer: () => <CardioPage />,

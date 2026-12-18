@@ -13,6 +13,7 @@ const ICONS: Record<Tab, IconName> = {
 /** Which tab a sub page belongs to. */
 const PARENT: Record<string, Tab> = {
   plan: 'training',
+  weg: 'training',
   uebungen: 'training',
   ausdauer: 'training',
   muskeln: 'training',
