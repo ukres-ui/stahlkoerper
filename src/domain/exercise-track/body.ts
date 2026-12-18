@@ -56,8 +56,9 @@ export function bodyFromLandmarks(lm: Landmark[] | undefined, width: number, hei
  * lengths; positive means the hip hangs lower in the picture.
  * stack: sideways distance between elbow and shoulder, prop: how far the shoulder is above the elbow,
  * rise: how far the hip is above the shoulder (all in torso lengths).
+ * span: distance between the two wrists in shoulder widths (front view; hands together is small, arms spread wide is large).
  */
-export type MetricId = 'knee' | 'hip' | 'body' | 'elbow' | 'arm' | 'trunk' | 'thigh' | 'line' | 'lineKnee' | 'stack' | 'prop' | 'rise';
+export type MetricId = 'knee' | 'hip' | 'body' | 'elbow' | 'arm' | 'trunk' | 'thigh' | 'line' | 'lineKnee' | 'stack' | 'prop' | 'rise' | 'span';
 
 /** near: the side facing the camera. diff: right minus left, so alternating legs swing between plus and minus. */
 export type Combine = 'near' | 'min' | 'max' | 'mean' | 'diff';
@@ -110,6 +111,14 @@ export function sideMetric(b: Body, metric: MetricId, half: Half): number | unde
       return seen(s, e, h) ? (e.y - s.y) / torso : undefined;
     case 'rise':
       return seen(s, h) ? (s.y - h.y) / torso : undefined;
+    case 'span': {
+      // Both sides give the same value: it needs both shoulders and both wrists.
+      const sl = b.shoulderL;
+      const sr = b.shoulderR;
+      const wl = b.wristL;
+      const wr = b.wristR;
+      return seen(sl, sr, wl, wr) ? Math.hypot(wl.x - wr.x, wl.y - wr.y) / (Math.hypot(sl.x - sr.x, sl.y - sr.y) || 1) : undefined;
+    }
   }
 }
 

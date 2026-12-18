@@ -32,6 +32,7 @@
     "simulate:alarm": "esbuild scripts/simulate-alarm.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-alarm.mjs && node .sim/simulate-alarm.mjs",
     "simulate:dumbbells": "esbuild scripts/simulate-dumbbells.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-dumbbells.mjs && node .sim/simulate-dumbbells.mjs",
     "simulate:progression": "esbuild scripts/simulate-progression.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-progression.mjs && node .sim/simulate-progression.mjs",
+    "audit:tracker": "esbuild scripts/audit-tracker.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/audit-tracker.mjs && node .sim/audit-tracker.mjs",
     "simulate:features": "esbuild scripts/simulate-features.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-features.mjs && node .sim/simulate-features.mjs",
     "simulate:arena-server": "esbuild scripts/simulate-arena-server.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.sim/simulate-arena-server.mjs && node .sim/simulate-arena-server.mjs"
   },

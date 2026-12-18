@@ -11,6 +11,7 @@
 import { EXERCISES, exercise, type ExerciseId } from '../src/domain/exercises';
 import { ExerciseTracker, type TrackEvent } from '../src/domain/exercise-track/tracker';
 import { TRACK_SPECS, practiceMode } from '../src/domain/exercise-track/specs';
+import { noTrackerReason, trackSetup } from '../src/domain/exercise-track/setup';
 import type { CameraView, HintKey } from '../src/domain/exercise-track/spec';
 import { JOINT_INDEX, readMetric, type JointName } from '../src/domain/exercise-track/body';
 import type { Landmark } from '../src/domain/pose-geometry';
@@ -21,6 +22,7 @@ import { poseAt, skeleton, type Skeleton } from '../src/ui/figure/engine';
 import { MOTIONS, type Motion, type Pose, type V } from '../src/ui/figure/poses';
 import { figureFrames, trackProfile, viewPoint } from '../src/ui/counter/track-profile';
 
+const hasCameraMode = (id: string) => practiceMode(id) === 'camera' || practiceMode(id) === 'pushup';
 let failed = 0;
 const check = (name: string, ok: boolean, detail = '') => {
   if (!ok) failed++;
@@ -298,10 +300,17 @@ check(
   repIds.every((id) => {
     const p = trackProfile(id)!;
     const range = Math.abs(p.peak - p.rest);
-    return p.lead!.metric === 'line' ? range > 0.15 : range > 25;
+    // Ratios (line, span) swing over a few tenths to a few units, angles over tens of degrees.
+    return p.lead!.metric === 'line' ? range > 0.15 : p.lead!.metric === 'span' ? range > 0.5 : range > 25;
   }),
-  repIds.filter((id) => Math.abs(trackProfile(id)!.peak - trackProfile(id)!.rest) <= 25 && trackProfile(id)!.lead!.metric !== 'line').join(', '),
+  repIds.filter((id) => Math.abs(trackProfile(id)!.peak - trackProfile(id)!.rest) <= 25 && trackProfile(id)!.lead!.metric !== 'line' && trackProfile(id)!.lead!.metric !== 'span').join(', '),
 );
+
+check('jede Kamera-Übung hat einen Handy-Aufbau mit der Sicht aus der Vorgabe', tracked.every((id) => trackSetup(id)?.view === TRACK_SPECS[id]!.view), tracked.filter((id) => trackSetup(id)?.view !== TRACK_SPECS[id]!.view).join(', '));
+const noCam = EXERCISES.filter((e) => practiceMode(e.id) === 'tap' || practiceMode(e.id) === 'timer');
+check('jede Übung ohne Kamera nennt den Grund', noCam.every((e) => !!noTrackerReason(e.id)), noCam.filter((e) => !noTrackerReason(e.id)).map((e) => e.id).join(', '));
+check('Übungen mit Kamera nennen keinen Grund', EXERCISES.filter((e) => hasCameraMode(e.id)).every((e) => !noTrackerReason(e.id)));
+check('Bodenübungen stellen das Handy auf den Boden, stehende auf Brusthöhe', trackSetup('plank')?.spot === 'floor' && trackSetup('flutter_kicks')?.spot === 'floor' && trackSetup('squat')?.spot === 'chest' && trackSetup('dead_hang')?.spot === 'chest');
 
 console.log('\n--- Wiederholungen: sauber, mit Rauschen, schnell, langsam ---');
 for (const id of repIds) {
@@ -410,6 +419,9 @@ holdWithMistake('plank', shift(PLANK, { h: [1.0, 0.04, 0.19] }), 'elbowsUnder', 
   holdWithMistake('wall_sit', shift(wall, { c: [0.1, 0.96, 0] }), 'backWall', 'Rücken weg von der Wand');
   const hollow = MOTIONS.hollow_hold.frames[0]!;
   holdWithMistake('hollow_hold', shift(SUPINE, { h: hollow.h }), 'liftMore', 'flach abgelegt');
+  // Hanging with the arms pulled up halfway is no dead hang; legs lowered to the floor are no flutter kicks.
+  holdWithMistake('dead_hang', MOTIONS.pullup.frames[1]!, 'extend', 'Arme angezogen');
+  holdWithMistake('flutter_kicks', MOTIONS.legraise.frames[0]!, 'legsUp', 'Beine am Boden');
 }
 {
   // A slight sag only turns the light amber: the clock keeps running.

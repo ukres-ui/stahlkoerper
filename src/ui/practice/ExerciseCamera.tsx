@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { getMeta, setMeta } from '../../data/repo';
 import { JOINT_INDEX } from '../../domain/exercise-track/body';
 import type { CameraView, HintKey, TrackProfile } from '../../domain/exercise-track/spec';
+import { trackSetup } from '../../domain/exercise-track/setup';
 import { ExerciseTracker, type Light } from '../../domain/exercise-track/tracker';
 import type { Landmark } from '../../domain/pose-geometry';
 import { coach, hintText } from '../../i18n/coach.de';
@@ -127,6 +128,7 @@ function seesWrongSide(lm: Landmark[] | undefined, width: number, height: number
 }
 
 function Scanner({ exerciseId, goal, sub, plan, locked, workout, onDone, onCancel, onFallback, profile }: Props & { profile: TrackProfile }) {
+  const setup = trackSetup(exerciseId);
   const hold = profile.kind === 'hold';
   /** An interval: the clock runs down and the camera counts along. */
   const interval = !hold && !!goal.seconds;
@@ -455,7 +457,9 @@ function Scanner({ exerciseId, goal, sub, plan, locked, workout, onDone, onCance
             <PoseSketch id={exerciseId} view={profile.view} />
             <figcaption>{coach.view[profile.view]}</figcaption>
           </figure>
-          <p>{coach.placement[profile.view]}</p>
+          <p>{setup ? coach.placementAt[setup.spot][setup.view] : coach.placement[profile.view]}</p>
+          {setup?.note && <p class="muted small">{coach.placementNote[setup.note]}</p>}
+          <p class="muted small">{coach.placementLight}</p>
           <ul class="cues px-left">
             {counterText.privacy.map((p) => (
               <li key={p}>

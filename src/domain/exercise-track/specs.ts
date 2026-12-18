@@ -40,6 +40,10 @@ export const TRACK_SPECS: Partial<Record<ExerciseId, TrackSpec>> = {
   plank_reach: hold([proppedOnOne, legsLong, plankLine('line', 0.03)], { posture: [0, 42] }),
   plank_side: hold([proppedOnOne, { ...legsLong, combine: 'mean' }, { ...plankLine('line', 0.03), combine: 'mean' }], { posture: [0, 52] }),
   hollow_hold: hold([{ metric: 'line', center: 0.14, minus: 0, below: 'liftMore', soft: 0.04 }], { posture: [0, 50] }),
+  // Hanging from a bar: the arms stay long and the body hangs upright (no pulling, no shrugging up).
+  dead_hang: hold([{ metric: 'elbow', combine: 'mean', center: 180, minus: 30, below: 'extend', soft: 8 }], { posture: [55, 90] }),
+  // The legs stay up while they kick: the lower of the two never comes close to the floor.
+  flutter_kicks: hold([{ metric: 'body', combine: 'max', center: 160, plus: 12, above: 'legsUp', soft: 5 }], { posture: [0, 35] }),
   wall_sit: hold(
     [
       { metric: 'knee', center: 92, minus: 26, plus: 24, below: 'notSoDeep', above: 'lower', soft: 6 },
@@ -92,6 +96,7 @@ export const TRACK_SPECS: Partial<Record<ExerciseId, TrackSpec>> = {
   pullup: reps({ metric: 'elbow', combine: 'mean' }, 'pullHigher', { view: 'front' }),
   pullup_wide: reps({ metric: 'elbow', combine: 'mean' }, 'pullHigher', { view: 'front' }),
   chinup: reps({ metric: 'elbow', combine: 'mean' }, 'pullHigher', { view: 'front' }),
+  pullup_negative: reps({ metric: 'elbow', combine: 'mean' }, 'pullHigher', { view: 'front' }),
   row_inverted: reps({ metric: 'elbow' }, 'pullHigher', { posture: [0, 45] }),
   db_row: elbowPull,
   band_row: elbowPull,
@@ -103,6 +108,10 @@ export const TRACK_SPECS: Partial<Record<ExerciseId, TrackSpec>> = {
   db_lateral_raise: reps({ metric: 'arm', combine: 'mean' }, 'higher', { view: 'front' }),
   db_front_raise: reps({ metric: 'arm' }, 'higher'),
   db_shoulder_press: reps({ metric: 'elbow', combine: 'mean' }, 'extend', { view: 'front' }),
+  db_floor_press: reps({ metric: 'elbow' }, 'extend'),
+  // Arms spread to the sides: the wrists move apart in the front view.
+  band_pullapart: reps({ metric: 'span' }, 'spread', { view: 'front' }),
+  db_rear_fly: reps({ metric: 'span' }, 'spread', { view: 'front' }),
 
   /* ---------- cardio ---------- */
   jumping_jack: reps({ metric: 'arm', combine: 'mean' }, 'armsUp', { view: 'front', minRepMs: 220 }),

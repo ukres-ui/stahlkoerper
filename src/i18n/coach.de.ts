@@ -26,6 +26,7 @@ export const hintText: Record<HintKey, string> = {
   backWall: 'Rücken an die Wand',
   liftMore: 'Schultern und Beine anheben',
   legsLong: 'Beine strecken',
+  spread: 'Weiter auseinander',
 };
 
 /** The same hints as a tip after the set. */
@@ -50,6 +51,7 @@ export const hintTip: Record<HintKey, string> = {
   backWall: 'Lehn den ganzen Rücken an die Wand.',
   liftMore: 'Heb Schultern und Beine vom Boden, der untere Rücken bleibt unten.',
   legsLong: 'Streck die Beine ganz durch.',
+  spread: 'Zieh die Arme weiter auseinander, bis die Hände deutlich breiter als die Schultern sind.',
 };
 
 export const coach = {
@@ -62,6 +64,33 @@ export const coach = {
   placement: {
     side: 'Stell das Handy seitlich neben dich, etwa zwei bis drei Schritte entfernt. Dein ganzer Körper muss im Bild sein.',
     front: 'Stell das Handy vor dich, etwa drei Schritte entfernt. Kopf bis Füße müssen im Bild sein.',
+  },
+  /** Set-up sentence per phone height and view. */
+  placementAt: {
+    floor: {
+      side: 'Lehn das Handy quer an etwas auf den Boden, etwa zwei Meter seitlich von dir. Dein ganzer Körper muss im Bild sein.',
+      front: 'Lehn das Handy quer an etwas auf den Boden, etwa zwei Meter vor dir. Dein ganzer Körper muss im Bild sein.',
+    },
+    chest: {
+      side: 'Lehn das Handy quer auf Brusthöhe an, etwa zwei bis drei Meter seitlich von dir. Dein ganzer Körper muss im Bild sein.',
+      front: 'Lehn das Handy quer auf Brusthöhe an, etwa drei Meter vor dir. Kopf bis Füße müssen im Bild sein.',
+    },
+  },
+  placementNote: {
+    bar: 'Die Stange darf mit im Bild sein. Wichtig sind deine Arme und Schultern.',
+    weights: 'Die Hanteln dürfen im Bild sein, nur deine Hände sollen nicht verdeckt sein.',
+    band: 'Das Band darf im Bild sein. Halt es so, dass es deine Hände nicht verdeckt.',
+    wall: 'Setz dich so, dass die Kamera deine Knie und deinen Rücken von der Seite sieht.',
+  },
+  placementLight: 'Gutes Licht hilft. Steh nicht direkt vor einem hellen Fenster.',
+  /** Why an exercise is counted by tapping or with the clock. */
+  noTracker: {
+    rotation: 'Eine Drehung des Oberkörpers kann die Kamera von einer Seite nicht sicher erkennen. Zähl selbst mit Tippen.',
+    tiny: 'Die Bewegung ist nur ein paar Zentimeter groß, das ist für die Handykamera zu klein. Zähl selbst mit Tippen.',
+    sideways: 'Die schnellen Sprünge zur Seite zählt die Kamera nicht zuverlässig. Die Uhr misst die Zeit.',
+    cardio: 'Laufen und Gehen misst der Bereich Ausdauer mit GPS. Hier läuft nur die Uhr.',
+    equipment: 'Dafür gibt es keine Kamera-Zählung, die Uhr misst die Zeit.',
+    stretch: 'Beim Dehnen geht es um Ruhe, nicht ums Zählen. Die Uhr misst die Zeit.',
   },
   wrongView: {
     side: 'Dreh dich oder das Handy: Die Kamera soll dich von der Seite sehen.',

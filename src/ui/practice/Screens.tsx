@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { derived } from '../../data/store';
 import { exercise } from '../../domain/exercises';
 import type { HintKey } from '../../domain/exercise-track/spec';
+import { noTrackerReason } from '../../domain/exercise-track/setup';
 import type { PracticeMode } from '../../domain/exercise-track/specs';
 import { coach, hintTip } from '../../i18n/coach.de';
 import { common, player as playerText } from '../../i18n/de';
@@ -116,6 +117,7 @@ export function Ready({
     if (s > 0 && s <= 3) sounds.tick();
   });
   const timed = isTimed(id);
+  const reason = noTrackerReason(id);
   const value = timed ? (amount >= 120 ? clock(amount) : String(amount)) : String(amount);
   const unit = timed ? (amount >= 120 ? 'min' : coach.secondsEach.split(' ')[0]!) : common.reps;
   return (
@@ -152,6 +154,7 @@ export function Ready({
           </span>
         </button>
         <p class="muted small">{mode === 'camera' && exercise(id)?.measure === 'seconds' ? coach.cameraHold : coach.modeAbout[mode]}</p>
+        {reason && <p class="muted small voice">{coach.noTracker[reason]}</p>}
       </div>
       <div class="fs-actions">
         <button

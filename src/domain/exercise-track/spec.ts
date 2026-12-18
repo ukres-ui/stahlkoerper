@@ -26,7 +26,8 @@ export type HintKey =
   | 'notSoDeep'
   | 'backWall'
   | 'liftMore'
-  | 'legsLong';
+  | 'legsLong'
+  | 'spread';
 
 export type CameraView = 'side' | 'front';
 
