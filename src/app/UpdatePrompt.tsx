@@ -6,6 +6,7 @@ import { Sheet, toast } from '../ui/components/overlay';
 import { common, update as text } from '../i18n/de';
 import { getMeta, setMeta } from '../data/repo';
 import { busy } from './state';
+import { connectUpdates, markUpdateReady, startAutoCheck } from './update';
 
 export function UpdatePrompt() {
   const [whatsNew, setWhatsNew] = useState(false);
@@ -15,10 +16,17 @@ export function UpdatePrompt() {
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
-      // A phone app often stays open for days: look for updates now and then.
+      // A phone app often stays open or sleeps for days: look for updates at the start, when the app comes back to the
+      // front, when the connection returns and every hour (update.ts), and let the settings ask for it by hand.
       if (registration) setInterval(() => void registration.update().catch(() => {}), 60 * 60 * 1000);
+      connectUpdates(registration, updateServiceWorker);
+      startAutoCheck();
     },
   });
+
+  useEffect(() => {
+    if (needRefresh) markUpdateReady();
+  }, [needRefresh]);
 
   useEffect(() => {
     if (!offlineReady) return;

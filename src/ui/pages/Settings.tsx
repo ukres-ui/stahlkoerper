@@ -28,6 +28,8 @@ import { DumbbellSection } from '../adaptive/DumbbellSection';
 import { RecoverySheet } from '../components/RecoverySheet';
 import { saveFiles } from '../share/save';
 import { IS_BETA } from '../../channel';
+import { applyUpdate, canCheckForUpdate, checkForUpdate, updateCheckedAt, updateResult } from '../../app/update';
+import { updateV3 } from '../../i18n/update.v3.de';
 import { beta } from '../../i18n/beta.de';
 import { Icon, type IconName } from '../design/icons';
 import '../design/settings.css';
@@ -207,6 +209,48 @@ function AccountSection() {
       )}
       {sheet && <AccountSheet initialMode={sheet} onClose={() => setSheet(undefined)} />}
       {recovery && who && <RecoverySheet name={who.name} hasKey={who.recovery} onClose={() => setRecovery(false)} />}
+    </Group>
+  );
+}
+
+/** "Nach Updates suchen": looks for a new version and installs it on a tap, so nobody has to relaunch the app. */
+function UpdateSection() {
+  const result = updateResult.value;
+  const checkedAt = updateCheckedAt.value;
+  const supported = canCheckForUpdate();
+  const line =
+    result === 'checking'
+      ? updateV3.checking
+      : result === 'ready'
+        ? updateV3.ready
+        : result === 'offline'
+          ? updateV3.offline
+          : result === 'error' || (!supported && result === 'idle')
+            ? supported
+              ? updateV3.error
+              : updateV3.unsupported
+            : result === 'upToDate'
+              ? updateV3.upToDate(__APP_VERSION__)
+              : updateV3.idle(__APP_VERSION__);
+  return (
+    <Group title={updateV3.title}>
+      <div class="st-row">
+        <p class="st-hint" aria-live="polite">
+          {line}
+        </p>
+        {checkedAt && result !== 'ready' && <p class="st-hint">{updateV3.lastChecked(checkedAt)}</p>}
+        <div class="st-actions">
+          {result === 'ready' ? (
+            <Button variant="primary" icon="download" onClick={() => void applyUpdate()}>
+              {updateV3.apply}
+            </Button>
+          ) : (
+            <Button small icon="repeat" disabled={result === 'checking' || !supported} onClick={() => void checkForUpdate()}>
+              {updateV3.check}
+            </Button>
+          )}
+        </div>
+      </div>
     </Group>
   );
 }
@@ -518,6 +562,7 @@ export function SettingsPage() {
 
       <DataSection openImport={route.value.params.get('import') === '1'} />
 
+      <UpdateSection />
       <Group title={text.info}>
         <Link icon="help" label={text.rules} to={href('spielregeln')} />
         <Link icon="info" label={text.about} to={href('infos')} />
