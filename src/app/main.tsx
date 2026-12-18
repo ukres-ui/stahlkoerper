@@ -8,6 +8,7 @@ import '../ui/design/components.css';
 import '../ui/design/motion.css';
 import '../ui/design/pages.css';
 import { db } from '../data/db';
+import { migrateFromLegacy } from '../data/migrate-v2';
 import { refresh } from '../data/store';
 import { ensureBaseRows } from '../data/repo';
 import { refreshArena } from '../data/arena';
@@ -28,6 +29,8 @@ if (IS_BETA) {
 async function boot() {
   try {
     await db.open();
+    // Version 2 starts by copying the data of Version 1.x once (the old database is only read).
+    await migrateFromLegacy(db);
     // First the base rows and migrations, then the screens read the result.
     await ensureBaseRows();
     await refresh();

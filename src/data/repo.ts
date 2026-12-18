@@ -1,4 +1,5 @@
 /** All writes of the app. Every function saves in a transaction, then refreshes the mirror. */
+import { MIGRATION_KEY, forgetLegacy } from './migrate-v2';
 import type {
   BodyMetric,
   CardioLog,
@@ -291,4 +292,7 @@ export async function wipeAll(): Promise<void> {
   await db.transaction('rw', db.tables, async () => {
     await Promise.all(db.tables.map((t) => t.clear()));
   });
+  // The old database of Version 1.x goes as well, and the "already copied" mark is set again, so nothing comes back.
+  await forgetLegacy();
+  await db.meta.put({ key: MIGRATION_KEY, value: { at: Date.now(), counts: {}, how: 'wiped' } });
 }

@@ -58,8 +58,11 @@ export type StahlDb = Dexie & {
   arenaLeague: EntityTable<LeagueWeekRow, 'id'>;
 };
 
-/** The beta has its own database next to the real app's one (same web address, same browser storage). */
-export const DB_NAME = IS_BETA ? 'stahlkoerper-beta' : 'stahlkoerper';
+/**
+ * Version 2 has its own database; the one of Version 1.x (`stahlkoerper`) is copied into it once and then left alone
+ * (see migrate-v2.ts). The beta has yet another one (same web address, same browser storage).
+ */
+export const DB_NAME = IS_BETA ? 'stahlkoerper-beta' : 'stahlkoerper-v2';
 
 /**
  * Schema versions. Never edit a released version; add a new `version(n)` with an
