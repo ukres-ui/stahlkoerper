@@ -93,9 +93,9 @@
 .logo.ink .logo-dot {
   transform-box: fill-box;
   transform-origin: center;
-  animation: fx-dot 260ms var(--ease-out) 900ms backwards;
+  animation: logo-dot-land 260ms var(--ease-out) 900ms backwards;
 }
-@keyframes fx-dot {
+@keyframes logo-dot-land {
   from {
     opacity: 0;
     transform: scale(0.2);
@@ -117,32 +117,105 @@
 .fx-splash.leave {
   animation: fx-splash-out 300ms var(--ease-in) forwards;
 }
-/* Ring first, then the S, then the name: about two seconds in all. */
+/* The opening, about three seconds: the track and the ten stations appear, the arc runs round and the dot lands (a ripple
+   in the colour of strength), the S is painted, the name is written letter by letter, a line says where it goes. A tap skips it. */
+.fx-splash-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: 14px;
+}
+.fx-splash-dial {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.fx-tick {
+  stroke: currentColor;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  opacity: 0.3;
+  transform-box: view-box;
+  transform-origin: 24px 24px;
+  animation: fx-tick-in 340ms var(--ease-out) calc(160ms + var(--i) * 60ms) backwards;
+}
+.fx-tick.on {
+  opacity: 1;
+}
+@keyframes fx-tick-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+}
+.fx-ripple {
+  fill: none;
+  stroke: var(--c-kraft);
+  stroke-width: 0.8;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-ripple 800ms var(--ease-out) 1200ms backwards;
+}
+@keyframes fx-ripple {
+  0% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  2% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(5);
+  }
+}
+@keyframes fx-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.fx-splash .logo.ink .logo-track {
+  animation: fx-fade-in 500ms var(--ease) 0ms backwards;
+}
 .fx-splash .logo.ink .logo-ring {
-  animation-duration: 800ms;
-  animation-delay: 80ms;
+  animation-duration: 900ms;
+  animation-delay: 300ms;
 }
 .fx-splash .logo.ink .logo-reveal {
-  animation-duration: 700ms;
-  animation-delay: 520ms;
+  animation-duration: 800ms;
+  animation-delay: 900ms;
 }
 .fx-splash .logo.ink .logo-dot {
-  animation-delay: 780ms;
+  animation-delay: 1200ms;
 }
 .fx-splash-word {
+  display: flex;
   font-family: var(--font-display);
   font-size: 28px;
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.02em;
-  animation: fx-rise 420ms var(--ease-out) 1100ms backwards;
+}
+.fx-splash-word span {
+  display: inline-block;
+  animation: fx-rise 420ms var(--ease-out) calc(1650ms + var(--i) * 45ms) backwards;
 }
 .fx-splash-line {
   display: block;
   width: 48px;
   height: 0;
   border-top: 1px solid var(--line-strong);
-  animation: fx-line 480ms var(--ease) 1250ms backwards;
+  animation: fx-line 480ms var(--ease) 2150ms backwards;
+}
+.fx-splash-tag {
+  margin: 0;
+  font-size: 16px;
+  color: var(--muted);
+  animation: fx-rise 480ms var(--ease-out) 2350ms backwards;
 }
 
 /* ---------- Quiet dots: where a button was pressed (sparks.ts) and Funken in flight (funken.ts) ---------- */

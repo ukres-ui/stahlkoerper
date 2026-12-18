@@ -5,7 +5,7 @@
 import { num } from './format';
 
 export const feiern = {
-  splash: { name: 'Stahlkörper' },
+  splash: { name: 'Stahlkörper', tag: 'Dein Weg zur 100' },
 
   celebrate: {
     record: 'Neuer Rekord',
