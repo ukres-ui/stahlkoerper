@@ -1403,19 +1403,6 @@ export const update = {
   ready: 'Eine neue Version ist da.',
   apply: 'Jetzt aktualisieren',
   offlineReady: 'Bereit für den Betrieb ohne Internet.',
-  whatsNew: 'Neu in dieser Version',
-  notes: [
-    'Stahlkörper 2: ein neues, ruhiges Aussehen in Schwarz-Weiß, mit etwas Farbe für jeden Bereich.',
-    'Neues Logo und eine neue Startanimation.',
-    'Heute ist übersichtlicher: Ringe in eigenen Farben, kurze Überschriften, hellere Schrift.',
-    'Neue Quests: eine Hauptquest und eine Auswahl, drei Schwierigkeiten und eine Wochen-Reihe.',
-    'Die Muskelkarte zeigt, wie warm jeder Muskel ist: von Blau (kalt) bis Rot (heiß).',
-    'Schmiede und Shop sind neu: Ziel, Rezepte zum Schmieden und eine Sammlung.',
-    'Der Tracker prüft die Form bei noch mehr Übungen und sagt, wie du das Handy hinstellst.',
-    'Jeden Tag ein Spruch mit Quelle, auch von Sportlern.',
-    'Einstellungen: „Nach Updates suchen“, damit du nie auf eine neue Version warten musst.',
-    'Deine Daten sind übernommen. Die alten bleiben unverändert als Sicherung auf dem Gerät.',
-  ],
 };
 
 export const share = {

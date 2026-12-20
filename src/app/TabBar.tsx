@@ -22,6 +22,7 @@ const PARENT: Record<string, Tab> = {
   fortschritt: 'du',
   schmiede: 'du',
   spielregeln: 'du',
+  versionen: 'du',
   infos: 'du',
   datenschutz: 'du',
   design: 'du',

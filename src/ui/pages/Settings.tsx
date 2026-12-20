@@ -30,6 +30,7 @@ import { saveFiles } from '../share/save';
 import { IS_BETA } from '../../channel';
 import { applyUpdate, canCheckForUpdate, checkForUpdate, updateCheckedAt, updateResult } from '../../app/update';
 import { updateV3 } from '../../i18n/update.v3.de';
+import { versionsText } from '../../i18n/versionen.de';
 import { beta } from '../../i18n/beta.de';
 import { Icon, type IconName } from '../design/icons';
 import '../design/settings.css';
@@ -259,6 +260,7 @@ function UpdateSection() {
           )}
         </div>
       </div>
+      <Link icon="history" label={versionsText.link} to={href('versionen')} />
     </Group>
   );
 }

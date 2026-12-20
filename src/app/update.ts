@@ -35,15 +35,6 @@ export function connectUpdates(reg: ServiceWorkerRegistration | undefined, apply
   applier = apply;
 }
 
-/**
- * True when the version that ran before (`seen`) is an older release than `now`. A fix release (same first two
- * numbers, only the last one is higher) has no news for the "Neu in dieser Version" sheet, so it stays closed.
- */
-export function isNewRelease(seen: string, now: string): boolean {
-  const release = (version: string) => version.split('.').slice(0, 2).join('.');
-  return seen !== now && release(seen) !== release(now);
-}
-
 /** The service worker found a new version waiting. */
 export function markUpdateReady() {
   updateResult.value = 'ready';

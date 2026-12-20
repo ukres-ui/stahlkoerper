@@ -498,6 +498,32 @@ select.input {
   transition: background var(--t-base) var(--ease);
 }
 
+/* News after an update (the sheet shows the entries of the version overview). */
+.news + .news {
+  margin-top: var(--sp-4);
+}
+.news-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-1);
+  font-size: var(--fs-l);
+  font-weight: 700;
+}
+.news-head .muted {
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+.news-title {
+  margin-bottom: var(--sp-3);
+  font-family: var(--font-voice, var(--font-display));
+  font-style: italic;
+  color: var(--muted);
+}
+.news + .btn {
+  margin-top: var(--sp-4);
+}
+
 /* ---------- Sheets, dialogs, toasts ---------- */
 .overlay {
   position: fixed;

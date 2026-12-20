@@ -5,7 +5,9 @@
  * Run: npm run simulate:account
  */
 import { gzipSync, deflateRawSync, constants } from 'node:zlib';
-import { isNewRelease } from '../src/app/update';
+import { readFileSync } from 'node:fs';
+import { compareVersions, isNewVersion, versionsSince } from '../src/app/versions';
+import { versions } from '../src/i18n/versionen.de';
 import { emptyTables, type Backup } from '../src/domain/backup';
 import { accountErrors } from '../src/i18n/account-errors.de';
 import { SyncFailure, describeError, type FailReason } from '../src/services/account-failure';
@@ -346,9 +348,14 @@ const reasons: FailReason[] = ['insecure', 'crypto', 'address', 'offline', 'unre
 const texts = new Set(reasons.map((r) => accountErrors.reasons[r]));
 check('every reason has its own text', reasons.every((r) => accountErrors.reasons[r].length > 20) && texts.size >= reasons.length - 1);
 
-// ---- 10. The "what's new" sheet only opens for a new release, not for a fix release ----
-check('news sheet: a fix release stays quiet', !isNewRelease('2.0.0', '2.0.1') && !isNewRelease('2.0.1', '2.0.2') && !isNewRelease('2.0.0', '2.0.0'));
-check('news sheet: a new release opens it', isNewRelease('1.4.0', '2.0.1') && isNewRelease('2.0.3', '2.1.0') && isNewRelease('2.1.0', '3.0.0') && isNewRelease('1.4.0', '2.0.0'));
+// ---- 10. The news sheet opens after every update, also a fix, but never for the same or an older version ----
+check('news sheet: every newer version opens it', isNewVersion('2.0.0', '2.0.1') && isNewVersion('2.0.1', '2.1.0') && isNewVersion('1.4.0', '2.0.1') && isNewVersion('2.0.9', '2.0.10'));
+check('news sheet: same or older version stays quiet', !isNewVersion('2.0.1', '2.0.1') && !isNewVersion('2.1.0', '2.0.1') && !isNewVersion('2.0.10', '2.0.9'));
+check('versions compare as numbers', compareVersions('2.0.10', '2.0.9') > 0 && compareVersions('2.0', '2.0.0') === 0 && compareVersions('1.4.0', '2.0.0') < 0);
+check('news: only the versions after the seen one, newest first', versionsSince('2.0.0', '2.1.0').map((v) => v.id).join() === '2.1.0,2.0.1');
+check('news: a long jump shows only the newest two', versionsSince('1.0.0', '2.1.0').length === 2 && versionsSince('1.0.0', '2.1.0', 99).length >= 8);
+check('version overview: the newest entry is the version in package.json (add an entry with every release)', versions[0]?.id === (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version);
+check('news: nothing for the same version or a rollback', versionsSince('2.1.0', '2.1.0').length === 0 && versionsSince('2.1.0', '2.0.1').length === 0);
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
 process.exit(failed ? 1 : 0);

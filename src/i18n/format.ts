@@ -23,6 +23,7 @@ export const plural = (n: number, one: string, many: string) => `${num(n)} ${plu
 const dateShort = new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' });
 const dateDayMonth = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' });
 const dateLong = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+const dateFull = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
 const weekdayShort = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
 const monthShort = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
 const monthLong = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
@@ -34,6 +35,8 @@ const asDate = (value: DayKey | number) => (typeof value === 'number' ? new Date
 export const date = (value: DayKey | number) => dateShort.format(asDate(value));
 export const dayMonth = (value: DayKey | number) => dateDayMonth.format(asDate(value));
 export const longDay = (value: DayKey | number) => dateLong.format(asDate(value));
+/** 20. Dezember 2026 */
+export const fullDate = (value: DayKey | number) => dateFull.format(asDate(value));
 export const shortWeekday = (value: DayKey | number) => weekdayShort.format(asDate(value)).replace('.', '');
 export const shortMonth = (value: DayKey | number) => monthShort.format(asDate(value)).replace('.', '');
 export const month = (value: DayKey | number) => monthLong.format(asDate(value));

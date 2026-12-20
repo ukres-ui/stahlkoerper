@@ -32,6 +32,7 @@ const TimerPage = lazy(() => import('../ui/pages/Timer').then((m) => m.TimerPage
 const ScannerPage = lazy(() => import('../ui/pages/Scanner').then((m) => m.ScannerPage));
 const PlanPage = lazy(() => import('../ui/pages/Plan').then((m) => m.PlanPage));
 const SettingsPage = lazy(() => import('../ui/pages/Settings').then((m) => m.SettingsPage));
+const VersionsPage = lazy(() => import('../ui/pages/Versions').then((m) => m.VersionsPage));
 const RulesPage = lazy(() => import('../ui/pages/Info').then((m) => m.RulesPage));
 const InfoPage = lazy(() => import('../ui/pages/Info').then((m) => m.InfoPage));
 const PrivacyPage = lazy(() => import('../ui/pages/Info').then((m) => m.PrivacyPage));
@@ -72,6 +73,7 @@ const PAGES: Record<string, () => ComponentChildren> = {
   plan: () => <PlanPage />,
   einstellungen: () => <SettingsPage />,
   spielregeln: () => <RulesPage />,
+  versionen: () => <VersionsPage />,
   infos: () => <InfoPage />,
   datenschutz: () => <PrivacyPage />,
   design: () => <DesignPage />,
