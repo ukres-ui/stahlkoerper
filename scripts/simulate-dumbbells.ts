@@ -35,5 +35,19 @@ check('two single fixed ones of the same weight make a pair', same(twoArmLoads({
 check('nothing entered, nothing possible', !oneArmLoads(undefined).length && !oneArmLoads({ fixed: [], sets: [] }).length && !buildLoad(undefined, 2, 1));
 check('a handle alone is a weight', same(oneArmLoads({ fixed: [], sets: [{ handleKg: 1, handles: 1, plates: [] }] }), [1]));
 
+// A well stocked pair of handles (the most the app allows: six kinds of plates, twelve of each) used to need half a minute
+// for the weights of one exercise, because every weight worked out all loadings again. The screens ask all the time.
+const rich: DumbbellInventory = {
+  fixed: [],
+  sets: [{ handleKg: 1.5, handles: 2, plates: [0.5, 1.25, 2, 2.5, 5, 10].map((kg) => ({ kg, count: 12 })) }],
+};
+const started = Date.now();
+const richOne = oneArmLoads(rich);
+const richTwo = twoArmLoads(rich);
+for (let i = 0; i < 20; i++) twoArmLoads(rich);
+const spent = Date.now() - started;
+check('a handle with many plates is worked out in seconds, not minutes', spent < 8000, `${spent} ms`);
+check('and still gives the same weights for one and two hands', richOne.length > 50 && richTwo.length > 50 && richTwo.every((kg) => richOne.includes(kg)), `${richOne.length}/${richTwo.length}`);
+
 console.log(failed ? `\n${failed} check(s) failed` : '\nall dumbbell checks passed');
 if (failed) process.exit(1);

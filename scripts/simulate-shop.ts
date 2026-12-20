@@ -99,6 +99,11 @@ const merged = mergeShop(b, a)!;
 check('purchases of both phones are kept', merged.log.length === 3 && merged.log.map((e) => e.id).join() === 'accent-mint,shield,flame-blue');
 check('equipment of both phones is kept', merged.equipped.accent === 'accent-mint' && merged.equipped.flame === 'flame-blue');
 check('same purchase on both phones counts once', mergeShop(a, a)!.log.length === 1);
+// The same look bought on two phones at different times: both lines stay, but the look is paid only once.
+const goldPrice = ITEMS.find((i) => i.id === 'accent-gold')!.price;
+const twice = mergeShop({ log: [{ id: 'accent-gold', day: day(1), at: 11 }], equipped: {} }, { log: [{ id: 'accent-gold', day: day(2), at: 12 }], equipped: {} })!;
+check('a look bought on both phones is paid once', twice.log.length === 2 && computeFunken(xp, streakDays, 30, 30, twice.log).spent === goldPrice);
+check('shields bought twice are paid twice', computeFunken(xp, streakDays, 30, 30, [{ id: 'shield', day: day(1), at: 1 }, { id: 'shield', day: day(1), at: 2 }]).spent === shield.price * 2);
 check('nothing on both sides stays nothing', mergeShop(undefined, undefined) === undefined);
 
 // ---------------------------------------------------------------------------------------------------------------------

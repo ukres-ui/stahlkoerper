@@ -1,5 +1,5 @@
 /** Checks kilometre marks, pace colours and the heading of the route map. Run: npm run simulate:map */
-import { distanceM } from '../src/domain/geo';
+import { Tracker, distanceM } from '../src/domain/geo';
 import { bearingDeg, headingDeg, heatColor, kmMarks, pacePieces, type TimedPoint } from '../src/domain/route-map';
 
 let failed = 0;
@@ -68,6 +68,30 @@ check('bearing south-west lies between 180 and 270', (() => {
 check('heading of a northbound run', Math.abs(headingDeg(line) ?? 99) < 0.01);
 check('no heading while standing', headingDeg([line[0]!, { ...line[0]!, lat: line[0]!.lat + 0.00001 }]) === undefined);
 check('colours run from blue to red', heatColor(0) === 'rgb(47,127,214)' && heatColor(1) === 'rgb(255,77,46)' && heatColor(0.5) === 'rgb(246,190,58)');
+
+// A run at about 3.3 m/s with one reading per second. Some readings jump far away: they are thrown away and must not
+// bend the points after them, otherwise the recorded distance grows with every jump.
+function record(jumps: number[]) {
+  const tracker = new Tracker('run');
+  let truth = 0;
+  let rejected = 0;
+  const jumpAt = new Set(jumps);
+  for (let i = 0; i < 400; i++) {
+    const north = (i * 2.6) / 111_195;
+    const east = (i * 2) / (111_195 * Math.cos((54.78 * Math.PI) / 180));
+    const wobble = ((i * 7919) % 11) - 5; // a few metres of noise, the same every time
+    const p = { lat: 54.78 + north + (wobble * 0.3) / 111_195, lon: 9.43 + east, acc: 8, t: 1_700_000_000_000 + i * 1000 };
+    if (jumpAt.has(i)) p.lat += (300 + (i % 5) * 100) / 111_195;
+    for (const e of tracker.add(p)) if (e.type === 'rejected' && e.reason === 'speed') rejected++;
+    if (i > 0) truth += Math.hypot(2.6, 2);
+  }
+  return { distance: tracker.state.distanceM, truth, rejected };
+}
+const calm = record([]);
+const spiky = record([60, 140, 230, 300]);
+check('a calm run is measured within 2 percent', Math.abs(calm.distance - calm.truth) / calm.truth < 0.02, `${calm.distance.toFixed(0)} / ${calm.truth.toFixed(0)} m`);
+check('a jumping reading costs exactly one rejection', spiky.rejected === 4, `${spiky.rejected}`);
+check('jumps do not stretch the recorded distance', Math.abs(spiky.distance - calm.distance) < 15, `${spiky.distance.toFixed(0)} vs ${calm.distance.toFixed(0)} m`);
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nall map checks passed');
 process.exit(failed ? 1 : 0);

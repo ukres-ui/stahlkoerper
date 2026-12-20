@@ -1,6 +1,8 @@
 /** Checks package sizes as written on products, drinks and water, barcode spellings, the lookup routes and the cache. Run: npm run simulate:barcode */
 import { BARCODE_CACHE, barcodeVariants, cacheGet, cachePut, checkDigit, expandUpcE, isValidGtin, type BarcodeCache } from '../src/domain/barcode';
+import { normalize, searchFoods } from '../src/domain/food-search';
 import { amountUnit, isWater, parseQuantity, pickFor, productAmounts, suggestAmount } from '../src/domain/quantity';
+import { isTrustedRead } from '../src/services/barcode';
 import { lookupBarcode, mapProduct, type JsonGetter } from '../src/services/off';
 
 let failed = 0;
@@ -143,6 +145,10 @@ check('valid: EAN-13, UPC-A, EAN-8, GTIN-14', isValidGtin('4006381333931') && is
 check('invalid: wrong digit, wrong length, letters', !isValidGtin('4006381333932') && !isValidGtin('12345') && !isValidGtin('40063813339a1'));
 check('UPC-E expands to UPC-A', expandUpcE('01234565') === '012345000065' && expandUpcE('04252614') === '042100005264' && expandUpcE('123456') !== undefined);
 check('UPC-E with a wrong check digit is refused', expandUpcE('01234560') === undefined);
+// What the camera reader lets through: real EAN/UPC, and an 8 digit UPC-E (its check digit is not the EAN-8 one).
+check('reader: EAN-13, UPC-A and EAN-8 pass', isTrustedRead('4006381333931') && isTrustedRead('036000291452') && isTrustedRead('73513537'));
+check('reader: a real UPC-E passes although it is no EAN-8', !isValidGtin('04252614') && isTrustedRead('04252614') && isTrustedRead('01234565'));
+check('reader: a misread number is refused', !isTrustedRead('4006381333932') && !isTrustedRead('73513538') && !isTrustedRead('04252611'));
 
 const variants = (c: string) => barcodeVariants(c);
 const has = (c: string, ...wanted: string[]) => wanted.every((w) => variants(c).includes(w));
@@ -249,6 +255,16 @@ check('a clock set back does not serve entries from the future', cacheGet(cache,
 for (let i = 0; i < BARCODE_CACHE.maxEntries + 20; i++) cache = cachePut(cache, `c${i}`, 'x', now + 10 + i);
 check('the cache stays small, newest entries win', Object.keys(cache).length === BARCODE_CACHE.maxEntries && !('111111' in cache) && `c${BARCODE_CACHE.maxEntries + 19}` in cache);
 check('names of object internals are no entries', cacheGet({} as BarcodeCache<string>, ['constructor', 'toString'], now) === undefined);
+
+// ---------- Search in the food list ----------
+const SEARCH_FOODS = [
+  { id: 'a', name: 'Crème fraîche' },
+  { id: 'b', name: 'Chicorée' },
+  { id: 'c', name: 'Käse, Gouda' },
+];
+check('accents do not hide a food (creme finds Crème fraîche)', searchFoods(SEARCH_FOODS, 'creme fraiche')[0]?.id === 'a');
+check('accents typed by the user match too', searchFoods(SEARCH_FOODS, 'Chicorée')[0]?.id === 'b' && searchFoods(SEARCH_FOODS, 'chicoree')[0]?.id === 'b');
+check('umlauts and ae still match each other', searchFoods(SEARCH_FOODS, 'kaese')[0]?.id === 'c' && searchFoods(SEARCH_FOODS, 'Käse')[0]?.id === 'c' && normalize('Käse') === normalize('kaese'));
 
 console.log(failed ? `\n${failed} FAILED` : '\nall barcode checks passed');
 process.exit(failed ? 1 : 0);

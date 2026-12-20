@@ -216,7 +216,8 @@ export function computeStats(data: AppData): Stats {
     cameraValidReps,
     variants: variants.size,
     earlySessions,
-    restCheckins: data.checkins.length,
+    // One per day: two devices can each hold a check-in for the same day after a sync.
+    restCheckins: new Set(data.checkins.map((c) => c.day)).size,
     trainingDays,
     activeDays,
     weeksWithThree,

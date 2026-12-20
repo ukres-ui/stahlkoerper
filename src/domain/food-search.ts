@@ -8,6 +8,9 @@ export function normalize(text: string): string {
     .replace(/ö/g, 'o')
     .replace(/ü/g, 'u')
     .replace(/ß/g, 'ss')
+    // Other accents (Crème fraîche, Chicorée) lose their mark, so "creme" finds them. The umlauts above went first.
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/ae/g, 'a')
     .replace(/oe/g, 'o')
     .replace(/ue/g, 'u')

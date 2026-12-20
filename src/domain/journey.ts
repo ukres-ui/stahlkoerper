@@ -141,7 +141,8 @@ export function weeklyMetres(logs: readonly Outing[], group: TripGroup, now: num
 
 /** Share of the way as a number for the screen: one decimal while it is small, never 100 before arrival. */
 export function tripPercent(share: number): number {
-  const percent = Math.min(1, Math.max(0, share)) * 100;
+  // Rounded to six decimals first: 0.29 * 100 is 28.999999999999996 and would show 28 instead of 29.
+  const percent = Math.round(Math.min(1, Math.max(0, share)) * 100 * 1e6) / 1e6;
   return percent < 10 ? Math.floor(percent * 10) / 10 : Math.floor(percent);
 }
 

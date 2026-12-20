@@ -79,6 +79,8 @@ check('after two weeks it is half', weeklyMetres([log('run', 6, start), log('run
 check('no outing, no pace', weeklyMetres([], 'foot', start) === 0);
 check('percent: one decimal while small', tripPercent(0.0123) === 1.2 && tripPercent(0.234) === 23);
 check('percent: never 100 before arrival', tripPercent(0.9999) === 99 && tripPercent(1) === 100);
+// 0.29 * 100 is 28.999999999999996 in floating point: exact shares must not lose a percent.
+check('percent: 29 of 100 is 29', tripPercent(29 / 100) === 29 && tripPercent(58_000 / 100_000) === 58 && tripPercent(0.057) === 5.7);
 
 const north = lineUpTo(
   [

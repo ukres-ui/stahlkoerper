@@ -156,7 +156,19 @@ export function computeFunken(
   for (const [days, bonus] of MILESTONE_BONUS) if (longestStreak >= days) milestoneBonus += bonus;
   // Opened loot chests (domain/loot.ts) pay on top; they are not part of `byDay`, which stands for training itself.
   earned += milestoneBonus + Math.max(0, Math.round(extra)) + openedFunken(log);
-  const spent = log.reduce((sum, e) => sum + (itemById(e.id)?.price ?? 0), 0);
+  // A look can be owned only once. The same look bought on two phones before they met (two lines with different times)
+  // is paid once; shields are bought again and again, so each of them counts.
+  const paidLooks = new Set<string>();
+  let spent = 0;
+  for (const e of log) {
+    const item = itemById(e.id);
+    if (!item) continue;
+    if (item.slot) {
+      if (paidLooks.has(item.id)) continue;
+      paidLooks.add(item.id);
+    }
+    spent += item.price;
+  }
   return {
     earned,
     spent,

@@ -43,6 +43,18 @@ class Smoother {
     this.variance = -1;
   }
 
+  /** The state before a position, so that a position that is thrown away afterwards leaves no trace. */
+  save() {
+    return { lat: this.lat, lon: this.lon, variance: this.variance, time: this.time };
+  }
+
+  load(state: ReturnType<Smoother['save']>) {
+    this.lat = state.lat;
+    this.lon = state.lon;
+    this.variance = state.variance;
+    this.time = state.time;
+  }
+
   next(p: { lat: number; lon: number; acc: number; t: number }) {
     const acc = Math.max(1, p.acc);
     if (this.variance < 0) {
@@ -143,6 +155,7 @@ export class Tracker {
 
     const events: TrackEvent[] = [];
     const gap = this.last !== undefined && !this.resumeBreak && raw.t - this.lastRawTime > GPS.gapSec * 1000;
+    const smootherBefore = this.smoother.save();
     if (gap) this.smoother.reset();
     this.lastRawTime = raw.t;
     const smooth = this.smoother.next(raw);
@@ -159,7 +172,11 @@ export class Tracker {
     const dt = (point.t - this.last.t) / 1000;
     const speed = dt > 0 ? step / dt : 0;
 
-    if (speed > GPS.maxSpeed[this.kind]) return [{ type: 'rejected', reason: 'speed' }];
+    if (speed > GPS.maxSpeed[this.kind]) {
+      // A jump is thrown away. It must not pull the smoothing along, or the good points after it start off the path.
+      this.smoother.load(smootherBefore);
+      return [{ type: 'rejected', reason: 'speed' }];
+    }
 
     if (gap) {
       // Distance across a gap is the straight line; the time is counted, the gap is marked.

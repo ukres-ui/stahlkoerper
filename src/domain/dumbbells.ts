@@ -23,6 +23,22 @@ export const emptyInventory = (): DumbbellInventory => ({ fixed: [], sets: [] })
 const exact = (v: number) => Math.round(v * 100) / 100;
 const platesOn = (l: Loading) => l.perSide.reduce((a, p) => a + p.count, 0);
 
+/**
+ * The same handle is asked again and again (every exercise, every redraw, every weight). Working out all loadings of a
+ * well stocked handle takes a long time (six kinds of plates make over a hundred thousand), so the small results worked out
+ * for a set (the weights, the twin loadings) are kept, by what the set contains. The long list of all loadings is not
+ * kept: it is big, and while someone edits the plates every change would leave one behind. Everything kept is only read.
+ */
+const KEPT = new Map<string, unknown>();
+function kept<T>(set: AdjustableDumbbell, what: string, make: () => T): T {
+  const key = `${what}|${set.handleKg}|${set.handles}|${set.plates.map((p) => `${p.kg}x${p.count}`).join(',')}`;
+  if (KEPT.has(key)) return KEPT.get(key) as T;
+  const value = make();
+  if (KEPT.size >= 12) KEPT.delete(KEPT.keys().next().value as string);
+  KEPT.set(key, value);
+  return value;
+}
+
 /** Plate weights of a set with how many of each fit on one side. */
 function perSideStock(set: AdjustableDumbbell): Plate[] {
   const byKg = new Map<number, number>();
@@ -49,16 +65,24 @@ function allLoadings(set: AdjustableDumbbell): Loading[] {
 
 /** Each possible weight of one handle, with the fewest plates, lightest first. */
 export function handleLoadings(set: AdjustableDumbbell): Loading[] {
-  const best = new Map<number, Loading>();
-  for (const l of allLoadings(set)) {
-    const old = best.get(l.kg);
-    if (!old || platesOn(l) < platesOn(old)) best.set(l.kg, l);
-  }
-  return [...best.values()].sort((a, b) => a.kg - b.kg);
+  return [
+    ...kept(set, 'handle', () => {
+      const best = new Map<number, Loading>();
+      for (const l of allLoadings(set)) {
+        const old = best.get(l.kg);
+        if (!old || platesOn(l) < platesOn(old)) best.set(l.kg, l);
+      }
+      return [...best.values()].sort((a, b) => a.kg - b.kg);
+    }),
+  ];
 }
 
 /** Two handles of one set at the same weight, sharing the plates. */
 function twins(set: AdjustableDumbbell): Map<number, [Loading, Loading]> {
+  return kept(set, 'twins', () => findTwins(set));
+}
+
+function findTwins(set: AdjustableDumbbell): Map<number, [Loading, Loading]> {
   const stock = new Map(perSideStock(set).map((p) => [p.kg, p.count]));
   const byKg = new Map<number, Loading[]>();
   for (const l of allLoadings(set)) byKg.set(l.kg, [...(byKg.get(l.kg) ?? []), l]);
