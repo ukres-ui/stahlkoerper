@@ -205,7 +205,7 @@ export function TapSet({
     onClose();
   };
 
-  const tap = (event: PointerEvent) => {
+  const tap = (event: { clientX: number; clientY: number }) => {
     const next = count + 1;
     setCount(next);
     times.current.push(Math.round(performance.now() - started.current));
@@ -236,7 +236,18 @@ export function TapSet({
       <Header id={id} sub={sub} onClose={() => void close()} />
       {pips}
       <div class="fs-body">
-        <button type="button" class="px-tap" onPointerDown={tap} aria-label={coach.tapZone}>
+        <button
+          type="button"
+          class="px-tap"
+          onPointerDown={tap}
+          // Keyboard and screen reader presses arrive as a click without a pointer press (detail 0): count those too.
+          onClick={(event) => {
+            if (event.detail !== 0) return;
+            const box = event.currentTarget.getBoundingClientRect();
+            tap({ clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 });
+          }}
+          aria-label={coach.tapZone}
+        >
           <span class="px-tap-count">
             <b key={count} class="pop">
               {count}

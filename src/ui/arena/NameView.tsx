@@ -34,12 +34,17 @@ export function NameView() {
   useEffect(() => {
     setRemote(undefined);
     if (!online || !changed || !tidy || nicknameIssue(tidy, BOT_NAMES)) return;
+    // An answer for an older spelling must not block the name that stands in the field now.
+    let current = true;
     const timer = setTimeout(() => {
       void checkNickname(tidy).then((answer) => {
-        if (!answer.ok && answer.reason === 'rejected') setRemote(problemOf(answer.detail));
+        if (current && !answer.ok && answer.reason === 'rejected') setRemote(problemOf(answer.detail));
       });
     }, 600);
-    return () => clearTimeout(timer);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   }, [tidy, online, changed]);
 
   const save = async (event: Event) => {

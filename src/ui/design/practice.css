@@ -726,6 +726,9 @@
   font-size: var(--fs-m);
   font-weight: 600;
   line-height: 1.2;
+  /* A long word ("Wiederholungen") next to a wide number may break instead of running out of the card. */
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 .px-plan-text small {
   display: block;
@@ -1017,6 +1020,14 @@
   }
   .px-plan-big {
     font-size: 4rem;
+  }
+}
+
+/* Very narrow phones: "Wiederholungen" next to "3 x 10" does not fit, so the label goes under the number. */
+@media (max-width: 360px) {
+  .px-plan {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--sp-2);
   }
 }
 

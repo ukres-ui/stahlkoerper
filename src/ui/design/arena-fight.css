@@ -242,6 +242,31 @@
   color: var(--muted);
   animation: fade-in 600ms var(--ease) 1.2s backwards;
 }
+@media (orientation: portrait) and (max-height: 760px) {
+  /* Low upright phones (360x640 and smaller): the round VS badge sits on the seam and covered the opponent's last lines. */
+  .af-vs-half.opp {
+    padding-top: calc(var(--safe-top) + 84px);
+    padding-bottom: calc(var(--sp-4) + 38px);
+  }
+  .af-vs-portrait {
+    width: min(120px, 13dvh);
+  }
+  .af-vs-profile h2 {
+    font-size: 1.75rem;
+  }
+  .af-vs-badge {
+    width: 56px;
+    height: 56px;
+  }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .af-vs-portrait {
+    width: min(120px, 11dvh);
+  }
+  .af-vs-profile h2 {
+    font-size: 1.5rem;
+  }
+}
 @media (orientation: landscape) {
   .fullscreen.af-versus {
     /* DOM order is opponent first, so reversing puts me on the left. */
@@ -944,8 +969,10 @@
 }
 .af-rating-elo {
   display: flex;
+  /* On a 320 px phone the number and the change do not fit side by side: the change goes under the number. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-3);
+  gap: var(--sp-1) var(--sp-3);
 }
 .af-rating-elo b {
   font-size: 2.75rem;
@@ -959,6 +986,7 @@
   border-radius: var(--r-chip);
   font-size: var(--fs-m);
   font-weight: 600;
+  white-space: nowrap;
   animation: af-slam 420ms var(--ease-out) 1.9s both;
 }
 .af-delta.down {

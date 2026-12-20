@@ -274,8 +274,12 @@ export function DuelFight({ request, onAgain }: { request: Extract<FightRequest,
     // The model is large: start loading now so the fight does not begin with a spinner.
     void loadPoseDetector().catch(() => undefined);
     const timers: ReturnType<typeof setTimeout>[] = [];
+    /** A bot is chosen once: a tap on "Gleich gegen einen Bot" must not be followed by the delayed fallback. */
+    let botChosen = false;
 
     const useBot = (why?: string) => {
+      if (botChosen) return;
+      botChosen = true;
       const bot = (request.botId ? botById(request.botId) : undefined) ?? findBotOpponent();
       sessionRef.current = newDuelSession(format, generateBotRun(bot, format, botSeed(bot.id, Date.now())));
       setSession(sessionRef.current);
