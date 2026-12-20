@@ -841,6 +841,8 @@ a.ar-hint:active {
 .ar-thumb {
   display: block;
   flex: none;
+  /* The picture is 56 px: the 1 px ring comes on top, so the round frame does not cut its edge. */
+  box-sizing: content-box;
   width: 56px;
   height: 56px;
   border: 1px solid var(--line-strong);
@@ -1865,4 +1867,16 @@ html[data-motion='reduced'] :is(.ar-line i, .ar-pos, .ar-table li, .ar-duel, .ar
 }
 .ar-balance .ar-stakes > div:first-child dd {
   color: var(--c-essen);
+}
+
+/* Very narrow phones (320 px): a name in the league table gets more room, and the Bot tag may sit under it. */
+@media (max-width: 359px) {
+  .ar-table li {
+    gap: var(--sp-2);
+    padding-inline: var(--sp-2);
+  }
+  .ar-table-name {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
 }

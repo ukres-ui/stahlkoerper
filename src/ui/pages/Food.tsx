@@ -144,11 +144,14 @@ function MealBlock({ meal, day, onOpen }: { meal: Meal; day: DayKey; onOpen: (op
     // A double tap must not copy the meal twice.
     if (repeating.current) return;
     repeating.current = true;
-    const undo = await addFoodEntries(
-      yesterday.map((e) => ({ day, at: Date.now(), foodId: e.foodId, grams: e.grams, meal, snapshot: e.snapshot, name: e.name })),
-    );
-    undoToast(text.repeated(yesterday.length), undo, { done: true });
-    repeating.current = false;
+    try {
+      const undo = await addFoodEntries(
+        yesterday.map((e) => ({ day, at: Date.now(), foodId: e.foodId, grams: e.grams, meal, snapshot: e.snapshot, name: e.name })),
+      );
+      undoToast(text.repeated(yesterday.length), undo, { done: true });
+    } finally {
+      repeating.current = false;
+    }
   };
 
   return (
@@ -263,8 +266,14 @@ function TemplatesSheet({ day, onClose }: { day: DayKey; onClose: () => void }) 
                 onClick={async () => {
                   if (adding.current) return;
                   adding.current = true;
-                  const undo = await addFoodEntries(t.items.map((i) => ({ ...i, day, at: Date.now(), meal })));
-                  undoToast(text.templateAdded, undo, { done: true });
+                  try {
+                    const undo = await addFoodEntries(t.items.map((i) => ({ ...i, day, at: Date.now(), meal })));
+                    undoToast(text.templateAdded, undo, { done: true });
+                  } catch (error) {
+                    // A failed write must not leave the list dead.
+                    adding.current = false;
+                    throw error;
+                  }
                   onClose();
                 }}
               >

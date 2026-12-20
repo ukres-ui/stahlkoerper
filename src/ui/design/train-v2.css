@@ -305,3 +305,20 @@
 .wk-day.selected {
   outline-color: var(--c-kraft);
 }
+
+/* ---------- Very narrow phones (320 px) ---------- */
+@media (max-width: 359px) {
+  .sc-row {
+    gap: var(--sp-2);
+  }
+  .wk-main {
+    gap: var(--sp-2);
+    padding-left: var(--sp-3);
+  }
+  .wk-date {
+    width: 56px;
+  }
+  .wk-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

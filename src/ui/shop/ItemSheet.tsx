@@ -61,8 +61,10 @@ export function ItemSheet({ id, onClose, onOpen }: { id: string; onClose: () => 
   const pay = async () => {
     if (busy.current) return;
     busy.current = true;
-    const result = await buyItem(id);
-    busy.current = false;
+    // A failed write must not leave the button dead for the rest of the visit.
+    const result = await buyItem(id).finally(() => {
+      busy.current = false;
+    });
     if (result !== 'ok') {
       haptics.warning();
       toast(

@@ -115,7 +115,7 @@ function Head() {
             if (box) burstAt(box.left + box.width / 2, box.top + box.height / 2, 16);
             timers.push(window.setTimeout(() => setBump(false), 1400));
           },
-          document.querySelector('.splash') ? 1650 : 450,
+          document.querySelector('.fx-splash') ? 1650 : 450,
         ),
       );
     });

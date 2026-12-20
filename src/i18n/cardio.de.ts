@@ -1,6 +1,6 @@
 /** Texts of the endurance pages: start cards, weekly goal, journey, learn-to-run path, cheers and records. */
 import { JOURNEY_KM, type StopId } from '../domain/journey';
-import { fixed, num } from './format';
+import { fixed, num, plural } from './format';
 
 export const cardioUi = {
   startLabel: 'Aufzeichnung starten',
@@ -13,7 +13,7 @@ export const cardioUi = {
   goalLess: 'Wochenziel kleiner',
   goalMore: 'Wochenziel größer',
   goalLabel: (done: string, goal: number) => `Wochenziel: ${done} von ${num(goal)} Kilometern`,
-  weekMinutes: (m: number) => `${num(m)} Minuten in Bewegung`,
+  weekMinutes: (m: number) => `${plural(m, 'Minute', 'Minuten')} in Bewegung`,
 
   journey: 'Vom Meer zum Gipfel',
   journeySub: 'Jeder Kilometer bringt dich weiter: Laufen, Gehen und Rad.',

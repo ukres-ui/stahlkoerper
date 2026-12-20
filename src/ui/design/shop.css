@@ -27,7 +27,7 @@
 }
 :root[data-theme='light'] {
   --sw-steel: #1e6fb8;
-  --sw-mint: #0f8a62;
+  --sw-mint: #0e8660;
   --sw-violet: #6d3fe0;
   --sw-rose: #c2285f;
   --sw-gold: #8a5d00;
@@ -149,10 +149,11 @@
 .tabbar a[aria-current='page'] svg {
   animation: tab-hop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+/* The last frame is the resting look of the active icon (see .tabbar a svg), so nothing snaps when the hop ends. */
 @keyframes tab-hop {
   0% { transform: translateY(0) scale(1); }
   35% { transform: translateY(-5px) scale(1.18); }
-  100% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-1px) scale(1.06); }
 }
 @media (prefers-reduced-motion: reduce) {
   .streak.bump, .tabbar a[aria-current='page'] svg { animation: none; }

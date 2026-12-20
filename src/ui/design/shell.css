@@ -4,6 +4,15 @@
 .item-sub {
   display: block;
 }
+/* A long German word ("Bogenschützen-Liegestütz") breaks instead of running under its neighbour; on very narrow phones it is hyphenated. */
+.item-title {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 359px) {
+  .item-title {
+    hyphens: auto;
+  }
+}
 small.block {
   display: block;
 }

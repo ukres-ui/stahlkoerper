@@ -451,51 +451,6 @@
   animation: hd-pop 700ms var(--ease-impact);
 }
 
-/* Today's quests in a sheet: a mark, the sentence, how far. */
-.hd-quests {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--line);
-}
-.hd-quest {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 60px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-  color: inherit;
-  text-decoration: none;
-}
-.hd-quest-mark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-}
-.hd-quest.done .hd-quest-mark {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.hd-quest-text {
-  flex: 1;
-  min-width: 0;
-  font-size: 15px;
-  line-height: 1.3;
-}
-.hd-quest.done .hd-quest-text {
-  color: var(--muted);
-}
-.hd-quest-count {
-  font-size: 13px;
-  white-space: nowrap;
-  color: var(--muted);
-}
-
 /* ---------- Less movement ---------- */
 html[data-motion='reduced'] .hd-streak.bump,
 html[data-motion='reduced'] .hd-sets li,
@@ -570,4 +525,29 @@ html[data-motion='reduced'] .hd-line i {
 }
 .hd-goals .hd-section {
   margin-bottom: 6px;
+}
+
+/* ---------- Very narrow phones (320 px): the rings get a little less room, so the goal lines keep theirs ---------- */
+.hd-leg {
+  flex-wrap: wrap;
+}
+.hd-leg-name {
+  flex: 1 1 auto;
+}
+.hd-leg-val {
+  margin-left: auto;
+}
+@media (max-width: 359px) {
+  .hd-rings {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .hd-rings-dial {
+    width: 112px;
+    height: 112px;
+  }
+  .hd-leg {
+    gap: 6px;
+    font-size: 13px;
+  }
 }

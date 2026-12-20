@@ -454,3 +454,13 @@
 .inf-link {
   align-self: flex-start;
 }
+
+/* Very narrow phones (320 px): the water goal keeps its name in one piece. */
+@media (max-width: 359px) {
+  .st-line {
+    gap: var(--sp-2);
+  }
+  .st-box .stepper input {
+    width: 4ch;
+  }
+}

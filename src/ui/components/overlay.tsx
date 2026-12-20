@@ -7,6 +7,8 @@ import { common } from '../../i18n/de';
 import { Button, IconButton } from './base';
 
 let openOverlays = 0;
+/** The overlays that are open, the last one is on top: only that one takes Escape and the Tab key (a question over a sheet). */
+const stack: object[] = [];
 
 export function useOverlay(onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -14,10 +16,13 @@ export function useOverlay(onClose: () => void) {
   close.current = onClose;
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
+    const me = {};
+    stack.push(me);
     openOverlays++;
     document.body.style.overflow = 'hidden';
     ref.current?.focus();
     const onKey = (e: KeyboardEvent) => {
+      if (stack[stack.length - 1] !== me) return;
       if (e.key === 'Escape') close.current();
       if (e.key !== 'Tab' || !ref.current) return;
       const items = ref.current.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
@@ -35,6 +40,7 @@ export function useOverlay(onClose: () => void) {
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
+      stack.splice(stack.indexOf(me), 1);
       openOverlays--;
       if (!openOverlays) document.body.style.overflow = '';
       previous?.focus?.();

@@ -443,13 +443,15 @@ select.input {
   background: var(--bg);
   border-top: 1px solid var(--line);
 }
-.tabbar ul {
+.tab-row {
   position: relative;
+  max-width: 640px;
+  margin: 0 auto;
+}
+.tabbar ul {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  max-width: 640px;
-  margin: 0 auto;
 }
 .tabbar a {
   display: flex;
@@ -465,7 +467,7 @@ select.input {
   transition: color var(--t-base) var(--ease);
 }
 .tabbar a svg {
-  transition: transform var(--t-base) var(--ease-impact);
+  transition: transform var(--t-base) var(--ease-impact), color var(--t-base) var(--ease);
 }
 .tabbar a[aria-current='page'] {
   color: var(--text);
@@ -473,6 +475,11 @@ select.input {
 .tabbar a[aria-current='page'] svg {
   color: var(--tab, var(--text));
   transform: translateY(-1px) scale(1.06);
+}
+/* Pressed: the icon gives a little, like the buttons do. */
+.tabbar a:active svg,
+.tabbar a[aria-current='page']:active svg {
+  transform: scale(0.88);
 }
 .tab-marker {
   position: absolute;

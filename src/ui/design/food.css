@@ -454,3 +454,36 @@ html[data-motion='reduced'] .fd-entries li.just-added::after,
 html[data-motion='reduced'] .week-bars .bar i {
   animation: none;
 }
+
+/* ---------- Narrow phones (360 to 389 px, and 320 px): the rings give way, so "1.120 / 2.650 kcal" stays inside the card ---------- */
+@media (max-width: 389px) {
+  .fd-sum {
+    padding-inline: var(--sp-3);
+  }
+  .fd-rings {
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .fd-dial {
+    width: 128px;
+    height: 128px;
+  }
+  .fd-leg-val {
+    white-space: normal;
+  }
+}
+@media (max-width: 359px) {
+  .fd-rings {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+  .fd-dial {
+    width: 112px;
+    height: 112px;
+  }
+  .fd-leg-val {
+    font-size: 13px;
+  }
+  .fd-meal-head {
+    gap: var(--sp-2);
+  }
+}

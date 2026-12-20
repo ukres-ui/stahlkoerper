@@ -6,6 +6,7 @@ import { info, privacy, ranks, rules, settings } from '../../i18n/de';
 import { appV2 } from '../../i18n/app.v2.de';
 import { num } from '../../i18n/format';
 import { map as mapText } from '../../i18n/map.de';
+import { questRules } from '../../i18n/quests.v3.de';
 import { shop } from '../../i18n/shop.de';
 import { Page } from '../components/base';
 import { Icon, type IconName } from '../design/icons';
@@ -70,6 +71,9 @@ export function RulesPage() {
       </Block>
       <Block icon="flame" title={rules.streak}>
         <Bullets items={rules.streakText} />
+      </Block>
+      <Block icon="target" title={questRules.title}>
+        <Bullets items={questRules.lines} />
       </Block>
       <Block icon="spark" title={shop.rules.title}>
         <p>{shop.rules.text}</p>

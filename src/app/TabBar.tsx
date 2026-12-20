@@ -49,17 +49,20 @@ export function TabBar() {
   const index = TABS.indexOf(active);
   return (
     <nav class="tabbar" aria-label={nav.label} style={{ '--tab': AREA[path] ?? 'var(--text)' }}>
-      <span class="tab-marker" style={{ width: `${100 / TABS.length}%`, translate: `${index * 100}% 0` }} aria-hidden="true" />
-      <ul>
-        {TABS.map((tab) => (
-          <li key={tab}>
-            <a href={href(tab)} aria-current={tab === active ? 'page' : undefined} onClick={() => haptics.tap()}>
-              <Icon name={ICONS[tab]} />
-              <span>{nav[tab]}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      {/* The row is as wide as the tabs (max 640 px, centred), so the marker moves exactly over the tab on every screen. */}
+      <div class="tab-row">
+        <span class="tab-marker" style={{ width: `${100 / TABS.length}%`, translate: `${index * 100}% 0` }} aria-hidden="true" />
+        <ul>
+          {TABS.map((tab) => (
+            <li key={tab}>
+              <a href={href(tab)} aria-current={tab === active ? 'page' : undefined} onClick={() => haptics.tap()}>
+                <Icon name={ICONS[tab]} />
+                <span>{nav[tab]}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </nav>
   );
 }

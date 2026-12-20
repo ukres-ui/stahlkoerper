@@ -176,7 +176,6 @@ export const home = {
   goalsDone: 'Ziele geschafft',
   goalsAll: 'Alles geschafft!',
   questDone: 'Geschafft',
-  questsAll: (xp: number) => `Alle drei geschafft: +${num(xp)} XP`,
   daysLeft: (n: number) => (n === 1 ? 'Heute ist der letzte Tag' : `Noch ${n} Tage`),
   you: 'Du',
   micro: (reps: number) => `Zwischendurch-Satz: ${reps} lockere Liegestütze`,
@@ -362,7 +361,7 @@ export const player = {
   review: {
     title: 'Was das ändert',
     result: (done: number, planned: number) => `${done} von ${planned} geplanten Wiederholungen geschafft.`,
-    form: (valid: number, all: number) => `${valid} von ${all} Wiederholungen zählten sauber.`,
+    form: (valid: number, all: number) => (all === 1 ? `${valid} von 1 Wiederholung zählte sauber.` : `${valid} von ${all} Wiederholungen zählten sauber.`),
     askRpe: 'Sag unten, wie anstrengend es war: Bis Stufe 8 steigert der Plan beim nächsten Mal, ab Stufe 9 bleibt die Einheit gleich.',
     outlook: {
       progress: 'Gut machbar. Beim nächsten Mal bekommt diese Einheit ein paar Wiederholungen oder einen Satz mehr.',
@@ -1013,7 +1012,7 @@ export const badge = {
       case 'weeks3':
         return `${t} Wochen mit 3 Trainingstagen`;
       case 'qualitySets':
-        return plural(b.threshold, 'Kamera-Satz mit Technik über 90', 'Kamera-Sätze mit Technik über 90');
+        return plural(b.threshold, 'Kamera-Satz mit Technik ab 90', 'Kamera-Sätze mit Technik ab 90');
       case 'cameraReps':
         return `${t} von der Kamera bestätigte Liegestütze`;
       case 'variants':

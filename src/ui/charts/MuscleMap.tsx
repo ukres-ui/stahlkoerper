@@ -43,7 +43,7 @@ export function MuscleMap({ sets }: { sets: Partial<Record<Muscle, number>> }) {
       {shapes.map(([muscle, d]) => (
         <path
           key={muscle}
-          class={`muscle heat-${level(muscle)}${active === muscle ? ' on' : ''}${level(muscle) === 4 ? ' pulse' : ''}`}
+          class={`muscle heat-${level(muscle)}${active === muscle ? ' on' : ''}`}
           d={d}
           onPointerDown={() => setActive(muscle)}
         >

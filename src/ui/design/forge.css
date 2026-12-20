@@ -1045,3 +1045,21 @@ svg.item-art.bits.s {
   font-size: var(--fs-s);
   color: var(--muted);
 }
+
+/* Narrow phones: six flame names side by side need a little less size ("Flamme" is the longest). */
+@media (max-width: 389px) {
+  .sh-heat span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 359px) {
+  .sh-account {
+    padding-inline: var(--sp-3);
+  }
+  .sh-heat {
+    gap: 2px;
+  }
+  .sh-heat span {
+    font-size: 11px;
+  }
+}

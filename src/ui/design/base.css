@@ -204,6 +204,12 @@ table {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-3);
 }
+/* Two buttons side by side on a 320 px phone: a little less padding, so "Zufälliger Bot" does not lose its last letters. */
+@media (max-width: 359px) {
+  .grid-2 > .btn {
+    padding-inline: var(--sp-2);
+  }
+}
 .grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

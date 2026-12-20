@@ -36,8 +36,10 @@ function RecipeCard({ recipe, onOpen }: { recipe: Recipe; onOpen: (id: string) =
   const forge = async () => {
     if (busy.current) return;
     busy.current = true;
-    const result = await buyItem(item.id);
-    busy.current = false;
+    // A failed write must not leave the button dead for the rest of the visit.
+    const result = await buyItem(item.id).finally(() => {
+      busy.current = false;
+    });
     if (result !== 'ok') {
       haptics.warning();
       toast(result === 'poor' ? text.sheet.noFunds : result === 'locked' ? text.sheet.noIngredients : text.sheet.error);

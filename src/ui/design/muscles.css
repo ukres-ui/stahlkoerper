@@ -330,6 +330,7 @@
 }
 .mm-exercises b {
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 /* A small outlined pill: Starten, Aufholen. */
 .mm-start {
@@ -487,5 +488,15 @@
 @media (prefers-reduced-motion: reduce) {
   .mm-hint {
     animation: none;
+  }
+}
+
+/* Very narrow phones (320 px): "Oberschenkel hinten" gets its room in the list. */
+@media (max-width: 359px) {
+  .mm-list button,
+  .mm-list a {
+    grid-template-columns: 12px minmax(0, 1.6fr) minmax(0, 0.7fr) 56px;
+    gap: var(--sp-2);
+    padding-inline: var(--sp-3);
   }
 }

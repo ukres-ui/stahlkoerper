@@ -169,7 +169,7 @@ export function PlanPage() {
       <Section title={text.vacation}>
         <div class="panel stack-s">
           <p class="small muted">{text.vacationText}</p>
-          <div class="grid-2">
+          <div class="grid-2 wk-dates">
             <Field label={text.from}>
               <input class="input" type="date" value={from} onInput={(e) => setFrom(e.currentTarget.value || d.today)} />
             </Field>

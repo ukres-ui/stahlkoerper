@@ -9,19 +9,32 @@ export function Countdown({ from = 3, onDone, label, paused }: { from?: number; 
   const [value, setValue] = useState(from);
   const done = useRef(onDone);
   done.current = onDone;
+  /** The number that was already announced: going on after a pause must not say it again. */
+  const announced = useRef<number>();
+  /** How long the number on screen still had to stay when the pause came. */
+  const rest = useRef<{ value: number; ms: number }>();
   useEffect(() => {
     if (paused) return;
-    if (value > 0) {
-      sounds.tick();
-      haptics.tap();
-      speak(String(value), { interrupt: true, rate: 1.2, priority: 'count', context: 'countdown' });
-    } else {
-      sounds.go();
-      haptics.success();
-      speak(player.go, { interrupt: true, priority: 'count' });
+    if (announced.current !== value) {
+      announced.current = value;
+      if (value > 0) {
+        sounds.tick();
+        haptics.tap();
+        speak(String(value), { interrupt: true, rate: 1.2, priority: 'count', context: 'countdown' });
+      } else {
+        sounds.go();
+        haptics.success();
+        speak(player.go, { interrupt: true, priority: 'count' });
+      }
     }
-    const timer = setTimeout(() => (value > 0 ? setValue(value - 1) : done.current()), value > 0 ? 1000 : 550);
-    return () => clearTimeout(timer);
+    const wait = rest.current?.value === value ? rest.current.ms : value > 0 ? 1000 : 550;
+    rest.current = undefined;
+    const started = performance.now();
+    const timer = setTimeout(() => (value > 0 ? setValue(value - 1) : done.current()), wait);
+    return () => {
+      clearTimeout(timer);
+      rest.current = { value, ms: Math.max(0, wait - (performance.now() - started)) };
+    };
   }, [value, paused]);
   return (
     <div class="countdown" role="timer" aria-live="assertive">

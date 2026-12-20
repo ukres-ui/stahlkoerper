@@ -199,7 +199,7 @@ export const highlightTexts = {
   bestDay: (day: string, pushups: number, minutes: number, xp: number) => {
     const parts: string[] = [];
     if (pushups > 0) parts.push(`${plural(pushups, 'Liegestütz', 'Liegestützen')}`);
-    if (minutes > 0) parts.push(`${num(minutes)} Minuten aktiv`);
+    if (minutes > 0) parts.push(`${plural(minutes, 'Minute', 'Minuten')} aktiv`);
     if (!parts.length) parts.push(`${num(xp)} XP`);
     return `Dein stärkster Tag war ${longDay(day)} mit ${parts.join(' und ')}.`;
   },

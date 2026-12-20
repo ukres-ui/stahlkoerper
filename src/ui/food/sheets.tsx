@@ -95,21 +95,27 @@ export function AmountSheet({
   const save = async () => {
     if (!amount || saving) return;
     setSaving(true);
-    if (entry) {
-      await updateFoodEntry(entry.id, { grams: amount, meal: target });
-    } else {
-      // Keep scanned and online products on the device, so they are found without network.
-      if (current.source === 'off' && !foods.value.some((f) => f.id === current.id)) await saveFood(current);
-      await addFoodEntry({
-        day,
-        at: Date.now(),
-        foodId: current.id,
-        grams: amount,
-        meal: target,
-        snapshot: current.per100,
-        name: current.name,
-      });
-      toast(text.added(current.name), { done: true });
+    try {
+      if (entry) {
+        await updateFoodEntry(entry.id, { grams: amount, meal: target });
+      } else {
+        // Keep scanned and online products on the device, so they are found without network.
+        if (current.source === 'off' && !foods.value.some((f) => f.id === current.id)) await saveFood(current);
+        await addFoodEntry({
+          day,
+          at: Date.now(),
+          foodId: current.id,
+          grams: amount,
+          meal: target,
+          snapshot: current.per100,
+          name: current.name,
+        });
+        toast(text.added(current.name), { done: true });
+      }
+    } catch (error) {
+      // A failed write must not leave the button off.
+      setSaving(false);
+      throw error;
     }
     sounds.water();
     haptics.success();
@@ -431,11 +437,17 @@ export function QuickSheet({
     const label = name.trim() || text.quickDefault;
     // Stored as 100 g so the entry keeps exactly these values.
     const snapshot = { kcal: energy, protein: protein ?? 0, carbs: 0, fat: 0 };
-    if (entry) {
-      await updateFoodEntry(entry.id, { name: label, meal: target, snapshot, grams: 100 });
-    } else {
-      await addFoodEntry({ day, at: Date.now(), foodId: 'quick', grams: 100, meal: target, snapshot, name: label });
-      toast(text.added(label), { done: true });
+    try {
+      if (entry) {
+        await updateFoodEntry(entry.id, { name: label, meal: target, snapshot, grams: 100 });
+      } else {
+        await addFoodEntry({ day, at: Date.now(), foodId: 'quick', grams: 100, meal: target, snapshot, name: label });
+        toast(text.added(label), { done: true });
+      }
+    } catch (error) {
+      // A failed write must not leave the button off.
+      saving.current = false;
+      throw error;
     }
     sounds.water();
     onClose();

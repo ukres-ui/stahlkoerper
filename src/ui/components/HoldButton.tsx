@@ -1,11 +1,13 @@
 /** Must be held for a moment, so a recording is not stopped by accident. A white ring closes while you hold. */
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { haptics } from '../../services/haptics';
 import { Icon, type IconName } from '../design/icons';
 
 export function HoldButton({ label, icon, onHold, ms = 900 }: { label: string; icon: IconName; onHold: () => void; ms?: number }) {
   const [holding, setHolding] = useState(false);
   const timer = useRef(0);
+  // Leaving the screen while the ring is closing must not fire the action later.
+  useEffect(() => () => clearTimeout(timer.current), []);
   const start = () => {
     setHolding(true);
     haptics.tap();

@@ -1,7 +1,9 @@
 /** Texts of the quests of the second version: the sheet on Heute, the cards, the weekly series. */
 import type { Quest, QuestArea, QuestKind, QuestLevel } from '../domain/quest-data';
 import { pyramidSteps } from '../domain/quest-pool';
-import { SERIES } from '../domain/quest-rewards';
+import { SIDE_QUESTS } from '../domain/quest-board';
+import { CHAIN_EXTRA_MAX, DAY_DONE_FUNKEN, LEVEL_FUNKEN, MAIN_FUNKEN, SERIES } from '../domain/quest-rewards';
+import { GAME } from '../domain/gamification.config';
 import { exerciseName } from './exercises.de';
 import { focusName } from './dynamic.de';
 import { WEEKDAYS_LONG, num, plural } from './format';
@@ -150,3 +152,17 @@ export const quests = {
 
 /** The title of a quest as shown: most are fixed, "Schlag deinen ..." names the weekday. */
 export const titleOf = (q: Quest): string => (q.id === 'beatWeek' && q.arg?.weekday !== undefined ? quests.beatWeekTitle(q.arg.weekday) : kinds[q.id].title);
+
+const wordOf = (n: number) => ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sechs'][n] ?? String(n);
+const funkenOf = (n: number) => (n === 1 ? '1 Funke' : `${n} Funken`);
+
+/** The quest part of the Spielregeln page. The numbers come from the rules themselves, so the text cannot drift. */
+export const questRules = {
+  title: 'Tagesquests',
+  lines: [
+    `Jeden Tag gibt es eine Hauptquest und ${wordOf(SIDE_QUESTS.training)} weitere zur Auswahl (an Ruhetagen ${wordOf(SIDE_QUESTS.rest)}). Alles ist freiwillig, ein verpasster Tag kostet nichts.`,
+    `Jede geschaffte Quest bringt ${GAME.xp.quest} XP. Dazu gibt es Funken: Leicht ${LEVEL_FUNKEN.easy}, Normal ${LEVEL_FUNKEN.normal}, Hart ${LEVEL_FUNKEN.hard}. Die Hauptquest zahlt ${MAIN_FUNKEN} Funken mehr.`,
+    `Schaffst du alle Quests eines Tages, gibt es ${funkenOf(DAY_DONE_FUNKEN)} extra, dazu 1 mehr für jeden Tag in Folge (bis zu ${CHAIN_EXTRA_MAX} mehr).`,
+    `Wochen-Reihe: Die Hauptquest an ${SERIES.stages[0]}, ${SERIES.stages[1]} und ${SERIES.stages[2]} Tagen einer Woche bringt ${SERIES.funken[0]}, ${SERIES.funken[1]} und ${SERIES.funken[2]} Funken.`,
+  ],
+};

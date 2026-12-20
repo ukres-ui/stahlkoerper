@@ -13,7 +13,7 @@ export const shop = {
     'Je länger deine Serie, desto mehr Funken bringt dasselbe Training. Das zeigt die Flammenstufe.',
     'Bei Serien-Meilensteinen gibt es einmalig einen Bonus.',
     'Die Arena zahlt auch: für Kämpfe, neue Ränge, besiegte Gegner und gute Plätze in der Wochenliga.',
-    'In Beute-Truhen: für Training, alle drei Tagesquests und das Wochenziel. Du öffnest sie hier in der Schmiede.',
+    'In Beute-Truhen: für Training, drei geschaffte Tagesquests an einem Tag und das Wochenziel. Du öffnest sie hier in der Schmiede.',
   ],
   tierTitle: 'Flammenstufe',
   tiers: {
@@ -133,6 +133,6 @@ export const shop = {
   ledger: (earned: number, spent: number) => `${earned} verdient, ${spent} ausgegeben`,
   rules: {
     title: 'Funken und Schmiede',
-    text: 'Aus XP werden Funken (ungefähr 8 XP pro Funke). Die Flammenstufe deiner Serie wirkt wie ein Faktor: ab 3 Tagen ×1,1, ab 7 ×1,25, ab 14 ×1,5, ab 30 ×1,75 und ab 60 ×2. Meilensteine der Serie zahlen einmalig einen Bonus. Dazu kommen Funken aus der Arena: für Kämpfe (die ersten 8 am Tag), neue Ränge, besiegte Gegner in der Tiefen Schmiede und die Wochenliga. In der Schmiede tauschst du Funken gegen Serien-Schilde und neue Looks. Funken werden wie XP aus deinem Verlauf berechnet, nichts davon ist festgeschrieben.',
+    text: 'Aus XP werden Funken (ungefähr 8 XP pro Funke). Die Flammenstufe deiner Serie wirkt wie ein Faktor: ab 3 Tagen ×1,1, ab 7 ×1,25, ab 14 ×1,5, ab 30 ×1,75 und ab 60 ×2. Meilensteine der Serie zahlen einmalig einen Bonus. Dazu kommen Funken aus der Arena: für Kämpfe (die ersten 8 am Tag), neue Ränge, besiegte Gegner in der Tiefen Schmiede und die Wochenliga. In der Schmiede tauschst du Funken gegen Serien-Schilde und neue Looks und schmiedest Neues aus Dingen, die du schon hast (die Zutaten bleiben dir). Funken werden wie XP aus deinem Verlauf berechnet, nichts davon ist festgeschrieben.',
   },
 };

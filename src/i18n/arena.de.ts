@@ -9,7 +9,7 @@ export const arenaUi = {
 
   hub: {
     elo: 'Elo',
-    toNext: (points: number, label: string) => `Noch ${num(points)} Punkte bis ${label}`,
+    toNext: (points: number, label: string) => `Noch ${plural(points, 'Punkt', 'Punkte')} bis ${label}`,
     top: 'Höchster Rang. Von hier an zählt nur noch die Zahl.',
     inDanger: (below: number) => `Wackelt: Unter ${num(below)} steigst du ab.`,
     firstDuel: 'Dein erster Kampf zeigt, wo du stehst.',
