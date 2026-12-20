@@ -64,10 +64,11 @@ export async function applyImport(parsed: ParsedImport, mode: 'merge' | 'replace
   const hasOwn =
     [sets, sessions, cardio, food, checkins, ownBody, water, foods.value, templates.value, presets.value].some((rows) => rows.length > 0);
   await db.transaction('rw', db.tables, async () => {
-    // The recorded voice clips (meta rows "voice:...") and the planned trips are not part of a backup, so they must
-    // survive a replace.
-    const stays = (key: string) => key === 'trips' || key.startsWith('voice:');
-    if (mode === 'replace') await Promise.all(db.tables.map((t) => (t.name === 'meta' ? t.filter((m: { key: string }) => !stays(m.key)).delete() : t.clear())));
+    // The meta table holds what belongs to this phone and not to the data: the login, the "old data was copied" mark,
+    // alarms, planned trips, voice clips and small settings. None of it is part of a backup, so a replace leaves it
+    // alone (the usage flags are written again below). Deleting the copy mark would copy the old Version 1 database
+    // over the imported data at the next start.
+    if (mode === 'replace') await Promise.all(db.tables.filter((t) => t.name !== 'meta').map((t) => t.clear()));
     for (const name of NAMES) {
       if (name === 'profile' || name === 'plan') continue;
       const rows = tables[name] as { id: string }[];

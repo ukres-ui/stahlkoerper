@@ -10,7 +10,7 @@ import { energyTargets } from '../../domain/nutrition';
 import { toDayKey } from '../../domain/dates';
 import { EQUIPMENT, type Equipment, type Profile } from '../../domain/types';
 import { account as accountSignal, logout, serverConfigured, syncNow, syncStatus } from '../../data/account';
-import { account as accountText, common, recoveryText, equipment as equipmentText, importer, onboarding, settings as text } from '../../i18n/de';
+import { account as accountText, common, recoveryText, equipment as equipmentText, errors, importer, onboarding, settings as text } from '../../i18n/de';
 import { date, grams, kcal, num, time } from '../../i18n/format';
 import { map as mapText } from '../../i18n/map.de';
 import { href, navigate, route } from '../../app/router';
@@ -99,7 +99,15 @@ function ImportSheet({ parsed, onClose }: { parsed: ParsedImport; onClose: () =>
   const run = async (mode: 'merge' | 'replace') => {
     if (mode === 'replace' && !(await confirmDialog({ title: importer.replace, text: importer.replaceConfirm, danger: true, confirm: importer.replace }))) return;
     setWorking(true);
-    await applyImport(parsed, mode);
+    try {
+      await applyImport(parsed, mode);
+    } catch {
+      // The import is one transaction, so nothing was changed (storage full, database busy): let the buttons work again.
+      setWorking(false);
+      haptics.warning();
+      toast(errors.title);
+      return;
+    }
     toast(importer.done);
     sounds.success();
     onClose();
@@ -287,7 +295,15 @@ function DataSection({ openImport }: { openImport: boolean }) {
   const wipe = async () => {
     if (!(await confirmDialog({ title: text.wipeTitle, text: text.wipeText, confirm: text.wipeConfirm, danger: true }))) return;
     if (!(await confirmDialog({ title: text.wipeSecond, confirm: text.wipeConfirm, danger: true }))) return;
-    await wipeAll();
+    try {
+      // Log out first: the sync must not push the emptied data to the account or pull the old data back while this runs.
+      await logout();
+      await wipeAll();
+    } catch {
+      haptics.warning();
+      toast(errors.title);
+      return;
+    }
     navigate('heute');
     location.reload();
   };

@@ -24,7 +24,7 @@ import { arenaFunken, earnedTitles, matchFunken } from '../domain/arena/rewards'
 import { START_STEP, replayStanding } from '../domain/arena/standing';
 import type { ArenaProfileRow, CampaignRow, LeagueServerResult, LeagueWeekRow, MatchOpponent, MatchRecord, MatchResult, ServerRating } from '../domain/arena/types';
 import { db, newId } from './db';
-import { appData, refresh, today } from './store';
+import { appData, inOrder, refresh, today } from './store';
 
 export const defaultArenaProfile = (): ArenaProfileRow => ({
   id: 'me',
@@ -100,7 +100,9 @@ function touch() {
 }
 
 /** Reloads the arena tables. Called at the start, after an import and after a sync. */
-export async function refreshArena(): Promise<void> {
+export const refreshArena = (): Promise<void> => inOrder(loadArena);
+
+async function loadArena(): Promise<void> {
   const [profile, matches, campaign, league] = await Promise.all([
     db.arenaProfile.get('me'),
     db.arenaMatches.orderBy('at').toArray(),

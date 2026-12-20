@@ -163,7 +163,9 @@ export async function saveBody(day: DayKey, patch: Partial<Pick<BodyMetric, 'wei
     if (patch.weightKg) {
       const latest = await db.body.orderBy('day').reverse().filter((b) => !!b.weightKg).first();
       if (latest && latest.day <= day) {
-        await db.profile.put({ ...appData.value.profile, weightKg: patch.weightKg, updatedAt: Date.now() });
+        // Read inside the transaction, like saveProfile: the in-memory copy may be a step behind.
+        const current = (await db.profile.get('me')) ?? appData.value.profile;
+        await db.profile.put({ ...current, weightKg: patch.weightKg, updatedAt: Date.now() });
       }
     }
   });
@@ -183,8 +185,11 @@ export async function removeLastWater(day: DayKey): Promise<void> {
 }
 
 export async function addCheckin(day: DayKey, kind: Checkin['kind']): Promise<void> {
-  if (await db.checkins.where('day').equals(day).first()) return;
-  await db.checkins.put(stamp<Checkin>({ day, kind }));
+  // Look and write in one transaction: a double tap must not make two check-ins for one day.
+  await db.transaction('rw', db.checkins, async () => {
+    if (await db.checkins.where('day').equals(day).first()) return;
+    await db.checkins.put(stamp<Checkin>({ day, kind }));
+  });
   await refresh(['checkins']);
 }
 
@@ -259,7 +264,11 @@ export async function unlockBadges(ids: string[], at = Date.now()): Promise<void
 
 export async function setFlag(flag: keyof UsageFlags): Promise<void> {
   if (appData.value.flags[flag]) return;
-  await db.meta.put({ key: 'flags', value: { ...appData.value.flags, [flag]: true } });
+  // Based on what is stored, not on the in-memory copy: two flags set one after the other must both stay.
+  await db.transaction('rw', db.meta, async () => {
+    const stored = ((await db.meta.get('flags'))?.value as UsageFlags | undefined) ?? {};
+    await db.meta.put({ key: 'flags', value: { ...stored, [flag]: true } });
+  });
   await refresh(['flags']);
 }
 
@@ -291,8 +300,9 @@ export const dropQueued = (code: string) => db.offQueue.delete(code);
 export async function wipeAll(): Promise<void> {
   await db.transaction('rw', db.tables, async () => {
     await Promise.all(db.tables.map((t) => t.clear()));
+    // The "already copied" mark goes in with the clearing: even if the next step is cut short, nothing comes back.
+    await db.meta.put({ key: MIGRATION_KEY, value: { at: Date.now(), counts: {}, how: 'wiped' } });
   });
-  // The old database of Version 1.x goes as well, and the "already copied" mark is set again, so nothing comes back.
+  // The old database of Version 1.x goes as well.
   await forgetLegacy();
-  await db.meta.put({ key: MIGRATION_KEY, value: { at: Date.now(), counts: {}, how: 'wiped' } });
 }

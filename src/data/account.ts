@@ -219,15 +219,17 @@ export async function makeRecoveryKey(name: string, code: string): Promise<{ key
     const secrets = await deriveSecrets(name, code);
     if (secrets.id !== stored.identity.id) return { error: 'wrongCode' };
     const options = { url: syncUrl.value, onFailure: note };
-    // Best effort: an old note that cannot be removed right now must not block the new key.
-    if (stored.recoveryId) await deleteRecovery({ url: syncUrl.value }, stored.recoveryId);
     const key = newRecoveryKey();
     const recovery = await recoveryIdentity(key);
+    // The new note first: if saving it fails, the key that exists keeps working.
     const result = await storeRecovery(options, recovery, { name: name.trim().replace(/\s+/g, ' '), code });
     if (result !== 'ok') return { error: result };
+    const old = stored.recoveryId;
     stored.recoveryId = recovery.id;
     await persist();
     show();
+    // Best effort: an old note that cannot be removed right now must not block the new key.
+    if (old && old !== recovery.id) await deleteRecovery({ url: syncUrl.value }, old);
     return { key };
   } catch (error) {
     return { error: note(error) };

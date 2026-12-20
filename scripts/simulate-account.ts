@@ -5,6 +5,7 @@
  * Run: npm run simulate:account
  */
 import { gzipSync, deflateRawSync, constants } from 'node:zlib';
+import { isNewRelease } from '../src/app/update';
 import { emptyTables, type Backup } from '../src/domain/backup';
 import { accountErrors } from '../src/i18n/account-errors.de';
 import { SyncFailure, describeError, type FailReason } from '../src/services/account-failure';
@@ -344,6 +345,10 @@ check('open: unknown format byte is "unreadable"', (await reasonThrown(() => ope
 const reasons: FailReason[] = ['insecure', 'crypto', 'address', 'offline', 'unreachable', 'timeout', 'origin', 'server', 'answer', 'unreadable', 'local', 'storage', 'tooBig', 'conflict', 'unknown'];
 const texts = new Set(reasons.map((r) => accountErrors.reasons[r]));
 check('every reason has its own text', reasons.every((r) => accountErrors.reasons[r].length > 20) && texts.size >= reasons.length - 1);
+
+// ---- 10. The "what's new" sheet only opens for a new release, not for a fix release ----
+check('news sheet: a fix release stays quiet', !isNewRelease('2.0.0', '2.0.1') && !isNewRelease('2.0.1', '2.0.2') && !isNewRelease('2.0.0', '2.0.0'));
+check('news sheet: a new release opens it', isNewRelease('1.4.0', '2.0.1') && isNewRelease('2.0.3', '2.1.0') && isNewRelease('2.1.0', '3.0.0') && isNewRelease('1.4.0', '2.0.0'));
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
 process.exit(failed ? 1 : 0);

@@ -19,10 +19,29 @@ let lastAuto = 0;
 const AUTO_EVERY_MS = 10 * 60 * 1000;
 const INSTALL_WAIT_MS = 45_000;
 
-/** Called when the service worker is registered. */
+let hourly: ReturnType<typeof setInterval> | undefined;
+let autoStarted = false;
+
+/**
+ * Called when the service worker is registered. This can happen more than once (the update bar is built again when a
+ * second tab hands over to this one), so the hourly look keeps a single timer.
+ */
 export function connectUpdates(reg: ServiceWorkerRegistration | undefined, apply: (reload?: boolean) => Promise<void>) {
-  if (reg) registration = reg;
+  if (reg) {
+    registration = reg;
+    clearInterval(hourly);
+    hourly = setInterval(() => void reg.update().catch(() => {}), 60 * 60 * 1000);
+  }
   applier = apply;
+}
+
+/**
+ * True when the version that ran before (`seen`) is an older release than `now`. A fix release (same first two
+ * numbers, only the last one is higher) has no news for the "Neu in dieser Version" sheet, so it stays closed.
+ */
+export function isNewRelease(seen: string, now: string): boolean {
+  const release = (version: string) => version.split('.').slice(0, 2).join('.');
+  return seen !== now && release(seen) !== release(now);
 }
 
 /** The service worker found a new version waiting. */
@@ -68,8 +87,10 @@ export async function checkForUpdate(quiet = false): Promise<UpdateResult> {
     updateResult.value = registration.waiting ? 'ready' : 'upToDate';
   } catch {
     // A failed look in the background is not worth a message; the next one will do.
-    if (!quiet) updateResult.value = typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error';
+    const failure = typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error';
+    if (!quiet) updateResult.value = failure;
     else if (updateResult.value === 'checking') updateResult.value = 'idle';
+    return failure;
   }
   return updateResult.value;
 }
@@ -99,9 +120,15 @@ export function startAutoCheck() {
     const now = Date.now();
     if (now - lastAuto < AUTO_EVERY_MS) return;
     lastAuto = now;
-    void checkForUpdate(true);
+    // A look that never reached the server (no connection) does not count: the next chance may come at once.
+    void checkForUpdate(true).then((result) => {
+      if (result === 'offline' || result === 'error') lastAuto = 0;
+    });
   };
   run();
+  // The listeners are put on once, however often the service worker is registered.
+  if (autoStarted) return;
+  autoStarted = true;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') run();
   });

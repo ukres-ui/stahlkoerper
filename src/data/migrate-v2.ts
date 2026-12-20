@@ -60,7 +60,14 @@ export async function migrateFromLegacy(target: StahlDb): Promise<MigrationResul
     return { status: 'fresh', counts: expected };
   }
 
+  let raced = false;
   await target.transaction('rw', target.tables, async () => {
+    // A second window that started at the same time may have finished the copy while this one was reading. Its
+    // copy and everything saved since must not be overwritten with the old rows.
+    if (await target.meta.get(MIGRATION_KEY)) {
+      raced = true;
+      return;
+    }
     for (const [name, list] of Object.entries(rows)) if (list.length) await target.table(name).bulkPut(list);
     const actual: Record<string, number> = {};
     for (const name of Object.keys(rows)) actual[name] = await target.table(name).count();
@@ -69,11 +76,19 @@ export async function migrateFromLegacy(target: StahlDb): Promise<MigrationResul
     if (bad.length) throw new Error(`migration check failed for: ${bad.join(', ')}`);
     await mark('copied', expected);
   });
-  return { status: 'copied', counts: expected };
+  return raced ? { status: 'already' } : { status: 'copied', counts: expected };
 }
 
 /** "Delete all data" on purpose: the old database goes too, otherwise the next start would copy it back. */
 export async function forgetLegacy(): Promise<void> {
   if (IS_BETA) return;
-  await Dexie.delete(LEGACY_DB_NAME);
+  // An old tab that still has the old database open holds the delete back until it is closed. The request stays
+  // queued, so do not wait for it for ever (the "wiped" mark already keeps the old data from being copied again).
+  const gone = Dexie.delete(LEGACY_DB_NAME).catch(() => undefined);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, 4000);
+  });
+  await Promise.race([gone, limit]);
+  clearTimeout(timer);
 }

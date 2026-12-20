@@ -7,6 +7,8 @@ import '../ui/design/base.css';
 import '../ui/design/components.css';
 import '../ui/design/motion.css';
 import '../ui/design/pages.css';
+import { accountErrors } from '../i18n/account-errors.de';
+import { toast } from '../ui/components/overlay';
 import { db } from '../data/db';
 import { migrateFromLegacy } from '../data/migrate-v2';
 import { refresh } from '../data/store';
@@ -25,6 +27,17 @@ if (IS_BETA) {
   document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', `${import.meta.env.BASE_URL}icons/beta-apple-touch-icon.png`);
   document.querySelector('link[rel="icon"]')?.setAttribute('href', `${import.meta.env.BASE_URL}icons/beta-icon-192.png`);
 }
+
+// A full storage makes a save fail deep inside some button handler, where nobody is listening. Say so (once in a
+// while) instead of letting it pass unseen; the person otherwise believes the entry was saved.
+let lastFullWarning = 0;
+window.addEventListener('unhandledrejection', (event) => {
+  const reason = event.reason as { name?: string; inner?: { name?: string } } | null | undefined;
+  if (reason?.name !== 'QuotaExceededError' && reason?.inner?.name !== 'QuotaExceededError') return;
+  if (Date.now() - lastFullWarning < 10_000) return;
+  lastFullWarning = Date.now();
+  toast(accountErrors.reasons.storage, { duration: 8000 });
+});
 
 async function boot() {
   try {

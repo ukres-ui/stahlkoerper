@@ -6,7 +6,7 @@ import { Sheet, toast } from '../ui/components/overlay';
 import { common, update as text } from '../i18n/de';
 import { getMeta, setMeta } from '../data/repo';
 import { busy } from './state';
-import { applyUpdate, connectUpdates, markUpdateReady, startAutoCheck } from './update';
+import { applyUpdate, connectUpdates, isNewRelease, markUpdateReady, startAutoCheck } from './update';
 
 export function UpdatePrompt() {
   const [whatsNew, setWhatsNew] = useState(false);
@@ -17,8 +17,7 @@ export function UpdatePrompt() {
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
       // A phone app often stays open or sleeps for days: look for updates at the start, when the app comes back to the
-      // front, when the connection returns and every hour (update.ts), and let the settings ask for it by hand.
-      if (registration) setInterval(() => void registration.update().catch(() => {}), 60 * 60 * 1000);
+      // front, when the connection returns and every hour (all in update.ts), and let the settings ask for it by hand.
       connectUpdates(registration, updateServiceWorker);
       startAutoCheck();
     },
@@ -36,7 +35,8 @@ export function UpdatePrompt() {
 
   useEffect(() => {
     void getMeta<string>('seenVersion').then((seen) => {
-      if (seen && seen !== __APP_VERSION__) setWhatsNew(true);
+      // Only a new release has news; a fix release (2.0.0 to 2.0.1) must not show the old notes again.
+      if (seen && isNewRelease(seen, __APP_VERSION__)) setWhatsNew(true);
       if (seen !== __APP_VERSION__) void setMeta('seenVersion', __APP_VERSION__);
     });
   }, []);
