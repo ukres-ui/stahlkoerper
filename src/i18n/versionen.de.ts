@@ -2,7 +2,7 @@
 import type { DayKey } from '../domain/types';
 
 export interface Version {
-  /** 2.1.0 */
+  /** 2.0.2 */
   id: string;
   /** Day of the release. */
   day: DayKey;
@@ -28,7 +28,7 @@ export const versionsText = {
 /** Newest first. Add a new entry at the top with every release; the id must match package.json. */
 export const versions: readonly Version[] = [
   {
-    id: '2.1.0',
+    id: '2.0.2',
     day: '2026-12-20',
     title: 'Versionen im Blick',
     points: [

@@ -349,13 +349,13 @@ const texts = new Set(reasons.map((r) => accountErrors.reasons[r]));
 check('every reason has its own text', reasons.every((r) => accountErrors.reasons[r].length > 20) && texts.size >= reasons.length - 1);
 
 // ---- 10. The news sheet opens after every update, also a fix, but never for the same or an older version ----
-check('news sheet: every newer version opens it', isNewVersion('2.0.0', '2.0.1') && isNewVersion('2.0.1', '2.1.0') && isNewVersion('1.4.0', '2.0.1') && isNewVersion('2.0.9', '2.0.10'));
+check('news sheet: every newer version opens it', isNewVersion('2.0.0', '2.0.1') && isNewVersion('2.0.1', '2.0.2') && isNewVersion('1.4.0', '2.0.1') && isNewVersion('2.0.9', '2.0.10'));
 check('news sheet: same or older version stays quiet', !isNewVersion('2.0.1', '2.0.1') && !isNewVersion('2.1.0', '2.0.1') && !isNewVersion('2.0.10', '2.0.9'));
 check('versions compare as numbers', compareVersions('2.0.10', '2.0.9') > 0 && compareVersions('2.0', '2.0.0') === 0 && compareVersions('1.4.0', '2.0.0') < 0);
-check('news: only the versions after the seen one, newest first', versionsSince('2.0.0', '2.1.0').map((v) => v.id).join() === '2.1.0,2.0.1');
-check('news: a long jump shows only the newest two', versionsSince('1.0.0', '2.1.0').length === 2 && versionsSince('1.0.0', '2.1.0', 99).length >= 8);
+check('news: only the versions after the seen one, newest first', versionsSince('2.0.0', '2.0.2').map((v) => v.id).join() === '2.0.2,2.0.1');
+check('news: a long jump shows only the newest two', versionsSince('1.0.0', '2.0.2').length === 2 && versionsSince('1.0.0', '2.0.2', 99).length >= 8);
 check('version overview: the newest entry is the version in package.json (add an entry with every release)', versions[0]?.id === (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version);
-check('news: nothing for the same version or a rollback', versionsSince('2.1.0', '2.1.0').length === 0 && versionsSince('2.1.0', '2.0.1').length === 0);
+check('news: nothing for the same version or a rollback', versionsSince('2.0.2', '2.0.2').length === 0 && versionsSince('2.0.2', '2.0.1').length === 0);
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
 process.exit(failed ? 1 : 0);
