@@ -39,6 +39,7 @@ export function VoiceWizard({ queue, single, more, onMore, onExit }: WizardProps
   const [saved, setSaved] = useState(0);
   const recording = useRef<Recording>();
   const alive = useRef(true);
+  const keeping = useRef(false);
 
   useEffect(
     () => () => {
@@ -55,6 +56,7 @@ export function VoiceWizard({ queue, single, more, onMore, onExit }: WizardProps
     unlockAudio();
     haptics.tap();
     stopClip();
+    keeping.current = false;
     setStage('starting');
     setMessage('');
     setClip(undefined);
@@ -108,15 +110,19 @@ export function VoiceWizard({ queue, single, more, onMore, onExit }: WizardProps
   };
 
   const keep = async () => {
-    if (!clip || !phrase) return;
+    // A double tap while the clip is written would count it twice and jump over the next phrase.
+    if (!clip || !phrase || keeping.current) return;
+    keeping.current = true;
     try {
       await saveClip(phrase.key, clip.blob, clip.ms);
     } catch {
+      keeping.current = false;
       haptics.warning();
       setMessage(text.saveFailed);
       setStage('problem');
       return;
     }
+    // Stays set until the next recording starts: the review buttons are still on screen for a moment.
     haptics.success();
     setSaved((n) => n + 1);
     next();

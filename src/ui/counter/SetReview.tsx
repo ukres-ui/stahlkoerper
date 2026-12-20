@@ -28,7 +28,8 @@ export function SetReview({
   summary?: SetSummary;
   /** Record attempts without camera must be confirmed. */
   needsConfirm?: boolean;
-  onSave: (result: CountResult) => void;
+  /** May hand back the promise of the saving: when it fails, the button works again. */
+  onSave: (result: CountResult) => void | Promise<unknown>;
   onDiscard: () => void;
   extra?: ComponentChildren;
 }) {
@@ -96,7 +97,10 @@ export function SetReview({
         disabled={saving || reps <= 0 || (needsConfirm && !confirmed)}
         onClick={() => {
           setSaving(true);
-          onSave({ ...result, reps });
+          // A saving that fails (full phone) must not leave the button dead.
+          void Promise.resolve()
+            .then(() => onSave({ ...result, reps }))
+            .catch(() => setSaving(false));
         }}
       >
         {text.saveSet}

@@ -17,6 +17,13 @@ effect(() => {
 });
 
 export async function saveTrips(next: Trips): Promise<void> {
+  const before = trips.value;
   trips.value = next;
-  await setMeta('trips', next);
+  try {
+    await setMeta('trips', next);
+  } catch (error) {
+    // Not stored: the screen must not show a trip that is gone after the next start.
+    trips.value = before;
+    throw error;
+  }
 }

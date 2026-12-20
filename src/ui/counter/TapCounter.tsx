@@ -57,7 +57,7 @@ export function TapCounter({ target, onDone, onCancel, onCount }: { target?: num
         <IconButton icon="left" label={common.close} onClick={() => void cancel()} />
         <h1>{text.modes.tap}</h1>
       </header>
-      <button type="button" class="fs-body zk-tap" onPointerDown={tap} onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && tap(new PointerEvent('pointerdown'))}>
+      <button type="button" class="fs-body zk-tap" onPointerDown={tap} onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && tap(new PointerEvent('pointerdown'))}>
         <b key={count} class="zk-bignum display" aria-label={`${count} ${common.reps}`}>
           {count}
         </b>

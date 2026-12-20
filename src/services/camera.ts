@@ -75,8 +75,12 @@ export function frameLoop(video: HTMLVideoElement, onFrame: (timeMs: number) => 
   const useVideoCallback = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
   const tick = () => {
     if (!running) return;
-    if (video.readyState >= 2) onFrame(performance.now());
-    schedule();
+    try {
+      if (video.readyState >= 2) onFrame(performance.now());
+    } finally {
+      // A frame that throws must not end the loop for good: the counter would stand still without any sign.
+      if (running) schedule();
+    }
   };
   const schedule = () => {
     handle = useVideoCallback ? video.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);

@@ -96,7 +96,8 @@ export function RunPage() {
       laps: tracker.current.state.lapMarks,
       lapTimesSec: tracker.current.state.lapTimesSec,
     };
-    void saveDraft('run', data);
+    // A full phone must not break the run: the next save in ten seconds tries again.
+    void saveDraft('run', data).catch(() => {});
   };
 
   useEffect(() => {
@@ -287,22 +288,30 @@ export function RunPage() {
       toast(text.tooShort);
     } else {
       const movingSeconds = moving || Math.round(total);
-      const log = await saveCardio(
-        {
-          day: toDayKey(startedAt.current),
-          startedAt: startedAt.current,
-          endedAt: Date.now(),
-          kind,
-          distanceM: Math.round(state.distanceM),
-          movingSeconds,
-          kcal: cardioKcal(kind, movingSeconds, state.distanceM, profile.value.weightKg ?? DEFAULT_WEIGHT_KG),
-          rpe: rating,
-          elevationGainM: Math.round(state.elevationGainM),
-          bestKmSec: bestKilometre(state.points),
-          source: 'gps',
-        },
-        { points: state.points, simplified: simplify(state.points), splitsSec: state.splitsSec, laps: state.lapTimesSec },
-      );
+      let log;
+      try {
+        log = await saveCardio(
+          {
+            day: toDayKey(startedAt.current),
+            startedAt: startedAt.current,
+            endedAt: Date.now(),
+            kind,
+            distanceM: Math.round(state.distanceM),
+            movingSeconds,
+            kcal: cardioKcal(kind, movingSeconds, state.distanceM, profile.value.weightKg ?? DEFAULT_WEIGHT_KG),
+            rpe: rating,
+            elevationGainM: Math.round(state.elevationGainM),
+            bestKmSec: bestKilometre(state.points),
+            source: 'gps',
+          },
+          { points: state.points, simplified: simplify(state.points), splitsSec: state.splitsSec, laps: state.lapTimesSec },
+        );
+      } catch {
+        // Nothing was stored and the draft is still there: the button must work again, the run is not lost.
+        saving.current = false;
+        toast(common.shareFailed);
+        return;
+      }
       await setFlag('usedGps');
       await clearDraft('run');
       setLeaveGuard(undefined);

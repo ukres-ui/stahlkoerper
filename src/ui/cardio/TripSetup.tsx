@@ -5,10 +5,11 @@ import { distanceM } from '../../domain/geo';
 import { DETOUR, MIN_TRIP_M, placeQuery, roundCoord, weeklyMetres, type Place, type TripGroup } from '../../domain/journey';
 import { reiseV2 } from '../../i18n/ausdauer.v2.de';
 import { tripIdeas, tripText as text } from '../../i18n/cardio.de';
+import { common } from '../../i18n/de';
 import { num } from '../../i18n/format';
 import { haptics } from '../../services/haptics';
 import { Button, Chips } from '../components/base';
-import { Sheet } from '../components/overlay';
+import { Sheet, toast } from '../components/overlay';
 import { LeavingSign } from './Signs';
 import { findWay, searchPlaces, type Way } from './trip-api';
 import { GUESS_KM, saveTrips, trips } from './trip-store';
@@ -172,7 +173,14 @@ export function TripSetup({ group: first, arrivedIn, onClose, onStarted }: Props
     if (!from || !to || !way || saving.current) return;
     saving.current = true;
     const data = trips.value ?? { done: [] };
-    await saveTrips({ ...data, home: ownStart ? from : (data.home ?? from), [group]: { from, to, startedAt: Date.now(), ...way } });
+    try {
+      await saveTrips({ ...data, home: ownStart ? from : (data.home ?? from), [group]: { from, to, startedAt: Date.now(), ...way } });
+    } catch {
+      // Not stored: the button must work again.
+      saving.current = false;
+      toast(common.shareFailed);
+      return;
+    }
     haptics.success();
     onStarted(group);
     onClose();

@@ -70,22 +70,28 @@ export function CounterPage() {
   };
 
   const save = async (r: CountResult) => {
-    await addSet({
-      day: toDayKey(Date.now()),
-      at: Date.now(),
-      exerciseId,
-      reps: r.reps,
-      source: r.source,
-      isRecordAttempt: record && RECORD_PUSHUPS.has(exerciseId) ? true : undefined,
-      validReps: r.validReps,
-      invalidReps: r.invalidReps,
-      quality: r.quality,
-      minElbowAngle: r.minElbowAngle,
-      bodyLineScore: r.bodyLineScore,
-      repTimes: r.repTimes,
-      cameraCount: r.cameraCount,
-      tempoMs: r.tempoMs,
-    });
+    try {
+      await addSet({
+        day: toDayKey(Date.now()),
+        at: Date.now(),
+        exerciseId,
+        reps: r.reps,
+        source: r.source,
+        isRecordAttempt: record && RECORD_PUSHUPS.has(exerciseId) ? true : undefined,
+        validReps: r.validReps,
+        invalidReps: r.invalidReps,
+        quality: r.quality,
+        minElbowAngle: r.minElbowAngle,
+        bodyLineScore: r.bodyLineScore,
+        repTimes: r.repTimes,
+        cameraCount: r.cameraCount,
+        tempoMs: r.tempoMs,
+      });
+    } catch (error) {
+      // Nothing was stored: the review stays open and its button works again, the counted set is still there.
+      toast(common.shareFailed);
+      throw error;
+    }
     if (!record && !calibration) keep('variant', exerciseId);
     toast(text.saved(r.reps));
     leave();
@@ -104,7 +110,7 @@ export function CounterPage() {
       <SetReview
         result={result}
         needsConfirm={record && result.source !== 'camera'}
-        onSave={(r) => void save(r)}
+        onSave={save}
         onDiscard={leave}
       />
     );
@@ -118,7 +124,7 @@ export function CounterPage() {
         record={record}
         calibration={calibration}
         ghost={ghostTimes(exerciseId)}
-        onDone={(r) => void save(r)}
+        onDone={save}
         onCancel={leave}
         onFallback={go}
         onCount={track}
@@ -180,7 +186,8 @@ export function CounterPage() {
             </button>
           ))}
         </div>
-        <a class="small muted center" href={href('uebungen', { id: exerciseId })}>
+        {/* Padding only: the line stays as it looks, but a thumb can hit it (it was 22 px high). */}
+        <a class="small muted center" style={{ padding: '9px 0' }} href={href('uebungen', { id: exerciseId })}>
           {text.technique(exerciseName(exerciseId))}
         </a>
       </div>

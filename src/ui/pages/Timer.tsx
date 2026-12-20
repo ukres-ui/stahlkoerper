@@ -212,6 +212,8 @@ function Runner({ choice, resume, onExit }: { choice: Choice; resume?: TimerDraf
   const lastBeep = useRef('');
   const startedAtWall = useRef(resume?.startedAtWall ?? Date.now());
   const saved = useRef(false);
+  /** The save at the end did not work (full phone): the result screen must not claim it was stored. */
+  const [saveFailed, setSaveFailed] = useState(false);
   const confirmQuitRef = useRef<() => Promise<boolean>>(async () => true);
 
   const real = () => (started.current ? ((pausedAt.current || Date.now()) - started.current - pausedTotal.current) / 1000 : 0);
@@ -305,20 +307,29 @@ function Runner({ choice, resume, onExit }: { choice: Choice; resume?: TimerDraf
   const save = async (completed: boolean) => {
     if (saved.current) return;
     saved.current = true;
-    await clearDraft('timer');
     const seconds = Math.round(spent.current || trained());
     const kind = choice.program ? 'run' : 'interval';
-    await saveCardio({
-      day: toDayKey(startedAtWall.current),
-      startedAt: startedAtWall.current,
-      endedAt: Date.now(),
-      kind,
-      title: choice.title,
-      movingSeconds: seconds,
-      kcal: cardioKcal('interval', seconds, undefined, profile.value.weightKg ?? DEFAULT_WEIGHT_KG),
-      source: 'timer',
-      program: choice.program ? { id: 'learn-run', ...choice.program } : undefined,
-    });
+    try {
+      await saveCardio({
+        day: toDayKey(startedAtWall.current),
+        startedAt: startedAtWall.current,
+        endedAt: Date.now(),
+        kind,
+        title: choice.title,
+        movingSeconds: seconds,
+        kcal: cardioKcal('interval', seconds, undefined, profile.value.weightKg ?? DEFAULT_WEIGHT_KG),
+        source: 'timer',
+        program: choice.program ? { id: 'learn-run', ...choice.program } : undefined,
+      });
+    } catch {
+      // The draft stays, so the next visit still offers this session. Only a stored session may clear it.
+      saved.current = false;
+      setSaveFailed(true);
+      toast(common.shareFailed);
+      return;
+    }
+    setSaveFailed(false);
+    await clearDraft('timer');
     // A finished program session moves the pointer on.
     if (choice.program && completed) {
       const { week, session } = choice.program;
@@ -344,11 +355,25 @@ function Runner({ choice, resume, onExit }: { choice: Choice; resume?: TimerDraf
     spent.current = trained();
     if (spent.current >= 120 && (await confirmDialog({ title: text.quitKeep, confirm: common.save, cancel: common.no }))) {
       await save(false);
+      // Wanted but not stored (full phone): stay, so the session is not thrown away.
+      if (!saved.current) {
+        if (counting && !wasPaused) proceed();
+        return false;
+      }
     }
     await clearDraft('timer');
     return true;
   };
   confirmQuitRef.current = confirmQuit;
+
+  /** The result screen's button: a save that failed is tried once more before the screen is left. */
+  const leaveDone = async () => {
+    if (!saved.current) {
+      await save(true);
+      if (!saved.current) return;
+    }
+    onExit();
+  };
 
   const quit = async () => {
     if (!(await confirmQuit())) return;
@@ -385,9 +410,15 @@ function Runner({ choice, resume, onExit }: { choice: Choice; resume?: TimerDraf
           <span class="zk-caption">{text.total}</span>
         </div>
         <p class="voice">{cardioUi.timerDoneSub}</p>
-        <p class="small muted">{text.savedNote}</p>
-        <Button variant="primary" block onClick={onExit}>
-          {common.done}
+        {saveFailed ? (
+          <p class="small bad" role="alert">
+            {common.shareFailed}
+          </p>
+        ) : (
+          <p class="small muted">{text.savedNote}</p>
+        )}
+        <Button variant="primary" block onClick={() => void leaveDone()}>
+          {saveFailed ? common.retry : common.done}
         </Button>
       </main>
     );

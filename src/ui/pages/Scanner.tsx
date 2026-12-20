@@ -51,25 +51,33 @@ export function ScannerPage() {
   reader.current ??= createBarcodeReader();
 
   const lookup = async (code: string) => {
+    // Two reads (camera, photo, typed number) at nearly the same moment: the second one must not overwrite the first.
+    if (busyRef.current) return;
     busyRef.current = true;
     sounds.rep(1);
     haptics.success();
     setState({ kind: 'looking', code });
-    const result = await resolveBarcode(code);
-    if (result.kind === 'found') setState({ kind: 'found', item: result.item });
-    else {
-      const { name, brand, packageG, unit, reason } = result;
-      // Unknown product: the short form opens right away, one tap less. Without network the code is looked up later.
-      setState({
-        kind: 'missing',
-        code,
-        reason,
-        known: { name, brand, packageG, unit },
-        sheet: reason === 'offline' ? undefined : 'quick',
-      });
+    try {
+      const result = await resolveBarcode(code);
+      if (result.kind === 'found') setState({ kind: 'found', item: result.item });
+      else {
+        const { name, brand, packageG, unit, reason } = result;
+        // Unknown product: the short form opens right away, one tap less. Without network the code is looked up later.
+        setState({
+          kind: 'missing',
+          code,
+          reason,
+          known: { name, brand, packageG, unit },
+          sheet: reason === 'offline' ? undefined : 'quick',
+        });
+      }
+      void setFlag('usedScanner');
+    } catch {
+      // The device database did not answer: never stay on the spinner, offer the own entry instead.
+      setState({ kind: 'missing', code, reason: 'notFound', known: {}, sheet: 'quick' });
+    } finally {
+      busyRef.current = false;
     }
-    void setFlag('usedScanner');
-    busyRef.current = false;
   };
 
   // The camera runs only while scanning.
@@ -81,6 +89,8 @@ export function ScannerPage() {
     let repeats = 0;
     let failures = 0;
     busyRef.current = false;
+    // A message from an earlier try hides the picture; without the video element a new try could not show anything.
+    setCameraError(undefined);
 
     const tick = async () => {
       const el = video.current;
@@ -108,15 +118,21 @@ export function ScannerPage() {
 
     void (async () => {
       try {
-        stream.current = await openCamera('environment', 1280, 720);
-        if (cancelled) return closeCamera(stream.current);
-        await attach(video.current!, stream.current);
-        const track = stream.current.getVideoTracks()[0];
+        const opened = await openCamera('environment', 1280, 720);
+        // Left while the phone was still asking: this stream is nobody's, and must not replace a newer one.
+        if (cancelled) return closeCamera(opened);
+        stream.current = opened;
+        await attach(video.current!, opened);
+        const track = opened.getVideoTracks()[0];
         setTorchWorks(!!(track?.getCapabilities?.() as { torch?: boolean } | undefined)?.torch);
         setCameraError(undefined);
         void tick();
       } catch (error) {
-        if (!cancelled) setCameraError(error instanceof CameraFailure ? error.reason : 'failed');
+        if (cancelled) return;
+        // No picture to show (and no video element to show it in): do not keep the camera running behind the message.
+        closeCamera(stream.current);
+        stream.current = undefined;
+        setCameraError(error instanceof CameraFailure ? error.reason : 'failed');
       }
     })();
 
@@ -131,14 +147,16 @@ export function ScannerPage() {
 
   const fromPhoto = async (file: File) => {
     setHint('');
+    let bitmap: ImageBitmap | undefined;
     try {
-      const bitmap = await createImageBitmap(file);
+      bitmap = await createImageBitmap(file);
       const code = await (await reader.current!).read(bitmap);
-      bitmap.close();
       if (code) void lookup(code);
       else setHint(text.failed);
     } catch {
       setHint(text.failed);
+    } finally {
+      bitmap?.close();
     }
   };
 

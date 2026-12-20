@@ -129,18 +129,24 @@ function ManualSheet({ onClose }: { onClose: () => void }) {
     saving.current = true;
     const startedAt = new Date(`${day}T${clockTime || '12:00'}`).getTime() || Date.now();
     const distanceM = distance ? distance * 1000 : undefined;
-    await saveCardio({
-      day,
-      startedAt,
-      endedAt: startedAt + minutes * 60_000,
-      kind,
-      distanceM,
-      movingSeconds: Math.round(minutes * 60),
-      kcal: cardioKcal(kind, minutes * 60, distanceM, profile.value.weightKg ?? DEFAULT_WEIGHT_KG),
-      avgHr: hr,
-      rpe,
-      source: 'manual',
-    });
+    try {
+      await saveCardio({
+        day,
+        startedAt,
+        endedAt: startedAt + minutes * 60_000,
+        kind,
+        distanceM,
+        movingSeconds: Math.round(minutes * 60),
+        kcal: cardioKcal(kind, minutes * 60, distanceM, profile.value.weightKg ?? DEFAULT_WEIGHT_KG),
+        avgHr: hr,
+        rpe,
+        source: 'manual',
+      });
+    } catch {
+      // Nothing was stored: the button must work again.
+      saving.current = false;
+      return setError(common.shareFailed);
+    }
     toast(common.saved);
     onClose();
   };
@@ -213,7 +219,14 @@ async function importGpx(file: File) {
 function Detail({ log }: { log: CardioLog }) {
   const [track, setTrack] = useState<Route>();
   useEffect(() => {
-    if (log.routeId) void getRoute(log.routeId).then(setTrack);
+    // Another entry (back and forward in the history) must not show the map and the GPX file of the one before.
+    setTrack(undefined);
+    if (!log.routeId) return;
+    let stale = false;
+    void getRoute(log.routeId).then((found) => !stale && setTrack(found));
+    return () => {
+      stale = true;
+    };
   }, [log.routeId]);
   const p = paceSecPerKm(log.movingSeconds, log.distanceM);
   const speed = speedKmh(log.movingSeconds, log.distanceM);

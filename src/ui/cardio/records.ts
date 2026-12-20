@@ -24,7 +24,11 @@ export function newRecords(history: readonly CardioLog[], run: Run): { id: Recor
   const splits = measured.flatMap((c) => (c.bestKmSec ? [c.bestKmSec] : []));
   if (splits.length && run.bestKmSec && run.bestKmSec < Math.min(...splits)) found.push({ id: 'km', value: clock(run.bestKmSec) });
 
-  const paces = measured.flatMap((c) => ((c.distanceM ?? 0) >= 1000 ? [paceSecPerKm(c.movingSeconds, c.distanceM)!] : []));
+  // A run without a usable time has no pace; one missing value would turn the smallest pace into NaN for good.
+  const paces = measured.flatMap((c) => {
+    const p = (c.distanceM ?? 0) >= 1000 ? paceSecPerKm(c.movingSeconds, c.distanceM) : undefined;
+    return p === undefined ? [] : [p];
+  });
   const pace = run.distanceM >= 1000 ? paceSecPerKm(run.movingSeconds, run.distanceM) : undefined;
   if (paces.length && pace && pace < Math.min(...paces)) found.push({ id: 'pace', value: `${paceShort(pace)} min/km` });
 

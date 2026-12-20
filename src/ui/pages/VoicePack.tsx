@@ -169,13 +169,25 @@ function PhraseList({ onRecord }: { onRecord: (phrase: Phrase) => void }) {
     if (!phrase) return;
     setWorking(true);
     setMessage(undefined);
-    const made = await makeClip(file, false);
-    setWorking(false);
+    let made: Awaited<ReturnType<typeof makeClip>>;
+    try {
+      made = await makeClip(file, false);
+    } catch {
+      made = { ok: false, problem: 'unreadable' };
+    } finally {
+      setWorking(false);
+    }
     if (!made.ok) {
       setMessage({ tone: 'warn', text: problemText(made) });
       return;
     }
-    await saveClip(phrase.key, made.blob, made.ms);
+    try {
+      await saveClip(phrase.key, made.blob, made.ms);
+    } catch {
+      // A full phone or the private mode: say so instead of ending without a word.
+      setMessage({ tone: 'warn', text: text.saveFailed });
+      return;
+    }
     setMessage({ tone: 'good', text: `${text.list.saved}: ${phrase.say}` });
     void playClip(phrase.key, { force: true });
   };

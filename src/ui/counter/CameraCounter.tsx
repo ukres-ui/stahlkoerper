@@ -81,7 +81,7 @@ export function CameraCounter({
   workout?: boolean;
   /** Second part of the title line, for example "Satz 2 von 4". */
   sub?: string;
-  onDone: (result: CountResult) => void;
+  onDone: (result: CountResult) => void | Promise<unknown>;
   onCancel: () => void;
   onFallback: (mode: 'tempo' | 'tap') => void;
   /** Fight mode. Without it the counter behaves as always. */
@@ -191,12 +191,16 @@ export function CameraCounter({
 
     const open = async (width: number, height: number) => {
       closeCamera(stream.current);
-      stream.current = await openCamera(facing, width, height);
+      stream.current = undefined;
+      const opened = await openCamera(facing, width, height);
+      // Left or switched while the phone was still asking: this stream belongs to nobody, so it must not
+      // overwrite the reference to the stream of a newer run (that one would then never be closed).
       if (cancelled) {
-        closeCamera(stream.current);
+        closeCamera(opened);
         return;
       }
-      await attach(video.current!, stream.current);
+      stream.current = opened;
+      await attach(video.current!, opened);
     };
 
     void (async () => {
@@ -236,7 +240,10 @@ export function CameraCounter({
           if (slow > 0.6 && !reduced) {
             reduced = true;
             toast(text.lowFps);
-            void open(480, 360).catch(() => {});
+            // The old stream is closed first, so a failure here would leave a frozen picture: say so instead.
+            void open(480, 360).catch((e: unknown) => {
+              if (!cancelled) giveUp(e instanceof CameraFailure ? e.reason : 'failed');
+            });
           }
           if (recordingRef.current) {
             recorder.current ??= createRecorder(el.videoWidth, el.videoHeight);
